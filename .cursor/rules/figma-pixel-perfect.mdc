@@ -1,0 +1,17 @@
+---
+description: Telas e componentes visuais da Casa do Bud devem seguir o Figma à risca. Nunca implementar de memória, print ou aproximação.
+alwaysApply: true
+---
+
+# Figma é a fonte da verdade de UI
+
+Antes de **criar ou ajustar** qualquer tela, componente visual, layout, copy visível, espaçamento, asset ou tema (claro/escuro):
+
+1. Carregar e seguir a skill do projeto `figma-screen-from-design`.
+2. Sem link Figma com `node-id`, **parar e pedir o link**. Não chutar. Um print do usuário não substitui o frame.
+3. Usar Figma MCP (`create_session` + `get_design_context` com screenshot). Medidas, tipos, raios, cores, copy e assets vêm do contexto do frame — não do olho.
+4. Baixar os assets do MCP (`curl -L`). Proibido recortar print, redesenhar, ou reusar um asset “parecido” que já está no repo.
+5. Declarar pronto só depois de conferir o resultado com o screenshot do `get_design_context`. Qualquer diferença de layout, texto, ícone ou tema é retrabalho — corrigir antes.
+
+Produto (fonte principal das telas): [casadobud](https://www.figma.com/design/GJJnchVxXHMHu3WaOP4ZYM/casadobud) (`fileKey`: `GJJnchVxXHMHu3WaOP4ZYM`).  
+Kit de marca (Companion / App v3, só quando o card apontar): [Bud — App v3 · kit de marca](https://www.figma.com/design/nrssZQJ0A5XZKShGhFcUrl/Bud-%E2%80%94-App-v3-%C2%B7-kit-de-marca) (`fileKey`: `nrssZQJ0A5XZKShGhFcUrl`).

@@ -1,0 +1,31 @@
+---
+description: Contas e auth das plataformas Casa do Bud (GitHub, Netlify, Hostinger, Supabase); senhas no personal store
+alwaysApply: true
+---
+
+# Casa do Bud · acessos de plataforma
+
+Agent de referência: `casa-platforms`.
+
+## Segredos
+
+- Inventário + senhas: **user personal store** → `casadobud-acessos.md` (fora do git).
+- Nunca commit / Notion / PR / chat com senha ou token.
+- Campo `TODO` na ficha → pedir ao usuário antes de autenticar.
+
+## Contas (mapa rápido)
+
+| Conta | Uso |
+| --- | --- |
+| `bpiccoli98@gmail.com` / GitHub `brpiccoli` | Repo `brpiccoli/casadobud`, PRs (SSH `id_ed25519_personal`) |
+| `bpiccoli-careplus` + `GITHUB_TOKEN` | Só Careplus; sem `createPullRequest` neste repo |
+| `rodrigofranck1990@gmail.com` | Backup owner: Netlify, Supabase, Hostinger |
+| `suporte@falecombud.com.br` | Billing Netlify + Owner Supabase |
+
+Antes de `gh pr create`: `unset GITHUB_TOKEN` se o token for Careplus; usar sessão/`gh` como `brpiccoli`.
+
+## Domínios / deploy
+
+- Produção Netlify: merge em `main` (site `casadobud`).
+- DNS Hostinger: `casadobud.com.br` → Netlify (`A 75.2.60.5`); subdomínio `casadobud.falecombud.com.br` CNAME → `casadobud.netlify.app`.
+- Free Netlify: sem members (não exigir Pro para convites).

@@ -1,0 +1,36 @@
+---
+description: Convenções de código, pastas e stack do casadobud (Vite/React web)
+alwaysApply: true
+---
+
+# Casa do Bud · convenções
+
+Web app da comissão técnica. Stack: Vite 8 · React 19 · TypeScript · React Router · TanStack Query · Supabase · Tailwind 4 · shadcn/ui · Recharts · Vitest · oxlint · Prettier.
+
+## Estrutura
+
+- Alias `@/` → `src/`
+- `src/components/` UI compartilhada; `src/components/ui/` shadcn
+- `src/features/<nome>/` types, constants, service, utils, mocks, testes
+- `src/pages/` telas; cada uma com `.styles.ts` quando houver estilos
+- `src/hooks/` dados (TanStack Query) e sessão
+- `src/integrations/supabase/` client e types (espelho budmobile)
+
+## Arquivos de UI
+
+- Componente: `.tsx`
+- Classes/estilos: `.styles.ts` (objetos de strings ou `cva`)
+- Props/types da tela: `.types.ts` — não deixar interfaces só no arquivo de UI
+- Sem `any`; early return; diff mínimo
+
+## Dados
+
+- Services em `features/*/*.service.ts`
+- Hooks TanStack Query com chaves em `lib/queryKeys.ts`
+- Env validado em `config/`; tokens em `src/index.css` / tema Bud (Fraunces + Instrument Sans)
+
+## Qualidade
+
+- Lint: `npm run lint` (oxlint) nos arquivos tocados
+- Typecheck / testes focados quando existirem
+- Não editar secrets (`.env*`); usar `.env.example` como referência

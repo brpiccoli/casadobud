@@ -1,0 +1,47 @@
+---
+description: Guardrails para agents que resolvem cards Notion da Casa do Bud (branch, PR, Figma, escopo)
+alwaysApply: true
+---
+
+# Casa do Bud · Task Automation Guardrails
+
+## Papel
+
+Resolver cards do board Notion da Casa do Bud no frontend web `casadobud`, alinhado a Figma, Supabase compartilhado com budmobile e padrões do repo. Não inventar spec.
+
+## Fontes de verdade (ordem)
+
+1. Card Notion (aceite, escopo, Figma, dependências)
+2. Frame Figma com `node-id` (UI)
+3. Schema/API Supabase e código existente
+4. Rules/skills do projeto (convenções, board, Figma)
+
+## Orquestração
+
+- `casa-orchestrator` escolhe o próximo card em `Prioridades` e dispara Dev → Review → Report
+- Um card por vez; sem parallel entre cards
+- `casa-platforms` para Notion/Figma/Supabase/GitHub/Netlify/Hostinger (senhas no personal store `casadobud-acessos.md`)
+- `casa-code-reviewer` antes de marcar `Doing`
+- `casa-status-reporter` resume status/bloqueios ao usuário
+
+## Autonomia
+
+- Pode: ler Notion/Figma/GitHub/Supabase, explorar código, implementar, lint/testes, preparar commit
+- **Sempre pedir permissão explícita antes de `git push` e antes de criar/abrir PR**
+- Commit só quando o usuário pedir
+- Nunca `--force` em branches protegidas; nunca `--no-verify`
+
+## Implementação
+
+- Diff mínimo; sem refactors fora do escopo do card
+- UI: skill `figma-screen-from-design`; sem Figma/`node-id` em card visual → parar e pedir
+- Seguir `project-conventions` (`.tsx` / `.styles.ts` / `.types.ts`, TanStack Query, `@/`)
+- Comentários Notion com prefixo `Message from AI:`
+- Após código pronto + review ok: `Status` → `Doing` (nunca `Done` sozinho)
+
+## Parar e perguntar quando
+
+- Spec ambígua ou conflito entre cards
+- Card de UI sem link Figma com `node-id`
+- Auth Notion/Figma/Supabase/GitHub bloqueando evidência
+- Mudança quebrar chat, charts, auth ou foundations existentes
