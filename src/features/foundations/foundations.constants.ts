@@ -1,3 +1,4 @@
+import type { AlertMatrixCell } from '@/components/charts/ChartMatrizAlertas.types';
 import type { SeriesChart } from '@/features/charts/charts.types';
 
 import type { ColorSwatch, TypeSample } from './foundations.types';
@@ -12,6 +13,10 @@ export const COLOR_SWATCHES: ColorSwatch[] = [
   { label: 'sage', cssVar: '--sage', className: 'bg-sage' },
   { label: 'slate', cssVar: '--slate', className: 'bg-slate' },
   { label: 'taupe', cssVar: '--taupe', className: 'bg-taupe' },
+  { label: 'alert · red', cssVar: '--alert-red', className: 'bg-alert-red' },
+  { label: 'alert · amber', cssVar: '--alert-amber', className: 'bg-alert-amber' },
+  { label: 'alert · blue', cssVar: '--alert-blue', className: 'bg-alert-blue' },
+  { label: 'alert · gray', cssVar: '--alert-gray', className: 'bg-alert-gray' },
 ];
 
 export const TYPE_SCALE: TypeSample[] = [
@@ -51,3 +56,37 @@ export const ANATOMY_CHART: SeriesChart = {
     { label: '10', value: 58 },
   ],
 };
+
+export const HORIZONTAL_BARS_CHART: SeriesChart = {
+  id: 'foundations-barras-h',
+  kind: 'bar',
+  origin: 'preset',
+  title: 'Domínios positivos',
+  footer: '',
+  layout: { x: 0, y: 0, w: 4, h: 2 },
+  highlightIndex: 0,
+  points: [
+    { label: 'Ansiedade', value: 14 },
+    { label: 'Humor', value: 12 },
+    { label: 'QV baixa', value: 10 },
+    { label: 'Produtiv.', value: 17 },
+    { label: 'PS', value: 2 },
+  ],
+};
+
+export const ALERT_MATRIX_CELLS: AlertMatrixCell[] = [
+  { id: 'a1', severity: 'red', label: 'risco' },
+  { id: 'a2', severity: 'amber', label: 'atenção' },
+  { id: 'a3', severity: 'blue', label: 'info' },
+  { id: 'a4', severity: 'gray', label: 'neutro' },
+  { id: 'a5', severity: 'none', label: 'vazio' },
+  { id: 'a6', severity: 'amber', label: 'atenção' },
+  { id: 'a7', severity: 'red', label: 'risco' },
+  { id: 'a8', severity: 'blue', label: 'info' },
+  { id: 'a9', severity: 'none', label: 'vazio' },
+  { id: 'a10', severity: 'gray', label: 'neutro' },
+  { id: 'a11', severity: 'amber', label: 'atenção' },
+  { id: 'a12', severity: 'none', label: 'vazio' },
+  { id: 'a13', severity: 'blue', label: 'info' },
+  { id: 'a14', severity: 'red', label: 'risco' },
+];

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 
-import { GRID_COLUMNS, GRID_ROW_HEIGHT } from '@/features/charts/charts.constants';
+import { Plus } from 'lucide-react';
+
+import {
+  DEFAULT_CHART_LAYOUTS,
+  GRID_COLUMNS,
+  GRID_ROW_HEIGHT,
+} from '@/features/charts/charts.constants';
 import {
   applyLayoutChange,
   chartGridStyle,
@@ -48,6 +54,10 @@ export function ChartGrid({
   onSelect,
   onAction,
   onLayoutsChange,
+  onAlertOpen,
+  onPrescribeCheckin,
+  showNewChartSlot = false,
+  onNewChartSlot,
 }: ChartGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -174,10 +184,27 @@ export function ChartGrid({
               onAction={onAction}
               onMovePointerDown={(event) => beginDrag(event, chart, 'move')}
               onResizePointerDown={(event) => beginDrag(event, chart, 'resize')}
+              onAlertOpen={onAlertOpen}
+              onPrescribeCheckin={onPrescribeCheckin}
             />
           </div>
         );
       })}
+
+      {showNewChartSlot && !editing ? (
+        <button
+          type="button"
+          className={styles.newSlot}
+          style={chartGridStyle(DEFAULT_CHART_LAYOUTS.novo_grafico_slot, stacked)}
+          onClick={onNewChartSlot}
+        >
+          <span className={styles.newSlotIcon}>
+            <Plus className="size-5" aria-hidden />
+          </span>
+          <span className={styles.newSlotTitle}>Novo gráfico</span>
+          <span className={styles.newSlotHint}>Pré-definido ou criar com o Bud</span>
+        </button>
+      ) : null}
 
       {drag?.mode === 'move' ? (
         <div className={styles.placeholder} style={chartGridStyle(drag.proposed, stacked)}>

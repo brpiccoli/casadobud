@@ -8,10 +8,10 @@ describe('charts.storage', () => {
 
   it('grava e lê o dashboard por usuário', () => {
     const items = buildDashboardChartsMock();
-    writeStoredDashboard('user-1', { version: 1, initialized: true, items });
+    writeStoredDashboard('user-1', { version: 2, initialized: true, items });
 
     expect(readStoredDashboard('user-1')).toEqual({
-      version: 1,
+      version: 2,
       initialized: true,
       items,
     });

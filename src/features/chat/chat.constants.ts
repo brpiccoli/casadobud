@@ -1,27 +1,59 @@
 import { ChartColumn, File, Image, MessageCircle, Sparkles, type LucideIcon } from 'lucide-react';
 
 import type { BudAttachmentKind } from '@/features/bud/bud.engine.types';
+import type { InstituicaoTipo } from '@/features/vocabulary/vocabulary.types';
 
 import type { ChatAttachmentOption, ChatSuggestion } from './chat.types';
 
-export const CHAT_SUGGESTIONS: ChatSuggestion[] = [
-  { id: 'team-week', label: 'Como o time está essa semana?', icon: Sparkles },
-  { id: 'checkins-chart', label: 'Crie um gráfico de check-ins', icon: ChartColumn },
-  { id: 'since-yesterday', label: 'O que mudou desde ontem?', icon: MessageCircle },
+/** Sugestões do empty state · variam por trilha/papel (card Chat · Decidido 10/11). */
+export const CHAT_SUGGESTIONS_CLUBE: ChatSuggestion[] = [
+  { id: 'ansiedade', label: 'Como está o {conjunto} em ansiedade?', icon: Sparkles },
+  { id: 'precisa', label: 'Quem precisa de mim hoje?', icon: MessageCircle },
+  { id: 'semaforo', label: 'Monta o semáforo de bem-estar', icon: ChartColumn },
 ];
+
+export const CHAT_SUGGESTIONS_INSTITUICAO: ChatSuggestion[] = [
+  { id: 'saude', label: 'Como está a saúde do {grupo} nos últimos 30 dias?', icon: Sparkles },
+  { id: 'precisa', label: 'Quem precisa de mim hoje?', icon: MessageCircle },
+  { id: 'pesquisa', label: 'Quem ainda não respondeu a pesquisa de saúde?', icon: ChartColumn },
+];
+
+export const CHAT_SUGGESTIONS_GESTAO: ChatSuggestion[] = [
+  { id: 'uso', label: 'Como está o uso do Bud no mês?', icon: Sparkles },
+  { id: 'atraso', label: 'Quem está sem pesquisa há mais tempo?', icon: MessageCircle },
+  { id: 'saude-mes', label: 'Mostra a saúde do grupo em outubro', icon: ChartColumn },
+];
+
+/** @deprecated Prefer suggestionsForContext — fallback clube. */
+export const CHAT_SUGGESTIONS = CHAT_SUGGESTIONS_CLUBE;
+
+export function suggestionsForContext(input: {
+  tipo: InstituicaoTipo;
+  papel: 'psicologo' | 'gestao' | 'admin_instituicao';
+}): ChatSuggestion[] {
+  if (input.papel === 'gestao' || input.papel === 'admin_instituicao') {
+    return CHAT_SUGGESTIONS_GESTAO;
+  }
+  if (input.tipo === 'clube') return CHAT_SUGGESTIONS_CLUBE;
+  return CHAT_SUGGESTIONS_INSTITUICAO;
+}
 
 export const CHAT_EMPTY_TITLE = 'O que você tem em mente?';
 
 export const CHAT_DICTATION_TITLE = 'Pode falar.';
 
 export const CHAT_DISCLAIMER =
-  'O Bud pode cometer erros. Confira informações importantes com o seu time.';
+  'O Bud pode errar; confira os dados antes de decidir';
 
 export const CHAT_GRAPH_TAG = 'Gráfico';
 
 export const CHAT_OPEN_IN_CHARTS = 'Abrir nos Gráficos';
 
+export const CHAT_SAVE_GRAPH = 'Salvar';
+
 export const CHAT_REDIRECTING_LABEL = 'Redirecionando para Gráficos';
+
+export const CHAT_NEW_MESSAGES_LABEL = 'Novas mensagens';
 
 export const CHAT_MENU_RENAME = 'Renomear conversa';
 
@@ -35,10 +67,8 @@ export const CHAT_RENAME_MAX_LENGTH = 80;
 
 export const CHAT_FILE_ATTACHMENT_OPTIONS: ChatAttachmentOption[] = [
   { kind: 'image', label: 'Foto ou imagem', icon: Image, accept: 'image/*' },
-  { kind: 'file', label: 'Arquivo', icon: File, accept: '' },
+  { kind: 'file', label: 'Arquivo', icon: File, accept: 'application/pdf,.pdf' },
 ];
-
-export const CHAT_COMPANION_ATTACHMENT_LABEL = 'Dados do companion';
 
 export const CHAT_ATTACHMENT_ICONS: Record<BudAttachmentKind, LucideIcon> = {
   image: Image,
@@ -54,7 +84,10 @@ export const CHAT_PREVIEW_MAX_LENGTH = 120;
 
 export const CHAT_AUTOSCROLL_THRESHOLD_PX = 160;
 
-export const CHAT_ERROR_REPLY = 'Tive um problema para responder agora. Tenta de novo?';
+export const CHAT_ERROR_REPLY =
+  'Não consegui buscar esse dado agora. Tente de novo.';
+
+export const CHAT_RETRY_LABEL = 'Tentar de novo';
 
 export const DICTATION_WAVEFORM_SLOTS = 56;
 
@@ -66,6 +99,6 @@ export const DICTATION_LANGUAGE = 'pt-BR';
 
 export const DICTATION_MESSAGES = {
   unsupported: 'Seu navegador não tem ditado por voz. Tente no Chrome, Edge ou Safari.',
-  denied: 'Não consegui acessar o microfone. Libere a permissão no navegador e tente de novo.',
+  denied: 'Libere o microfone no navegador.',
   empty: 'Não captei nenhuma fala. Tenta de novo?',
 } as const;

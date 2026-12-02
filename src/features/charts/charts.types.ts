@@ -1,6 +1,19 @@
-export type ChartOrigin = 'preset' | 'custom';
+export type ChartOrigin = 'preset' | 'custom' | 'padrao';
 
-export type DashboardPeriod = 'last7Days' | 'last30Days' | 'last90Days' | 'season';
+export type DashboardPeriod =
+  | 'last7Days'
+  | 'last30Days'
+  | 'last90Days'
+  | 'season'
+  | 'custom';
+
+export type ChartCardStatus =
+  | 'ok'
+  | 'SEM_DADOS'
+  | 'N_INSUFICIENTE'
+  | 'K_ANONIMATO'
+  | 'TRILHA_INDISPONIVEL'
+  | 'ERRO';
 
 export type KpiTrend = 'up' | 'down' | 'flat';
 
@@ -15,6 +28,21 @@ export interface ChartPoint {
   label: string;
   value: number;
   comparison?: number;
+  /** k efetivo do ponto; < 5 → suprimido no Expandir (gestão) */
+  k?: number;
+}
+
+export interface ChartPointPerson {
+  id: string;
+  nome: string;
+  valor?: number | string;
+}
+
+export interface ChartFooterMeta {
+  n?: number | string;
+  period?: string;
+  notices?: string;
+  kHidden?: number;
 }
 
 interface DashboardChartBase {
@@ -24,6 +52,10 @@ interface DashboardChartBase {
   footer: string;
   layout: ChartLayout;
   isNew?: boolean;
+  status?: ChartCardStatus;
+  footerMeta?: ChartFooterMeta;
+  usaPeriodoGlobal?: boolean;
+  presetId?: string;
 }
 
 export interface ChartLegend {
@@ -50,12 +82,106 @@ export interface KpiChart extends DashboardChartBase {
   trend: KpiTrend;
 }
 
-export type DashboardChart = SeriesChart | DonutChart | KpiChart;
+/** Níveis da fila (Spec §4.4 / motor de alertas). */
+export type AlertNivel = 'vermelho_urgente' | 'vermelho' | 'ambar' | 'azul' | 'cinza';
+
+export interface AlertQueueItem {
+  id: string;
+  participanteId?: string;
+  titulo: string;
+  detalhe: string;
+  nivel: AlertNivel;
+  /** SLA relativo (ex.: "há 22 min", "fecha em 4h"). */
+  slaLabel?: string;
+  actionLabel: 'abrir' | 'ver';
+}
+
+export interface AlertQueueChart extends DashboardChartBase {
+  kind: 'alert_queue';
+  items: AlertQueueItem[];
+}
+
+export interface CompliancePendingItem {
+  id: string;
+  nome: string;
+  atrasoLabel: string;
+  participanteId?: string;
+}
+
+export interface ComplianceChart extends DashboardChartBase {
+  kind: 'compliance';
+  percentage: number;
+  pendentesLabel: string;
+  pendentes: CompliancePendingItem[];
+  janelaAviso?: string;
+}
+
+export type RetratoTrend = 'up' | 'down' | 'flat' | 'suppressed';
+
+export interface RetratoDomainRow {
+  id: string;
+  label: string;
+  count: number | null;
+  pct: number | null;
+  trend: RetratoTrend;
+  /** k < 5 → célula suprimida. */
+  suppressed?: boolean;
+}
+
+export interface RetratoChart extends DashboardChartBase {
+  kind: 'retrato';
+  domains: RetratoDomainRow[];
+}
+
+export type SemaforoSeverity = 'red' | 'amber' | 'blue' | 'gray' | 'none';
+
+export interface SemaforoRow {
+  id: string;
+  nome: string;
+  participanteId?: string;
+  cells: SemaforoSeverity[];
+  tag?: string;
+}
+
+export interface SemaforoChart extends DashboardChartBase {
+  kind: 'semaforo';
+  dayLabels: string[];
+  rows: SemaforoRow[];
+  prescribeLabel?: string;
+}
+
+export interface EngagementChart extends DashboardChartBase {
+  kind: 'engagement';
+  checkinPct: number;
+  checkinCaption: string;
+  checkinTrend: KpiTrend;
+  pesquisaPct: number;
+  pesquisaCaption: string;
+  sparkline?: number[];
+  sparklineCaption?: string;
+}
+
+export type DashboardChart =
+  | SeriesChart
+  | DonutChart
+  | KpiChart
+  | AlertQueueChart
+  | ComplianceChart
+  | RetratoChart
+  | SemaforoChart
+  | EngagementChart;
 
 export type ChartKind = DashboardChart['kind'];
 
 export interface StoredDashboard {
-  version: 1;
+  version: 2;
   initialized: boolean;
   items: DashboardChart[];
+  periodoGlobal?: DashboardPeriod;
+  customRangeDays?: number;
+}
+
+export interface DashboardSeedContext {
+  trilha: 'clube' | 'instituicao';
+  papel: 'psicologo' | 'gestao' | 'admin_instituicao';
 }

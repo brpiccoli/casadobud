@@ -48,9 +48,12 @@ export function NewChartDialog({
                 </span>
               ) : (
                 <span className={styles.preview}>
-                  {template.preview.kind === 'kpi' ? null : (
+                  {template.preview.kind === 'line' ||
+                  template.preview.kind === 'bar' ||
+                  template.preview.kind === 'area' ||
+                  template.preview.kind === 'donut' ? (
                     <ChartVisual chart={template.preview} />
-                  )}
+                  ) : null}
                 </span>
               )}
               <span className={styles.label}>{template.label}</span>

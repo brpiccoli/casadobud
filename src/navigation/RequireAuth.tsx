@@ -21,7 +21,12 @@ export function RequireAuth() {
   }
 
   if (profilePending) {
-    return <SplashScreen />;
+    return (
+      <SplashScreen
+        title="Reconectando…"
+        subtitle="Suas conversas e gráficos continuam de onde pararam"
+      />
+    );
   }
 
   return <Outlet />;

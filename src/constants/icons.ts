@@ -1,6 +1,5 @@
 import {
   ArrowUp,
-  AudioLines,
   Bell,
   Calendar,
   ChartColumn,
@@ -30,7 +29,6 @@ export const APP_ICONS = {
   plus: Plus,
   'square-pen': SquarePen,
   mic: Mic,
-  'audio-lines': AudioLines,
   'arrow-up': ArrowUp,
   'grip-vertical': GripVertical,
   'maximize-2': Maximize2,

@@ -188,14 +188,14 @@ describe('Chat', () => {
     expect(mocks.saveMutate).toHaveBeenCalled();
   }, 25_000);
 
-  it('anexos oferecem foto, arquivo e dados do companion', async () => {
+  it('anexos oferecem só foto/imagem e arquivo', async () => {
     const { user } = renderChat();
 
     await user.click(screen.getByRole('button', { name: 'Adicionar anexo' }));
 
     expect(screen.getByRole('menuitem', { name: 'Foto ou imagem' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Arquivo' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Dados do companion' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Dados do companion' })).not.toBeInTheDocument();
   });
 
   it('ditado transcreve no input e o texto fica editável', async () => {

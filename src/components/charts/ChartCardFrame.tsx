@@ -1,13 +1,22 @@
 import { cn } from '@/lib/utils';
 
 import { chartCardFrameVariants, chartCardStyles as styles } from './ChartCard.styles';
-import type { ChartCardFrameProps } from './ChartCard.types';
+import type { ChartCardFooterMeta, ChartCardFrameProps } from './ChartCard.types';
+
+function formatFooterMeta(meta: ChartCardFooterMeta): string[] {
+  const parts: string[] = [];
+  if (meta.n !== undefined && meta.n !== '') parts.push(`n=${meta.n}`);
+  if (meta.period) parts.push(meta.period);
+  if (meta.notices) parts.push(meta.notices);
+  return parts;
+}
 
 export function ChartCardFrame({
   title,
   tag,
   menu,
   footer,
+  footerMeta,
   children,
   className,
   bodyClassName,
@@ -20,6 +29,10 @@ export function ChartCardFrame({
   resizeHandle,
   onSelect,
 }: ChartCardFrameProps) {
+  const metaParts = footerMeta ? formatFooterMeta(footerMeta) : [];
+  const hasMeta = metaParts.length > 0;
+  const hasLegacyFooter = footer != null && footer !== false && footer !== '';
+
   return (
     <article
       className={cn(
@@ -27,6 +40,7 @@ export function ChartCardFrame({
         className,
       )}
       onClick={onSelect}
+      tabIndex={onSelect ? 0 : undefined}
     >
       <header className={styles.header}>
         {dragHandle}
@@ -35,7 +49,16 @@ export function ChartCardFrame({
         {menu}
       </header>
       <div className={cn(styles.body, bodyClassName)}>{children}</div>
-      {footer ? (
+      {hasMeta ? (
+        <p className={cn(styles.footerMeta, footerClassName)}>
+          {metaParts.map((part, index) => (
+            <span key={`${part}-${index}`}>
+              {index > 0 ? <span className={styles.footerMetaSep}> · </span> : null}
+              {part}
+            </span>
+          ))}
+        </p>
+      ) : hasLegacyFooter ? (
         typeof footer === 'string' || typeof footer === 'number' ? (
           <p className={cn(styles.footer, footerClassName)}>{footer}</p>
         ) : (

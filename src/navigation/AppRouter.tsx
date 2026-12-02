@@ -21,6 +21,9 @@ const lazyVoicePreview = async () => ({
   Component: (await import('@/pages/voice/VoicePreview')).VoicePreview,
 });
 const lazyProfile = async () => ({ Component: (await import('@/pages/profile/Profile')).Profile });
+const lazyProfileNotifications = async () => ({
+  Component: (await import('@/pages/profile/ProfileNotifications')).ProfileNotifications,
+});
 const lazyFoundations = async () => ({
   Component: (await import('@/pages/foundations/Foundations')).Foundations,
 });
@@ -32,16 +35,43 @@ const devOnlyRoutes = import.meta.env.DEV
     ]
   : [];
 
+const lazyFirstAccess = async () => ({
+  Component: (await import('@/pages/auth/FirstAccess')).FirstAccess,
+});
+const lazyAthlete = async () => ({
+  Component: (await import('@/pages/athletes/AthleteView')).AthleteView,
+});
+const lazyParticipant = async () => ({
+  Component: (await import('@/pages/participants/ParticipantView')).ParticipantView,
+});
+const lazyPrescribeCheckin = async () => ({
+  Component: (await import('@/pages/club/PrescribeCheckin')).PrescribeCheckin,
+});
+const lazyRastreio = async () => ({
+  Component: (await import('@/pages/club/RastreioOpcional')).RastreioOpcional,
+});
+const lazyAlertsCare = async () => ({
+  Component: (await import('@/pages/alerts/AlertsCare')).AlertsCare,
+});
+const lazyIntegration = async () => ({
+  Component: (await import('@/pages/integration/IntegrationStatus')).IntegrationStatus,
+});
+
 const router = createBrowserRouter([
   ...devOnlyRoutes,
+  { path: '/login', element: <Navigate to={ROUTES.login} replace /> },
+  { path: '/recuperar-senha', element: <Navigate to={ROUTES.forgotPassword} replace /> },
+  { path: '/redefinir-senha', element: <Navigate to={ROUTES.resetPassword} replace /> },
   {
     element: <PublicOnlyRoute />,
     children: [
       { path: ROUTES.login, element: <Login /> },
       { path: ROUTES.forgotPassword, element: <ForgotPassword /> },
+      { path: ROUTES.forgotPasswordSent, element: <ForgotPassword /> },
     ],
   },
   { path: ROUTES.resetPassword, element: <ResetPassword /> },
+  { path: ROUTES.firstAccess, lazy: lazyFirstAccess },
   {
     element: <RequireAuth />,
     children: [
@@ -55,7 +85,14 @@ const router = createBrowserRouter([
           { path: ROUTES.charts, lazy: lazyCharts },
           { path: ROUTES.chartBuilder, lazy: lazyChartBuilder },
           { path: `${ROUTES.chartBuilder}/:graphId`, lazy: lazyChartBuilder },
+          { path: `${ROUTES.athlete}/:participanteId`, lazy: lazyAthlete },
+          { path: `${ROUTES.participant}/:participanteId`, lazy: lazyParticipant },
+          { path: ROUTES.prescribeCheckin, lazy: lazyPrescribeCheckin },
+          { path: ROUTES.rastreioOpcional, lazy: lazyRastreio },
+          { path: ROUTES.alertsCare, lazy: lazyAlertsCare },
+          { path: ROUTES.integration, lazy: lazyIntegration },
           { path: ROUTES.profile, lazy: lazyProfile },
+          { path: ROUTES.profileNotifications, lazy: lazyProfileNotifications },
         ],
       },
     ],

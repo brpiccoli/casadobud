@@ -11,3 +11,11 @@ export function isEmailAllowed(email: string | undefined, allowedEmails: string[
   if (!email) return false;
   return allowedEmails.includes(email.trim().toLowerCase());
 }
+
+/** Mascara e-mail para confirmação de recuperação (ex.: m***a@empresa.com). */
+export function maskEmail(email: string): string {
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return email;
+  if (local.length <= 2) return `${local[0] ?? ''}***@${domain}`;
+  return `${local[0]}***${local[local.length - 1]}@${domain}`;
+}

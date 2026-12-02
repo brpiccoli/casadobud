@@ -32,7 +32,15 @@ import { cn } from '@/lib/utils';
 import { chartBuilderFiltersStyles as styles } from './ChartBuilderFilters.styles';
 import type { ChartBuilderFiltersProps } from './ChartBuilderFilters.types';
 
-export function ChartBuilderFilters({ spec, roster, onPatch }: ChartBuilderFiltersProps) {
+export function ChartBuilderFilters({
+  spec,
+  roster,
+  onPatch,
+  showParticipants = true,
+  grupoLabel = 'Grupo',
+  participantesLabel = 'Participantes',
+  conjuntoLabel = 'Todos',
+}: ChartBuilderFiltersProps) {
   const [athletesOpen, setAthletesOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const comparing = isComparison(spec);
@@ -89,13 +97,15 @@ export function ChartBuilderFilters({ spec, roster, onPatch }: ChartBuilderFilte
       <Popover open={categoryOpen} onOpenChange={setCategoryOpen}>
         <PopoverTrigger asChild>
           <Chip selected={categoryOpen}>
-            Categoria · {categoryChipLabel(spec.categoria)}
+            {grupoLabel} · {categoryChipLabel(spec.categoria)}
             <ChevronDown />
           </Chip>
         </PopoverTrigger>
         <PopoverContent align="start" className={styles.categoryMenu}>
           {(['elenco_todo', 'sub_15', 'sub_17'] as const).map((category) => {
             const active = !comparing && spec.categoria[0] === category;
+            const label =
+              category === 'elenco_todo' ? conjuntoLabel : CATEGORY_LABELS[category];
             return (
               <button
                 key={category}
@@ -109,7 +119,7 @@ export function ChartBuilderFilters({ spec, roster, onPatch }: ChartBuilderFilte
                 <span className={cn(styles.radio, active && styles.radioOn)}>
                   {active ? <span className={styles.radioDot} /> : null}
                 </span>
-                {CATEGORY_LABELS[category]}
+                {label}
               </button>
             );
           })}
@@ -124,25 +134,27 @@ export function ChartBuilderFilters({ spec, roster, onPatch }: ChartBuilderFilte
             }}
           >
             <ChartColumn className={styles.compareIcon} />
-            Comparar Sub-15 + Sub-17
+            Comparar 2 {grupoLabel.toLowerCase()}s
           </button>
         </PopoverContent>
       </Popover>
 
-      <ChartAthletesPopover
-        atletas={spec.atletas}
-        roster={visibleRoster(roster, spec.categoria, '')}
-        open={athletesOpen}
-        onOpenChange={setAthletesOpen}
-        onApply={(atletas) => onPatch({ atletas })}
-        trigger={
-          <Chip selected={athletesOpen}>
-            <Users />
-            Atletas · {athletesChipLabel(spec.atletas)}
-            <ChevronDown />
-          </Chip>
-        }
-      />
+      {showParticipants ? (
+        <ChartAthletesPopover
+          atletas={spec.atletas}
+          roster={visibleRoster(roster, spec.categoria, '')}
+          open={athletesOpen}
+          onOpenChange={setAthletesOpen}
+          onApply={(atletas) => onPatch({ atletas })}
+          trigger={
+            <Chip selected={athletesOpen}>
+              <Users />
+              {participantesLabel} · {athletesChipLabel(spec.atletas)}
+              <ChevronDown />
+            </Chip>
+          }
+        />
+      ) : null}
 
       <Chip
         selected={comparing}

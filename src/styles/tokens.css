@@ -29,6 +29,19 @@
   --orb-deep: #4e8e7c;
   --orb-light: #f6f1e6;
   --orb-sky: #9cc4cf;
+
+  /* Movimento · Dissolve / Smart Animate do banco Telas */
+  --dur-fast: 300ms;
+  --dur-mid: 500ms;
+  --dur-slow: 600ms;
+}
+
+/* Tema · cross-fade ~300 ms (desligado via prefers-reduced-motion abaixo) */
+html {
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
 }
 
 :root,
@@ -75,6 +88,16 @@
 
   --destructive: #e5736a;
   --destructive-foreground: var(--palette-ink);
+
+  /* Alertas · Fila / ChartMatrizAlertas (Figma 147:x) */
+  --alert-red: #e0665c;
+  --alert-red-foreground: var(--palette-cream);
+  --alert-amber: #e3b341;
+  --alert-amber-foreground: var(--palette-ink);
+  --alert-blue: #6fa8dc;
+  --alert-blue-foreground: var(--palette-ink);
+  --alert-gray: #6e675f;
+  --alert-gray-foreground: var(--palette-cream);
 
   --overlay: rgba(10, 8, 6, 0.6);
   --shadow-color: rgba(0, 0, 0, 0.45);
@@ -141,6 +164,15 @@
   --destructive: #b5473d;
   --destructive-foreground: #fcfaf5;
 
+  --alert-red: #c45a52;
+  --alert-red-foreground: #fcfaf5;
+  --alert-amber: #c4922a;
+  --alert-amber-foreground: #2b2620;
+  --alert-blue: #4a7fa8;
+  --alert-blue-foreground: #fcfaf5;
+  --alert-gray: #6e675f;
+  --alert-gray-foreground: #fcfaf5;
+
   --overlay: rgba(43, 38, 32, 0.25);
   --shadow-color: rgba(43, 38, 32, 0.12);
   --glow: #dce9e2;
@@ -160,4 +192,22 @@
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-mid: 0ms;
+    --dur-slow: 0ms;
+  }
+
+  /* Zera duração sem matar animações nomeadas (ex.: VoiceOrb já usa motion-reduce). */
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

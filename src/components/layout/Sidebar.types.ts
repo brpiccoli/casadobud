@@ -20,6 +20,9 @@ export interface SidebarConversationListProps {
   searchQuery: string;
   activeConversationId?: string;
   onNavigate?: () => void;
+  isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
 }
 
 export interface SidebarSearchResultProps {

@@ -6,6 +6,7 @@ export const chatPageStyles = {
   headerActions: 'flex shrink-0 items-center gap-1',
   hero: 'flex flex-1 items-center justify-center px-4 py-10 @xl/main:px-6 @xl/main:py-16',
   heroContent: 'flex w-full max-w-[720px] flex-col items-center',
+  policyBanner: 'mb-6 w-full max-w-[640px]',
   date: 'font-heading text-ui text-muted-foreground @xl/main:text-subhead',
   title:
     'mt-3 mb-7 text-center font-heading text-title text-foreground @xl/main:mb-9 @xl/main:text-display',

@@ -37,4 +37,8 @@ export const foundationsStyles = {
   anatomyMenu: '-mr-1',
   anatomyNote: 'text-caption text-muted-foreground',
   anatomyHighlight: 'font-medium text-mint-ink',
+
+  feedbackStack: 'flex flex-col gap-3',
+  chartDemoCard: 'h-[200px]',
+  skeletonRow: 'flex flex-col gap-2',
 } as const;

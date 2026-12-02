@@ -11,6 +11,7 @@ import {
   Pie,
   PieChart,
   ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
@@ -19,6 +20,7 @@ import { CHART_COLORS } from '@/features/charts/charts.constants';
 import type { DonutChart, SeriesChart } from '@/features/charts/charts.types';
 
 import { chartCardStyles as styles } from './ChartCard.styles';
+import { ChartTooltipContent } from './ChartTooltip';
 import type { ChartVisualProps, HighlightDotProps } from './ChartVisual.types';
 
 const GRID_PROPS = {
@@ -52,6 +54,11 @@ function LineVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolea
         <CartesianGrid {...GRID_PROPS} />
         <Axis show={showAxis} />
         <YAxis hide domain={['dataMin - 12', 'dataMax + 12']} />
+        <Tooltip
+          cursor={{ stroke: CHART_COLORS.grid }}
+          content={<ChartTooltipContent />}
+          isAnimationActive={false}
+        />
         {hasComparison ? (
           <Line
             type="monotone"
@@ -97,6 +104,11 @@ function BarVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolean
         <CartesianGrid {...GRID_PROPS} />
         <Axis show={showAxis} />
         <YAxis hide />
+        <Tooltip
+          cursor={{ fill: 'var(--muted)' }}
+          content={<ChartTooltipContent />}
+          isAnimationActive={false}
+        />
         {hasComparison ? (
           <>
             <Bar
@@ -144,6 +156,11 @@ function AreaVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolea
         </defs>
         <Axis show={showAxis} />
         <YAxis hide domain={[0, 'dataMax + 10']} />
+        <Tooltip
+          cursor={{ stroke: CHART_COLORS.grid }}
+          content={<ChartTooltipContent />}
+          isAnimationActive={false}
+        />
         {hasComparison ? (
           <Area
             type="monotone"

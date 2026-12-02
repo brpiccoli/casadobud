@@ -9,7 +9,6 @@ export const chatComposerStyles = {
   textarea:
     'max-h-40 min-h-6 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1 text-prompt text-foreground outline-none placeholder:truncate placeholder:text-foreground-subtle field-sizing-content @xl/main:px-2',
   sendButton: 'bg-control text-foreground hover:bg-border-strong disabled:opacity-40',
-  voiceButton: 'size-12 bg-cta text-cta-foreground hover:bg-cta/90 @xl/main:size-13',
 } as const;
 
 export const chatAttachmentMenuStyles = {

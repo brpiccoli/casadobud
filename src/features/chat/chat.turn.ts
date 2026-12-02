@@ -87,7 +87,8 @@ export async function runChatTurn({
       text: result.text,
       status: 'done',
       graphIds: result.graphIds,
-      redirectGraphId: result.openBuilderGraphId,
+      // Spec: o chat nunca redireciona sozinho; "Abrir nos Gráficos" é botão do card inline.
+      redirectGraphId: null,
       confirmationGraphId: result.pendingConfirmation?.grafico_id ?? null,
       graphVersionIndexes: Object.fromEntries(
         result.graphIds.flatMap((graphId) =>

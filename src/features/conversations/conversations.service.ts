@@ -1,15 +1,13 @@
-import { buildStaffConversationsMock } from './conversations.mocks';
 import { readStoredConversations, writeStoredConversations } from './conversations.storage';
 import type { StaffConversation } from './conversations.types';
-import {
-  mergeStoredConversations,
-  removeConversation,
-  upsertConversation,
-} from './conversations.utils';
+import { removeConversation, upsertConversation } from './conversations.utils';
 
-// Mock + localStorage até existir a tabela de conversas do staff no Supabase.
+/**
+ * Histórico do membro. Sem seed fixo de "Juventus"/elenco no código (card Shell).
+ * TODO(Bruno): trocar por `casadobud.chat_conversa` + `fn_buscar_conversas` após migração.
+ */
 export async function fetchStaffConversations(userId: string): Promise<StaffConversation[]> {
-  return mergeStoredConversations(buildStaffConversationsMock(), readStoredConversations(userId));
+  return readStoredConversations(userId).items;
 }
 
 export async function saveStaffConversation(

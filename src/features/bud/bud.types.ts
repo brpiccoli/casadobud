@@ -75,7 +75,7 @@ export type BudScreen = 'chat' | 'builder' | 'dashboard' | 'voz_ao_vivo';
 
 export type BudMode = 'texto' | 'voz_ditado' | 'voz_ao_vivo';
 
-export type BudDataMode = 'placeholder' | 'real';
+export type BudDataMode = 'placeholder' | 'seed' | 'real';
 
 export type BudRole = 'psicologo';
 

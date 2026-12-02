@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowUp, AudioLines, Mic } from 'lucide-react';
+import { ArrowUp, Mic } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { MediaQuery } from '@/constants/styles';
@@ -19,7 +19,6 @@ export function ChatComposer({
   onAddAttachments,
   onRemoveAttachment,
   onDictate,
-  onStartVoice,
   placeholder = 'Envie uma mensagem',
   compactPlaceholder = 'Mensagem',
   disabled = false,
@@ -79,7 +78,7 @@ export function ChatComposer({
             className={styles.textarea}
             disabled={disabled}
           />
-          {isRail ? null : (
+          {onDictate ? (
             <Button
               type="button"
               variant="quiet"
@@ -91,7 +90,7 @@ export function ChatComposer({
             >
               <Mic />
             </Button>
-          )}
+          ) : null}
           <Button
             type="submit"
             size="icon"
@@ -102,17 +101,6 @@ export function ChatComposer({
             <ArrowUp />
           </Button>
         </div>
-        {isRail ? null : (
-          <Button
-            type="button"
-            size="icon"
-            className={styles.voiceButton}
-            onClick={onStartVoice}
-            aria-label="Conversar por voz com o Bud"
-          >
-            <AudioLines className="size-5" />
-          </Button>
-        )}
       </div>
     </form>
   );

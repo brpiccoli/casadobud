@@ -7,8 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { COMING_SOON_MESSAGE } from '@/constants/feedback';
 import { profileNameSchema, type ProfileNameFormValues } from '@/features/auth/auth.schemas';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { useCurrentStaff } from '@/hooks/useCurrentStaff';
 import { useUpdateStaffProfileMutation } from '@/hooks/useStaffProfileQuery';
 
@@ -16,6 +16,7 @@ import { profilePageStyles as styles } from './Profile.styles';
 
 export function AccountSection() {
   const { displayName, roleLabel, initials, avatarUrl, email } = useCurrentStaff();
+  const { instituicaoNome, t } = useVocabulary();
   const { mutateAsync: updateProfile } = useUpdateStaffProfileMutation();
 
   const {
@@ -54,11 +55,13 @@ export function AccountSection() {
         </Avatar>
         <div className={styles.identity}>
           <span className={styles.identityName}>{displayName}</span>
-          {roleLabel ? <span className={styles.identityRole}>{roleLabel}</span> : null}
+          {roleLabel ? (
+            <span className={styles.identityRole}>
+              {roleLabel}
+              {instituicaoNome ? ` · ${instituicaoNome}` : ` · ${t('instituicao')}`}
+            </span>
+          ) : null}
         </div>
-        <Button variant="ghost" size="sm" onClick={() => toast.info(COMING_SOON_MESSAGE)}>
-          Alterar foto
-        </Button>
       </div>
 
       <form className={styles.fieldsRow} onSubmit={onSubmit} noValidate>
@@ -73,8 +76,9 @@ export function AccountSection() {
           {errors.name ? <p className={styles.fieldError}>{errors.name.message}</p> : null}
         </div>
         <div className={styles.field}>
-          <Label htmlFor="profile-email">Email</Label>
+          <Label htmlFor="profile-email">E-mail</Label>
           <Input id="profile-email" value={email} readOnly />
+          <p className={styles.inviteHint}>Troca de e-mail fica com o suporte.</p>
         </div>
         {isDirty ? (
           <div className={styles.inlineActions}>

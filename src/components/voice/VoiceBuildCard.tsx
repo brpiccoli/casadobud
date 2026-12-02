@@ -73,15 +73,13 @@ export function VoiceBuildCard({ spec, revealed, building }: VoiceBuildCardProps
           <VoiceBarChart chart={chart} revealed={revealed} />
         ) : chart.kind === 'kpi' ? (
           revealed > 0 ? <p className={styles.kpiValue}>{chart.value}</p> : null
-        ) : (
+        ) : chart.kind === 'donut' ? (
+          <ChartVisual chart={chart} />
+        ) : chart.kind === 'line' || chart.kind === 'area' ? (
           <ChartVisual
-            chart={
-              chart.kind === 'donut'
-                ? chart
-                : { ...chart, points: chart.points.slice(0, Math.max(revealed, 1)) }
-            }
+            chart={{ ...chart, points: chart.points.slice(0, Math.max(revealed, 1)) }}
           />
-        )}
+        ) : null}
       </div>
       {building ? (
         <div className={styles.progress}>

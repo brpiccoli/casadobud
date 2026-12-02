@@ -4,9 +4,12 @@ import { toast } from 'sonner';
 
 import { AuthField } from '@/components/auth/AuthField';
 import { BudWordmark } from '@/components/brand/BudWordmark';
+import { ChartBarrasH } from '@/components/charts/ChartBarrasH';
 import { ChartCardFrame } from '@/components/charts/ChartCardFrame';
+import { ChartMatrizAlertas } from '@/components/charts/ChartMatrizAlertas';
 import { ChartVisual } from '@/components/charts/ChartVisual';
 import { ChatComposer } from '@/components/chat/ChatComposer';
+import { Banner, EmptyState, ErrorState } from '@/components/feedback';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -28,13 +31,16 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tag } from '@/components/ui/tag';
 import { APP_ICONS, type AppIconName } from '@/constants/icons';
 import { useTheme, type ThemeMode } from '@/contexts/ThemeContext';
 import {
+  ALERT_MATRIX_CELLS,
   ANATOMY_CHART,
   COLOR_SWATCHES,
+  HORIZONTAL_BARS_CHART,
   TYPE_SCALE,
 } from '@/features/foundations/foundations.constants';
 import { useCssVariable } from '@/hooks/useCssVariable';
@@ -135,6 +141,7 @@ function ButtonsPanel() {
         </Chip>
         <Tag>Pré-definido</Tag>
         <Tag tone="accent">Personalizado</Tag>
+        <Tag tone="standard">Padrão</Tag>
       </div>
       <div className={styles.row}>
         <Switch
@@ -169,7 +176,6 @@ function InputsPanel() {
             onSubmit={() => setDraft('')}
             onAddAttachments={() => undefined}
             onDictate={() => undefined}
-            onStartVoice={() => undefined}
           />
         </div>
       </div>
@@ -201,7 +207,7 @@ function ChartAnatomyPanel() {
       <ChartCardFrame
         className={styles.anatomyCard}
         title={ANATOMY_CHART.title}
-        footer={ANATOMY_CHART.footer}
+        footerMeta={{ n: 128, period: 'Últimos 30 dias', notices: 'k-anonimato: 2 ocultos' }}
         tag={<Tag>Pré-definido</Tag>}
         menu={
           <Button
@@ -219,8 +225,67 @@ function ChartAnatomyPanel() {
       <p className={styles.anatomyNote}>
         <span className={styles.anatomyHighlight}>Header</span> com tag de origem, título e menu ·{' '}
         <span className={styles.anatomyHighlight}>corpo</span> com o gráfico ·{' '}
-        <span className={styles.anatomyHighlight}>rodapé</span> com metadados.
+        <span className={styles.anatomyHighlight}>rodapé</span> com n, período e avisos.
       </p>
+    </Panel>
+  );
+}
+
+function FeedbackPanel() {
+  return (
+    <Panel title="Feedback · Banner, empty, error, skeleton">
+      <div className={styles.feedbackStack}>
+        <Banner>Nenhum atleta selecionado. Escolha um grupo para ver os gráficos.</Banner>
+        <EmptyState
+          title="Seu dashboard está vazio"
+          description="Crie um gráfico ou peça para o Bud montar um no chat."
+          action={
+            <Button size="sm">
+              <ChartColumn />
+              Novo gráfico
+            </Button>
+          }
+        />
+        <ErrorState onRetry={() => undefined} />
+        <div className={styles.skeletonRow}>
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-3 w-1/3" />
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function ChartSpecsPanel() {
+  return (
+    <Panel title="Charts · BarrasH e MatrizAlertas">
+      <ChartCardFrame
+        className={styles.chartDemoCard}
+        title={HORIZONTAL_BARS_CHART.title}
+        tag={<Tag>Pré-definido</Tag>}
+        footerMeta={{ n: 42, period: 'Última janela', notices: 'vs. anterior' }}
+        menu={
+          <Button variant="quiet" size="icon-xs" className={styles.anatomyMenu} aria-label="Opções">
+            <Ellipsis />
+          </Button>
+        }
+      >
+        <ChartBarrasH chart={HORIZONTAL_BARS_CHART} />
+      </ChartCardFrame>
+      <ChartCardFrame
+        className={styles.chartDemoCard}
+        title="Matriz de alertas"
+        tag={<Tag tone="standard">Padrão</Tag>}
+        footerMeta={{ n: 14, period: '7 dias', notices: 'por severidade' }}
+        menu={
+          <Button variant="quiet" size="icon-xs" className={styles.anatomyMenu} aria-label="Opções">
+            <Ellipsis />
+          </Button>
+        }
+      >
+        <ChartMatrizAlertas cells={ALERT_MATRIX_CELLS} columns={7} />
+      </ChartCardFrame>
     </Panel>
   );
 }
@@ -320,6 +385,8 @@ export function Foundations() {
         <InputsPanel />
         <IconsPanel />
         <ChartAnatomyPanel />
+        <FeedbackPanel />
+        <ChartSpecsPanel />
         <OverlaysPanel />
       </div>
     </main>

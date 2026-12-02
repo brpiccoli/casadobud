@@ -16,8 +16,8 @@ import {
 } from './Sidebar.styles';
 import type { SidebarConversationListProps, SidebarSearchResultProps } from './Sidebar.types';
 
-function formatResultsCount(count: number): string {
-  if (count === 0) return 'Nenhuma conversa encontrada';
+function formatResultsCount(count: number, query: string): string {
+  if (count === 0) return `Nada encontrado para “${query.trim()}”`;
   if (count === 1) return '1 conversa encontrada';
   return `${count} conversas encontradas`;
 }
@@ -65,6 +65,9 @@ export function SidebarConversationList({
   searchQuery,
   activeConversationId,
   onNavigate,
+  isLoading = false,
+  isError = false,
+  onRetry,
 }: SidebarConversationListProps) {
   const isSearching = searchQuery.trim().length > 0;
 
@@ -74,6 +77,27 @@ export function SidebarConversationList({
   );
 
   const groups = useMemo(() => groupConversationsByRecency(conversations), [conversations]);
+
+  if (isLoading) {
+    return (
+      <div className={styles.list} aria-busy="true">
+        <p className={styles.empty}>Carregando conversas…</p>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className={styles.list}>
+        <p className={styles.empty}>Não consegui carregar as conversas</p>
+        {onRetry ? (
+          <button type="button" className={styles.resultsCount} onClick={onRetry}>
+            Tentar de novo
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 
   if (isSearching) {
     return (
@@ -90,7 +114,7 @@ export function SidebarConversationList({
             />
           ))}
           <p className={styles.resultsCount} aria-live="polite">
-            {formatResultsCount(results.length)}
+            {formatResultsCount(results.length, searchQuery)}
           </p>
         </section>
       </div>
@@ -100,7 +124,7 @@ export function SidebarConversationList({
   if (groups.length === 0) {
     return (
       <div className={styles.list}>
-        <p className={styles.empty}>Suas conversas com o Bud aparecem aqui.</p>
+        <p className={styles.empty}>Suas conversas aparecem aqui</p>
       </div>
     );
   }

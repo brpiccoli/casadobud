@@ -12,8 +12,18 @@ import { cn } from '@/lib/utils';
 
 import type { DashboardPeriodSelectProps } from './ChartCard.types';
 
-export function DashboardPeriodSelect({ value, onChange, disabled }: DashboardPeriodSelectProps) {
-  const current = DASHBOARD_PERIOD_OPTIONS.find((option) => option.value === value);
+export function DashboardPeriodSelect({
+  value,
+  onChange,
+  disabled,
+  cicloLabel,
+}: DashboardPeriodSelectProps) {
+  const options = DASHBOARD_PERIOD_OPTIONS.map((option) =>
+    option.value === 'season' && cicloLabel
+      ? { ...option, label: cicloLabel }
+      : option,
+  );
+  const current = options.find((option) => option.value === value);
 
   return (
     <DropdownMenu>
@@ -24,8 +34,8 @@ export function DashboardPeriodSelect({ value, onChange, disabled }: DashboardPe
           <ChevronDown />
         </Chip>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[210px]">
-        {DASHBOARD_PERIOD_OPTIONS.map((option) => {
+      <DropdownMenuContent align="end" className="w-[240px]">
+        {options.map((option) => {
           const selected = option.value === value;
           return (
             <DropdownMenuItem

@@ -1,22 +1,52 @@
 import { applyPeriodToCharts, insertChart } from './charts.utils';
-import { buildDashboardChartsMock } from './charts.mocks';
+import { buildDefaultDashboard } from './charts.mocks';
 import { readStoredDashboard, writeStoredDashboard } from './charts.storage';
-import type { DashboardChart, DashboardPeriod } from './charts.types';
+import type {
+  DashboardChart,
+  DashboardPeriod,
+  DashboardSeedContext,
+  StoredDashboard,
+} from './charts.types';
+import { DEFAULT_CUSTOM_RANGE_DAYS, DEFAULT_DASHBOARD_PERIOD } from './charts.constants';
 
-// Mock + localStorage até existirem as tabelas de gráficos e a agregação dos dados do companion.
-function canonicalCharts(userId: string, storage: Storage = window.localStorage): DashboardChart[] {
+// Mock + localStorage até RPCs `fn_dados_card` / `fn_criar_dashboard_padrao` + RLS.
+function canonicalStore(
+  userId: string,
+  seed: DashboardSeedContext,
+  storage: Storage = window.localStorage,
+): StoredDashboard {
   const stored = readStoredDashboard(userId, storage);
-  if (stored.initialized) return stored.items;
-  const items = buildDashboardChartsMock();
-  writeStoredDashboard(userId, { version: 1, initialized: true, items }, storage);
-  return items;
+  if (stored.initialized) return stored;
+  const items = buildDefaultDashboard(seed);
+  const next: StoredDashboard = {
+    version: 2,
+    initialized: true,
+    items,
+    periodoGlobal: DEFAULT_DASHBOARD_PERIOD,
+    customRangeDays: DEFAULT_CUSTOM_RANGE_DAYS,
+  };
+  writeStoredDashboard(userId, next, storage);
+  return next;
 }
 
 export function readDashboardCharts(
   userId: string,
+  seed: DashboardSeedContext = { trilha: 'clube', papel: 'psicologo' },
   storage: Storage = window.localStorage,
 ): DashboardChart[] {
-  return canonicalCharts(userId, storage);
+  return canonicalStore(userId, seed, storage).items;
+}
+
+export function readDashboardPeriod(
+  userId: string,
+  seed: DashboardSeedContext = { trilha: 'clube', papel: 'psicologo' },
+  storage: Storage = window.localStorage,
+): { period: DashboardPeriod; customRangeDays: number } {
+  const store = canonicalStore(userId, seed, storage);
+  return {
+    period: store.periodoGlobal ?? DEFAULT_DASHBOARD_PERIOD,
+    customRangeDays: store.customRangeDays ?? DEFAULT_CUSTOM_RANGE_DAYS,
+  };
 }
 
 export function persistDashboardCharts(
@@ -24,15 +54,47 @@ export function persistDashboardCharts(
   charts: DashboardChart[],
   storage: Storage = window.localStorage,
 ): DashboardChart[] {
-  writeStoredDashboard(userId, { version: 1, initialized: true, items: charts }, storage);
+  const current = readStoredDashboard(userId, storage);
+  writeStoredDashboard(
+    userId,
+    {
+      version: 2,
+      initialized: true,
+      items: charts,
+      periodoGlobal: current.periodoGlobal ?? DEFAULT_DASHBOARD_PERIOD,
+      customRangeDays: current.customRangeDays ?? DEFAULT_CUSTOM_RANGE_DAYS,
+    },
+    storage,
+  );
   return charts;
+}
+
+export function persistDashboardPeriod(
+  userId: string,
+  period: DashboardPeriod,
+  customRangeDays = DEFAULT_CUSTOM_RANGE_DAYS,
+  storage: Storage = window.localStorage,
+): void {
+  const current = readStoredDashboard(userId, storage);
+  writeStoredDashboard(
+    userId,
+    {
+      ...current,
+      version: 2,
+      initialized: current.initialized,
+      periodoGlobal: period,
+      customRangeDays: Math.min(400, Math.max(1, customRangeDays)),
+    },
+    storage,
+  );
 }
 
 export async function fetchDashboardCharts(
   userId: string,
   period: DashboardPeriod,
+  seed: DashboardSeedContext = { trilha: 'clube', papel: 'psicologo' },
 ): Promise<DashboardChart[]> {
-  return applyPeriodToCharts(readDashboardCharts(userId), period);
+  return applyPeriodToCharts(readDashboardCharts(userId, seed), period);
 }
 
 export async function saveDashboardCharts(
@@ -45,6 +107,7 @@ export async function saveDashboardCharts(
 export async function addDashboardChart(
   userId: string,
   chart: DashboardChart,
+  seed: DashboardSeedContext = { trilha: 'clube', papel: 'psicologo' },
 ): Promise<DashboardChart[]> {
-  return persistDashboardCharts(userId, insertChart(readDashboardCharts(userId), chart));
+  return persistDashboardCharts(userId, insertChart(readDashboardCharts(userId, seed), chart));
 }

@@ -19,5 +19,5 @@ export function filterAllowedCategories(
 }
 
 export function isIllustrativeData(dataMode: BudDataMode): boolean {
-  return dataMode === 'placeholder';
+  return dataMode === 'placeholder' || dataMode === 'seed';
 }

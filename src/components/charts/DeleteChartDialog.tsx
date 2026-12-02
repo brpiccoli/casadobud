@@ -27,7 +27,8 @@ export function DeleteChartDialog({ chartTitle, onCancel, onConfirm }: DeleteCha
           </AlertDialogMedia>
           <AlertDialogTitle>Excluir gráfico?</AlertDialogTitle>
           <AlertDialogDescription>
-            “{chartTitle}” sai do dashboard. Você pode desfazer logo em seguida.
+            O gráfico sai do seu dashboard. Você pode desfazer logo em seguida
+            {chartTitle ? ` (“${chartTitle}”).` : '.'}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

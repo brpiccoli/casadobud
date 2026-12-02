@@ -10,6 +10,7 @@ const tagVariants = cva(
       tone: {
         neutral: "bg-tag text-muted-foreground",
         accent: "bg-mint/12 text-mint-ink",
+        standard: "bg-slate/40 text-muted-foreground",
       },
     },
     defaultVariants: {

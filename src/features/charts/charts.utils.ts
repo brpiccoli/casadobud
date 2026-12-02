@@ -7,6 +7,7 @@ const PERIOD_VALUE_SCALE: Record<DashboardPeriod, number> = {
   last30Days: 1,
   last90Days: 1.14,
   season: 1.22,
+  custom: 1.05,
 };
 
 export function duplicateChart(chart: DashboardChart, id: string): DashboardChart {
@@ -107,6 +108,16 @@ function trendFromCaption(caption: string): KpiTrend {
 export function applyPeriodToChart(chart: DashboardChart, period: DashboardPeriod): DashboardChart {
   const scale = PERIOD_VALUE_SCALE[period];
   if (scale === 1) return chart;
+
+  if (
+    chart.kind === 'alert_queue' ||
+    chart.kind === 'compliance' ||
+    chart.kind === 'retrato' ||
+    chart.kind === 'semaforo' ||
+    chart.kind === 'engagement'
+  ) {
+    return chart;
+  }
 
   if (chart.kind === 'kpi') {
     const caption = scaleLabeledValue(chart.caption, scale);

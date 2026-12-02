@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SquarePen } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 
 import type { ChartCardAction } from '@/components/charts/ChartCard.types';
+import { Banner } from '@/components/feedback/Banner';
 import { ChatComposer } from '@/components/chat/ChatComposer';
 import { ChatConversationMenu } from '@/components/chat/ChatConversationMenu';
 import { ChatDictationBar } from '@/components/chat/ChatDictationBar';
@@ -11,15 +12,15 @@ import { ChatThread } from '@/components/chat/ChatThread';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { COMING_SOON_MESSAGE } from '@/constants/feedback';
-import { ROUTES, chartBuilderPath, conversationPath, voicePath } from '@/constants/routes';
-import { CHAT_REDIRECT_DELAY_MS } from '@/features/bud/bud.constants';
+import { ROUTES, chartBuilderPath, conversationPath } from '@/constants/routes';
+import { SAVED_CHART_TOAST_DURATION_MS } from '@/features/charts/charts.constants';
 import {
   CHAT_DISCLAIMER,
   CHAT_DICTATION_TITLE,
   CHAT_EMPTY_TITLE,
   CHAT_STREAM_DELAY_MS,
-  CHAT_SUGGESTIONS,
   DICTATION_MESSAGES,
+  suggestionsForContext,
 } from '@/features/chat/chat.constants';
 import { runChatTurn, seedChatThread } from '@/features/chat/chat.turn';
 import type { ChatAttachment } from '@/features/chat/chat.types';
@@ -31,7 +32,9 @@ import {
   listConversationGraphs,
 } from '@/features/chat/chat.utils';
 import { CONVERSATION_SEED_PROMPTS } from '@/features/conversations/conversations.mocks';
-import { VOICE_COPY } from '@/features/voice/voice.constants';
+import { resolveVocabularyTokens } from '@/features/vocabulary/vocabulary.utils';
+import { useVocabulary } from '@/contexts/VocabularyContext';
+import { useAddDashboardChart } from '@/hooks/useDashboardChartsQuery';
 import { useBudSessionContext, useBudState, useChatSession } from '@/hooks/useChatSession';
 import { useDictation } from '@/hooks/useDictation';
 import {
@@ -39,6 +42,7 @@ import {
   useSaveStaffConversationMutation,
 } from '@/hooks/useStaffConversationMutations';
 import { useStaffConversationsQuery } from '@/hooks/useStaffConversationsQuery';
+import { toDashboardChart } from '@/features/bud/graphSpec.utils';
 import { formatLongWeekdayDate } from '@/utils/dateFormat';
 
 import { chatPageStyles as styles } from './Chat.styles';
@@ -49,15 +53,26 @@ export function Chat() {
   const chat = useChatSession();
   const budState = useBudState(chat.store);
   const baseContext = useBudSessionContext('chat');
+  const { tipo, papel, vocabulario, nonSelectionBanner } = useVocabulary();
   const { data: conversations = [] } = useStaffConversationsQuery();
   const saveConversation = useSaveStaffConversationMutation();
   const deleteConversation = useDeleteStaffConversationMutation();
+  const addDashboardChart = useAddDashboardChart();
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [todayLabel] = useState(() => formatLongWeekdayDate(new Date()));
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const redirectTimerRef = useRef<number | null>(null);
   const dictation = useDictation();
+
+  const suggestions = useMemo(
+    () =>
+      suggestionsForContext({ tipo, papel }).map((item) => ({
+        ...item,
+        label: resolveVocabularyTokens(item.label, vocabulario),
+      })),
+    [tipo, papel, vocabulario],
+  );
 
   useEffect(() => {
     if (!conversationId) return;
@@ -65,13 +80,6 @@ export function Chat() {
     if (!prompts) return;
     void seedChatThread({ session: chat, threadKey: conversationId, prompts, baseContext });
   }, [baseContext, chat, conversationId]);
-
-  useEffect(
-    () => () => {
-      if (redirectTimerRef.current) window.clearTimeout(redirectTimerRef.current);
-    },
-    [],
-  );
 
   const messages = conversationId ? (budState.threads[conversationId]?.messages ?? []) : [];
   const streaming = isThreadStreaming(messages);
@@ -94,10 +102,6 @@ export function Chat() {
   };
 
   const goToBuilder = (graphId: string, id: string) => {
-    if (redirectTimerRef.current) {
-      window.clearTimeout(redirectTimerRef.current);
-      redirectTimerRef.current = null;
-    }
     navigate(chartBuilderPath(graphId), { state: { conversationId: id } });
   };
 
@@ -109,6 +113,7 @@ export function Chat() {
     const pendingAttachments = attachments;
     setDraft('');
     setAttachments([]);
+    setLastFailedPrompt(trimmed);
 
     const turn = runChatTurn({
       session: chat,
@@ -131,31 +136,25 @@ export function Chat() {
 
     void turn.then((result) => {
       persistConversation(id);
-      if (!result?.openBuilderGraphId) return;
-      const graphId = result.openBuilderGraphId;
-      redirectTimerRef.current = window.setTimeout(() => {
-        goToBuilder(graphId, id);
-      }, CHAT_REDIRECT_DELAY_MS);
+      if (!result) return;
+      setLastFailedPrompt(null);
+      if (result.savedGraphId) {
+        const draft = budState.drafts[result.savedGraphId] ?? chat.store.getState().drafts[result.savedGraphId];
+        const spec = draft?.versions[draft.activeIndex];
+        if (spec) {
+          void addDashboardChart(
+            toDashboardChart(spec, {
+              id: result.savedGraphId,
+              footer: 'Salvo agora · criado com o Bud',
+              isNew: true,
+            }),
+          );
+          toast.success('Gráfico salvo no dashboard', {
+            duration: SAVED_CHART_TOAST_DURATION_MS,
+          });
+        }
+      }
     });
-  };
-
-  const handleStartVoice = async () => {
-    const id = conversationId ?? crypto.randomUUID();
-    if (!conversationId) {
-      await saveConversation.mutateAsync({
-        id,
-        title: VOICE_COPY.conversationTitle,
-        preview: '',
-        updatedAt: new Date().toISOString(),
-      });
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((track) => track.stop());
-    } catch {
-      // A tela de voz trata microfone negado ou indisponível.
-    }
-    navigate(voicePath(id));
   };
 
   const handleDictate = async () => {
@@ -210,6 +209,26 @@ export function Chat() {
     goToBuilder(graphId, id);
   };
 
+  const handleSaveGraph = (graphId: string) => {
+    const draftState = chat.store.getState().drafts[graphId];
+    const spec = draftState?.versions[draftState.activeIndex];
+    if (!spec) {
+      toast.info(COMING_SOON_MESSAGE);
+      return;
+    }
+    void addDashboardChart(
+      toDashboardChart(spec, {
+        id: crypto.randomUUID(),
+        footer: 'Salvo agora · criado com o Bud',
+        isNew: true,
+      }),
+    ).then(() => {
+      toast.success('Gráfico salvo no dashboard', {
+        duration: SAVED_CHART_TOAST_DURATION_MS,
+      });
+    });
+  };
+
   const composer = dictating ? (
     <ChatDictationBar
       levels={dictation.levels}
@@ -230,7 +249,6 @@ export function Chat() {
         setAttachments((current) => current.filter((attachment) => attachment.id !== attachmentId))
       }
       onDictate={() => void handleDictate()}
-      onStartVoice={() => void handleStartVoice()}
       disabled={streaming}
       textareaRef={textareaRef}
     />
@@ -267,11 +285,12 @@ export function Chat() {
       {showHero ? (
         <section className={styles.hero}>
           <div className={styles.heroContent}>
+            <Banner className={styles.policyBanner}>{nonSelectionBanner}</Banner>
             <p className={styles.date}>{todayLabel}</p>
             <h2 className={styles.title}>{CHAT_EMPTY_TITLE}</h2>
             {composer}
             <ul className={styles.suggestions} aria-label="Sugestões">
-              {CHAT_SUGGESTIONS.map(({ id, label, icon: Icon }) => (
+              {suggestions.map(({ id, label, icon: Icon }) => (
                 <li key={id}>
                   <Chip onClick={() => handleSubmit(label)}>
                     <Icon aria-hidden />
@@ -293,7 +312,17 @@ export function Chat() {
               messages={messages}
               drafts={budState.drafts}
               onOpenGraph={handleOpenGraph}
+              onSaveGraph={handleSaveGraph}
               onChartAction={handleChartAction}
+              onRetry={
+                lastFailedPrompt
+                  ? () => {
+                      const prompt = lastFailedPrompt;
+                      setLastFailedPrompt(null);
+                      handleSubmit(prompt);
+                    }
+                  : undefined
+              }
             />
           )}
           <div className={composerClassName}>{composer}</div>

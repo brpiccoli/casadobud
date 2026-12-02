@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { useLayoutEffect, useState, useRef } from 'react';
+import { ArrowDown } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { PLACEHOLDER_DATA_NOTICE } from '@/features/bud/bud.constants';
 import { toDashboardChart } from '@/features/bud/graphSpec.utils';
 import {
   CHAT_AUTOSCROLL_THRESHOLD_PX,
-  CHAT_REDIRECTING_LABEL,
+  CHAT_NEW_MESSAGES_LABEL,
 } from '@/features/chat/chat.constants';
 import { resolveGraphSpec, splitMessageParagraphs } from '@/features/chat/chat.utils';
 
@@ -18,7 +19,9 @@ function ChatThreadMessage({
   message,
   drafts,
   onOpenGraph,
+  onSaveGraph,
   onChartAction,
+  onRetry,
 }: ChatThreadMessageProps) {
   if (message.role === 'user') {
     const attachments = message.attachments ?? [];
@@ -41,19 +44,24 @@ function ChatThreadMessage({
   }
 
   const paragraphs = splitMessageParagraphs(message.text);
-  const showCharts = Boolean(message.graphIds.length && !message.redirectGraphId);
-  const charts = showCharts
-    ? message.graphIds.flatMap((graphId) => {
-        const spec = resolveGraphSpec(drafts, graphId, message.graphVersionIndexes?.[graphId]);
-        return spec
-          ? [toDashboardChart(spec, { id: graphId, footer: PLACEHOLDER_DATA_NOTICE })]
-          : [];
-      })
-    : [];
+  const charts = message.graphIds.flatMap((graphId) => {
+    const versionIndex = message.graphVersionIndexes?.[graphId];
+    const spec = resolveGraphSpec(drafts, graphId, versionIndex);
+    return spec
+      ? [
+          {
+            chart: toDashboardChart(spec, { id: graphId, footer: PLACEHOLDER_DATA_NOTICE }),
+            versionLabel: `v${(versionIndex ?? 0) + 1}`,
+          },
+        ]
+      : [];
+  });
 
-  if (!message.text.trim() && charts.length === 0 && !message.redirectGraphId) return null;
+  if (!message.text.trim() && charts.length === 0) return null;
 
   const [lead, ...rest] = paragraphs;
+  const isError =
+    message.text.includes('Não consegui buscar') || message.text.includes('Tive um problema');
 
   return (
     <li className={styles.bud}>
@@ -75,64 +83,100 @@ function ChatThreadMessage({
       ))}
       {charts.length > 0 ? (
         <div className={styles.charts}>
-          {charts.map((chart) => (
+          {charts.map(({ chart, versionLabel }) => (
             <ChatInlineChart
               key={chart.id}
               chart={chart}
+              versionLabel={versionLabel}
               onOpen={() => onOpenGraph(chart.id)}
+              onSave={onSaveGraph ? () => onSaveGraph(chart.id) : undefined}
               onAction={(action) => onChartAction(action, chart.id)}
             />
           ))}
         </div>
       ) : null}
-      {message.redirectGraphId ? (
-        <button
-          type="button"
-          className={styles.redirect}
-          onClick={() => onOpenGraph(message.redirectGraphId ?? '')}
-        >
-          <ChevronRight className="size-3" aria-hidden />
-          {CHAT_REDIRECTING_LABEL}
-        </button>
+      {isError && onRetry ? (
+        <Button variant="ghost" size="sm" className="mt-2" onClick={onRetry}>
+          Tentar de novo
+        </Button>
       ) : null}
     </li>
   );
 }
 
-export function ChatThread({ messages, drafts, onOpenGraph, onChartAction }: ChatThreadProps) {
+export function ChatThread({
+  messages,
+  drafts,
+  onOpenGraph,
+  onSaveGraph,
+  onChartAction,
+  onRetry,
+}: ChatThreadProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
+  const [showJump, setShowJump] = useState(false);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root || !stickToBottomRef.current) return;
-    root.scrollTop = root.scrollHeight;
+    if (!root) return;
+    if (stickToBottomRef.current) {
+      root.scrollTop = root.scrollHeight;
+      setShowJump(false);
+      return;
+    }
+    setShowJump(true);
   }, [messages]);
 
   if (messages.length === 0) return <div className={styles.root} />;
 
+  const jumpToBottom = () => {
+    const root = rootRef.current;
+    if (!root) return;
+    stickToBottomRef.current = true;
+    root.scrollTop = root.scrollHeight;
+    setShowJump(false);
+  };
+
   return (
-    <div
-      ref={rootRef}
-      className={styles.root}
-      onScroll={() => {
-        const root = rootRef.current;
-        if (!root) return;
-        stickToBottomRef.current =
-          root.scrollHeight - root.scrollTop - root.clientHeight < CHAT_AUTOSCROLL_THRESHOLD_PX;
-      }}
-    >
-      <ol className={styles.list} aria-label="Mensagens da conversa" aria-live="polite">
-        {messages.map((message) => (
-          <ChatThreadMessage
-            key={message.id}
-            message={message}
-            drafts={drafts}
-            onOpenGraph={onOpenGraph}
-            onChartAction={onChartAction}
-          />
-        ))}
-      </ol>
+    <div className={styles.wrap}>
+      <div
+        ref={rootRef}
+        className={styles.root}
+        onScroll={() => {
+          const root = rootRef.current;
+          if (!root) return;
+          const nearBottom =
+            root.scrollHeight - root.scrollTop - root.clientHeight < CHAT_AUTOSCROLL_THRESHOLD_PX;
+          stickToBottomRef.current = nearBottom;
+          if (nearBottom) setShowJump(false);
+        }}
+      >
+        <ol className={styles.list} aria-label="Mensagens da conversa" aria-live="polite">
+          {messages.map((message) => (
+            <ChatThreadMessage
+              key={message.id}
+              message={message}
+              drafts={drafts}
+              onOpenGraph={onOpenGraph}
+              onSaveGraph={onSaveGraph}
+              onChartAction={onChartAction}
+              onRetry={onRetry}
+            />
+          ))}
+        </ol>
+      </div>
+      {showJump ? (
+        <Button
+          type="button"
+          size="sm"
+          className={styles.jump}
+          onClick={jumpToBottom}
+          aria-label={CHAT_NEW_MESSAGES_LABEL}
+        >
+          <ArrowDown />
+          {CHAT_NEW_MESSAGES_LABEL}
+        </Button>
+      ) : null}
     </div>
   );
 }

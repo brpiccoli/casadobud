@@ -49,7 +49,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         await updateProfile({ dark_mode: darkModeFromThemeMode(nextMode) });
       } catch {
         applyThemeMode(previousMode);
-        toast.error('Não foi possível salvar sua preferência de tema.');
+        toast.error('Não consegui salvar sua preferência; tento de novo');
       }
     },
     [updateProfile, user],

@@ -11,7 +11,6 @@ export interface ChatComposerProps {
   onAddAttachments?: (attachments: ChatAttachment[]) => void;
   onRemoveAttachment?: (attachmentId: string) => void;
   onDictate?: () => void;
-  onStartVoice?: () => void;
   placeholder?: string;
   compactPlaceholder?: string;
   disabled?: boolean;

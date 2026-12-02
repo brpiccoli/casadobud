@@ -1,4 +1,4 @@
-import { PanelLeft, SquarePen } from 'lucide-react';
+import { PanelLeft } from 'lucide-react';
 
 import { BudWordmark } from '@/components/brand/BudWordmark';
 import { Button } from '@/components/ui/button';
@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { topBarStyles as styles } from './AppLayout.styles';
 import type { TopBarProps } from './TopBar.types';
 
-export function TopBar({ menuLabel, onOpenMenu, onNewConversation }: TopBarProps) {
+/** Cabeçalho com sidebar recolhida: sem ícone de nova conversa (card Shell). */
+export function TopBar({ menuLabel, onOpenMenu }: TopBarProps) {
   return (
     <header className={styles.root}>
       <Button
@@ -19,15 +20,7 @@ export function TopBar({ menuLabel, onOpenMenu, onNewConversation }: TopBarProps
         <PanelLeft />
       </Button>
       <BudWordmark size="sm" className={styles.wordmark} />
-      <Button
-        variant="quiet"
-        size="icon-sm"
-        className={styles.button}
-        onClick={onNewConversation}
-        aria-label="Nova conversa"
-      >
-        <SquarePen />
-      </Button>
+      <span aria-hidden className="size-8" />
     </header>
   );
 }

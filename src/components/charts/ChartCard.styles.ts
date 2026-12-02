@@ -5,6 +5,8 @@ export const chartCardStyles = {
   title: 'min-w-0 flex-1 truncate text-body-lg font-medium text-foreground',
   body: 'relative min-h-0 flex-1 px-4.5 pt-2.5 pb-2',
   footer: 'truncate px-4.5 pt-2 pb-3.5 text-meta text-foreground-subtle',
+  footerMeta: 'flex flex-wrap items-center gap-x-2 gap-y-0.5 px-4.5 pt-2 pb-3.5 text-meta text-foreground-subtle',
+  footerMetaSep: 'text-border-strong',
   menuTrigger: '-mr-1',
   kpiValue: 'font-heading text-display leading-none text-foreground',
   kpiCaption: 'mt-3 flex items-center gap-1.5 text-meta',
@@ -19,7 +21,7 @@ export const chartCardStyles = {
 } as const;
 
 export const chartCardFrameVariants = cva(
-  'group/chart relative flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground',
+  'group/chart relative flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-mint/20',
   {
     variants: {
       editing: {

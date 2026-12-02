@@ -5,12 +5,16 @@ export interface ChatThreadProps {
   messages: BudChatMessage[];
   drafts: Record<string, GraphDraft>;
   onOpenGraph: (graphId: string) => void;
+  onSaveGraph?: (graphId: string) => void;
   onChartAction: (action: ChartCardAction, graphId: string) => void;
+  onRetry?: () => void;
 }
 
 export interface ChatThreadMessageProps {
   message: BudChatMessage;
   drafts: Record<string, GraphDraft>;
   onOpenGraph: (graphId: string) => void;
+  onSaveGraph?: (graphId: string) => void;
   onChartAction: (action: ChartCardAction, graphId: string) => void;
+  onRetry?: () => void;
 }

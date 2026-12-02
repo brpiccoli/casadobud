@@ -3,6 +3,8 @@ import { Pencil, Plus, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
+import { Banner } from '@/components/feedback/Banner';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { ChartEditToolbar } from '@/components/charts/ChartEditToolbar';
 import { ChartGrid } from '@/components/charts/ChartGrid';
 import { DashboardPeriodSelect } from '@/components/charts/DashboardPeriodSelect';
@@ -14,8 +16,9 @@ import type { ChartCardAction } from '@/components/charts/ChartCard.types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
-import { ROUTES } from '@/constants/routes';
+import { athletePath, participantPath, ROUTES } from '@/constants/routes';
 import { MediaQuery } from '@/constants/styles';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import {
   DEFAULT_CHART_LAYOUTS,
   DEFAULT_DASHBOARD_PERIOD,
@@ -28,7 +31,12 @@ import {
   expandLayout,
   shrinkLayout,
 } from '@/features/charts/charts.layout';
-import type { ChartLayout, DashboardChart, DashboardPeriod } from '@/features/charts/charts.types';
+import type {
+  AlertQueueItem,
+  ChartLayout,
+  DashboardChart,
+  DashboardPeriod,
+} from '@/features/charts/charts.types';
 import {
   clearNewFlag,
   duplicateChart,
@@ -38,19 +46,34 @@ import {
   restoreChart,
 } from '@/features/charts/charts.utils';
 import type { GraphType } from '@/features/bud/bud.types';
-import { useDashboardChartsQuery, useUpdateDashboardCharts } from '@/hooks/useDashboardChartsQuery';
+import {
+  useDashboardChartsQuery,
+  useDashboardPeriodState,
+  usePersistDashboardPeriod,
+  useUpdateDashboardCharts,
+} from '@/hooks/useDashboardChartsQuery';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { ChartsLocationState } from '@/types/navigation.types';
 
 import { chartsDashboardStyles as styles } from './ChartsDashboard.styles';
 
-const SKELETON_LAYOUTS = Object.values(DEFAULT_CHART_LAYOUTS);
+const SKELETON_LAYOUTS = [
+  DEFAULT_CHART_LAYOUTS.fila_alertas,
+  DEFAULT_CHART_LAYOUTS.compliance_janela,
+  DEFAULT_CHART_LAYOUTS.engajamento_clube,
+  DEFAULT_CHART_LAYOUTS.retrato_grupo,
+  DEFAULT_CHART_LAYOUTS.semaforo_bemestar,
+];
 
 export function ChartsDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t, nonSelectionBanner, papel, trilha } = useVocabulary();
   const isDesktop = useMediaQuery(MediaQuery.desktop);
-  const [period, setPeriod] = useState<DashboardPeriod>(DEFAULT_DASHBOARD_PERIOD);
+  const { data: storedPeriod } = useDashboardPeriodState();
+  const persistPeriod = usePersistDashboardPeriod();
+  const [periodOverride, setPeriodOverride] = useState<DashboardPeriod | null>(null);
+  const period = periodOverride ?? storedPeriod?.period ?? DEFAULT_DASHBOARD_PERIOD;
   const [editing, setEditing] = useState(false);
   const [layoutDraft, setLayoutDraft] = useState<Record<string, ChartLayout> | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -72,6 +95,11 @@ export function ChartsDashboard() {
 
   const selected = displayed.find((chart) => chart.id === selectedId) ?? null;
   const stacked = !isDesktop;
+  const conjuntoLabel = t('conjunto');
+  const subtitle =
+    conjuntoLabel === 'elenco'
+      ? 'O retrato vivo do seu elenco, montado por você.'
+      : `O retrato vivo ${conjuntoLabel.startsWith('todos') ? `de ${conjuntoLabel}` : `do ${conjuntoLabel}`}, montado por você.`;
 
   useEffect(() => {
     const savedChartId = (location.state as ChartsLocationState | null)?.savedChartId;
@@ -122,6 +150,11 @@ export function ChartsDashboard() {
     }
     setEditing(false);
     setLayoutDraft(null);
+  };
+
+  const handlePeriodChange = (next: DashboardPeriod) => {
+    setPeriodOverride(next);
+    persistPeriod(next);
   };
 
   const handleDuplicate = (chart: DashboardChart) => {
@@ -199,6 +232,22 @@ export function ChartsDashboard() {
     navigate(ROUTES.chartBuilder, { state: template ? { template } : undefined });
   };
 
+  const handleAlertOpen = (item: AlertQueueItem) => {
+    if (!item.participanteId) {
+      toast.message(item.titulo, { description: item.detalhe });
+      return;
+    }
+    const path =
+      trilha === 'clube' ? athletePath(item.participanteId) : participantPath(item.participanteId);
+    navigate(path, {
+      state: { origem: 'fila', alertaId: item.id },
+    });
+  };
+
+  const handlePrescribeCheckin = () => {
+    navigate(ROUTES.prescribeCheckin, { state: { origem: 'dashboard' } });
+  };
+
   const handleToolbarLayout = (mode: 'expand' | 'shrink') => {
     if (!selected) return;
     const nextLayout =
@@ -213,9 +262,7 @@ export function ChartsDashboard() {
       <header className={styles.header}>
         <div className={styles.titleBlock}>
           <h1 className={styles.title}>Gráficos</h1>
-          {editing ? null : (
-            <p className={styles.subtitle}>O retrato vivo do seu time, montado por você.</p>
-          )}
+          {editing ? null : <p className={styles.subtitle}>{subtitle}</p>}
         </div>
 
         {editing ? (
@@ -225,7 +272,11 @@ export function ChartsDashboard() {
           </Button>
         ) : (
           <div className={styles.actions}>
-            <DashboardPeriodSelect value={period} onChange={setPeriod} />
+            <DashboardPeriodSelect
+              value={period}
+              onChange={handlePeriodChange}
+              cicloLabel={t('ciclo')}
+            />
             <Button variant="ghost" onClick={enterEdit} disabled={charts.length === 0}>
               <Pencil />
               Editar layout
@@ -238,14 +289,16 @@ export function ChartsDashboard() {
         )}
       </header>
 
-      {editing ? (
+      {!editing ? (
+        <Banner className={styles.policyBanner}>{nonSelectionBanner}</Banner>
+      ) : (
         <div className={styles.banner}>
           <Tag tone="accent">Modo edição</Tag>
           <p className={styles.bannerText}>
-            Arraste os cards para reorganizar. Redimensione pelos cantos.
+            Arraste os cards para reorganizar. Redimensione pelos cantos (largura e altura).
           </p>
         </div>
-      ) : null}
+      )}
 
       {isPending ? (
         <div className={styles.grid} aria-busy="true">
@@ -260,14 +313,17 @@ export function ChartsDashboard() {
       ) : null}
 
       {!isPending && displayed.length === 0 ? (
-        <div className={styles.empty}>
-          <p className={styles.emptyTitle}>Seu dashboard está vazio</p>
-          <p className={styles.emptyText}>Crie um gráfico ou peça para o Bud montar um no chat.</p>
-          <Button className={styles.emptyAction} onClick={() => setNewChartOpen(true)}>
-            <Plus />
-            Novo gráfico
-          </Button>
-        </div>
+        <EmptyState
+          className={styles.empty}
+          title="Comece pelo Bud ou por um modelo"
+          description="Peça um gráfico no chat ou escolha um tipo em Novo gráfico."
+          action={
+            <Button className={styles.emptyAction} onClick={() => setNewChartOpen(true)}>
+              <Plus />
+              Novo gráfico
+            </Button>
+          }
+        />
       ) : null}
 
       {!isPending && displayed.length > 0 ? (
@@ -279,6 +335,10 @@ export function ChartsDashboard() {
           onSelect={setSelectedId}
           onAction={handleAction}
           onLayoutsChange={captureLayouts}
+          onAlertOpen={handleAlertOpen}
+          onPrescribeCheckin={handlePrescribeCheckin}
+          showNewChartSlot={trilha === 'clube' && papel === 'psicologo'}
+          onNewChartSlot={() => setNewChartOpen(true)}
         />
       ) : null}
 
@@ -310,6 +370,7 @@ export function ChartsDashboard() {
         chart={chartPendingExpand}
         onClose={() => setChartPendingExpand(null)}
         onAction={handleAction}
+        papel={papel}
       />
       <NewChartDialog
         open={newChartOpen}

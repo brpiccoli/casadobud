@@ -9,5 +9,6 @@ export interface ChartBuilderRailProps {
   composerValue: string;
   onComposerChange: (value: string) => void;
   onSubmit: (message: string) => void;
+  onDictate?: () => void;
   onSelectVersion: (index: number) => void;
 }

@@ -8,10 +8,8 @@ export const chartsDashboardStyles = {
   banner:
     'mt-4 flex flex-wrap items-center gap-3 rounded-[14px] border border-dashed border-mint/35 bg-mint/5 px-4 py-2.5',
   bannerText: 'text-ui-sm text-muted-foreground',
+  policyBanner: 'mt-4',
   grid: 'relative mt-6 grid auto-rows-[157px] grid-cols-1 gap-4 @3xl/main:mt-8 @3xl/main:grid-cols-12',
-  empty:
-    'mt-8 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border px-6 py-16 text-center @3xl/main:py-20',
-  emptyTitle: 'font-heading text-xl text-foreground',
-  emptyText: 'text-ui text-muted-foreground',
-  emptyAction: 'mt-4',
+  empty: 'mt-8',
+  emptyAction: 'mt-2',
 } as const;

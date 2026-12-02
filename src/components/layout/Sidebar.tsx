@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { ChartColumn, MessageCircle, PanelLeft, Plus, Search, X } from 'lucide-react';
 import { NavLink, useNavigate, useParams } from 'react-router';
 
@@ -15,6 +15,8 @@ import { SidebarUserMenu } from './SidebarUserMenu';
 import { sidebarNavItemVariants, sidebarStyles as styles } from './Sidebar.styles';
 import type { SidebarNavItem, SidebarProps } from './Sidebar.types';
 
+const SEARCH_DEBOUNCE_MS = 250;
+
 const NAV_ITEMS: SidebarNavItem[] = [
   { to: ROUTES.chat, label: 'Chat', icon: MessageCircle },
   { to: ROUTES.charts, label: 'Gráficos', icon: ChartColumn },
@@ -28,10 +30,22 @@ export function Sidebar({
 }: SidebarProps) {
   const navigate = useNavigate();
   const { conversationId } = useParams();
+  const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const { data: conversations = [] } = useStaffConversationsQuery();
+  const { data: conversations = [], isPending, isError, refetch } = useStaffConversationsQuery();
 
-  const clearSearch = () => setSearchQuery('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearchQuery(searchInput), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  const clearSearch = () => {
+    setSearchInput('');
+    setSearchQuery('');
+  };
+
+  // TODO(Bruno): /graficos → layout padrão por trilha/papel (99:5 clube · 147:3 instituição · 4:7 gestão).
+  const chartsPath = ROUTES.charts;
 
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Escape') return;
@@ -64,14 +78,14 @@ export function Sidebar({
         <Search className={styles.searchIcon} aria-hidden />
         <Input
           type="search"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
           onKeyDown={handleSearchKeyDown}
           placeholder="Buscar"
           aria-label="Buscar conversas"
           className={styles.searchInput}
         />
-        {searchQuery ? (
+        {searchInput ? (
           <Button
             variant="quiet"
             size="icon-xs"
@@ -93,7 +107,7 @@ export function Sidebar({
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
-            to={to}
+            to={to === ROUTES.charts ? chartsPath : to}
             end={to !== ROUTES.chat && to !== ROUTES.charts}
             onClick={onNavigate}
             className={({ isActive }) => sidebarNavItemVariants({ active: isActive })}
@@ -110,6 +124,9 @@ export function Sidebar({
           searchQuery={searchQuery}
           activeConversationId={conversationId}
           onNavigate={onNavigate}
+          isLoading={isPending}
+          isError={isError}
+          onRetry={() => void refetch()}
         />
       </ScrollArea>
 

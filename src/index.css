@@ -164,6 +164,14 @@
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-alert-red: var(--alert-red);
+  --color-alert-red-foreground: var(--alert-red-foreground);
+  --color-alert-amber: var(--alert-amber);
+  --color-alert-amber-foreground: var(--alert-amber-foreground);
+  --color-alert-blue: var(--alert-blue);
+  --color-alert-blue-foreground: var(--alert-blue-foreground);
+  --color-alert-gray: var(--alert-gray);
+  --color-alert-gray-foreground: var(--alert-gray-foreground);
   --color-overlay: var(--overlay);
   --color-glow: var(--glow);
 

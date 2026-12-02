@@ -31,8 +31,12 @@ import {
 import { CHAT_STREAM_DELAY_MS } from '@/features/chat/chat.constants';
 import { runChatTurn } from '@/features/chat/chat.turn';
 import { isThreadStreaming } from '@/features/chat/chat.utils';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { useBudSessionContext, useBudState, useChatSession } from '@/hooks/useChatSession';
 import { useAddDashboardChart } from '@/hooks/useDashboardChartsQuery';
+import { useDictation } from '@/hooks/useDictation';
+import { appendTranscript } from '@/features/chat/chat.utils';
+import { DICTATION_MESSAGES } from '@/features/chat/chat.constants';
 import type { ChartBuilderLocationState } from '@/types/navigation.types';
 
 import { chartBuilderStyles as styles } from './ChartBuilder.styles';
@@ -63,6 +67,8 @@ export function ChartBuilder() {
   const budState = useBudState(chat.store);
   const addDashboardChart = useAddDashboardChart();
   const builderContext = useBudSessionContext('builder');
+  const { t, papel } = useVocabulary();
+  const dictation = useDictation();
   const navState = location.state as ChartBuilderLocationState | null;
   const conversationId = navState?.conversationId;
   const template = navState?.template;
@@ -73,6 +79,7 @@ export function ChartBuilder() {
   const [renaming, setRenaming] = useState(false);
   const [creating, setCreating] = useState(() => Boolean(template && !graphId));
   const bootstrapped = useRef(false);
+  const showParticipants = papel === 'psicologo';
 
   const threadKey = graphId ? builderThreadKey(graphId) : pendingKey;
   const draft = graphId ? (budState.drafts[graphId] ?? null) : null;
@@ -192,6 +199,22 @@ export function ChartBuilder() {
     });
   };
 
+  const handleDictate = async () => {
+    if (dictation.isActive) {
+      const transcript = await dictation.stop();
+      if (!transcript) {
+        toast.info(DICTATION_MESSAGES.empty);
+        return;
+      }
+      setComposer((current) => appendTranscript(current, transcript));
+      return;
+    }
+    const result = await dictation.start();
+    if (result === 'unsupported') toast.error(DICTATION_MESSAGES.unsupported);
+    if (result === 'denied') toast.error(DICTATION_MESSAGES.denied);
+    if (result === 'started') toast.message('Gravando… toque no microfone de novo para enviar.');
+  };
+
   const handleSave = async () => {
     if (!graphId || !spec) return;
     const dashboardId = crypto.randomUUID();
@@ -233,10 +256,11 @@ export function ChartBuilder() {
         fromChat={fromChat}
         messages={thread.messages}
         draft={draft}
-        streaming={streaming}
+        streaming={streaming || dictation.isActive}
         composerValue={composer}
         onComposerChange={setComposer}
         onSubmit={handleSubmit}
+        onDictate={() => void handleDictate()}
         onSelectVersion={(index) => {
           if (graphId) chat.store.setActiveVersion(graphId, index);
         }}
@@ -275,12 +299,22 @@ export function ChartBuilder() {
             spec={spec}
             roster={chat.roster}
             onPatch={(patch) => void handlePatch(patch)}
+            showParticipants={showParticipants}
+            grupoLabel={t('grupo', { maiuscula: true })}
+            participantesLabel={t('participante', { plural: true, maiuscula: true })}
+            conjuntoLabel={t('conjunto', { maiuscula: true })}
           />
         ) : null}
 
         <div className={styles.stage}>
           {chart ? (
-            <ChartCard chart={chart} onAction={handleAction} className={styles.card} showAxis />
+            <ChartCard
+              chart={chart}
+              onAction={handleAction}
+              className={styles.card}
+              showAxis
+              hideMenu
+            />
           ) : (
             <div className={styles.empty}>
               <p className={styles.emptyTitle}>

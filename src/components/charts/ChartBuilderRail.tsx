@@ -19,6 +19,7 @@ export function ChartBuilderRail({
   composerValue,
   onComposerChange,
   onSubmit,
+  onDictate,
   onSelectVersion,
 }: ChartBuilderRailProps) {
   const threadRef = useRef<HTMLDivElement>(null);
@@ -82,6 +83,7 @@ export function ChartBuilderRail({
           placeholder="Peça um ajuste"
           compactPlaceholder="Peça um ajuste"
           disabled={busy}
+          onDictate={onDictate}
         />
       </div>
     </aside>

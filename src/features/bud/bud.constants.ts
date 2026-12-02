@@ -1,6 +1,5 @@
 import type {
   BudCategory,
-  BudDataMode,
   BudMetric,
   BudToolName,
   GraphGrouping,
@@ -158,7 +157,7 @@ export const WEEKDAY_FULL_LABELS = [
 
 export const METRIC_HISTORY_DAYS = 90;
 
-export const BUD_DATA_MODE: BudDataMode = 'placeholder';
+export { BUD_DATA_MODE } from '@/features/dataMode/dataMode.constants';
 
 export const PLACEHOLDER_ALLOWED_CATEGORIES: BudCategory[] = ['sub_15', 'sub_17', 'elenco_todo'];
 

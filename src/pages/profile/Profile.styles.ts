@@ -20,11 +20,15 @@ export const profilePageStyles = {
   preferenceList: 'flex flex-col gap-4',
   preferenceRow: 'flex items-center gap-3',
   preferenceIcon: 'size-4.5 shrink-0 text-muted-foreground',
-  preferenceLabel: 'flex-1 text-ui text-foreground',
+  preferenceLabel: 'flex-1 text-left text-ui text-foreground',
+  preferenceNav: 'flex flex-1 items-center gap-2',
   comingSoon: 'text-overline font-normal tracking-normal text-foreground-subtle',
-  languagePill:
-    'inline-flex h-7.5 items-center gap-1.75 rounded-full border border-border bg-chip px-3 text-caption leading-none text-muted-foreground',
   planText: 'text-copy text-muted-foreground',
   planLink: 'w-fit text-ui-sm font-medium text-mint-ink transition-opacity hover:opacity-80',
-  footer: 'mt-auto pt-10',
+  inviteUrl: 'break-all rounded-xl border border-border bg-field px-3 py-2 text-ui-sm text-foreground',
+  inviteHint: 'text-meta text-foreground-subtle',
+  emailPreview:
+    'mt-3 flex flex-col gap-2 rounded-xl border border-dashed border-border bg-field/40 px-4 py-3',
+  emailSubject: 'text-ui font-medium text-foreground',
+  footer: 'mt-auto flex gap-3 pt-10',
 } as const;
