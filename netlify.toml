@@ -1,0 +1,21 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# SPA (React Router): todas as rotas caem no index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[context.production]
+  # Production branch = main (configurar também no painel Netlify)
+
+[context.deploy-preview]
+  # Preview por PR — útil como check obrigatório antes do merge
+
+[context.branch-deploy]
+  # Desligado por padrão no painel; deixar só production + deploy previews

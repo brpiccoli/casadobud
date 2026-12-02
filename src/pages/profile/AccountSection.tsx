@@ -7,8 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { COMING_SOON_MESSAGE } from '@/constants/feedback';
 import { profileNameSchema, type ProfileNameFormValues } from '@/features/auth/auth.schemas';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { useCurrentStaff } from '@/hooks/useCurrentStaff';
 import { useUpdateStaffProfileMutation } from '@/hooks/useStaffProfileQuery';
 
@@ -16,6 +16,7 @@ import { profilePageStyles as styles } from './Profile.styles';
 
 export function AccountSection() {
   const { displayName, roleLabel, initials, avatarUrl, email } = useCurrentStaff();
+  const { instituicaoNome, t } = useVocabulary();
   const { mutateAsync: updateProfile } = useUpdateStaffProfileMutation();
 
   const {
@@ -48,57 +49,46 @@ export function AccountSection() {
       </h2>
 
       <div className={styles.identityRow}>
-        <Avatar className={styles.avatar}>
+        <Avatar size="lg">
           {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-          <AvatarFallback className={styles.avatarFallback}>{initials}</AvatarFallback>
+          <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
         <div className={styles.identity}>
           <span className={styles.identityName}>{displayName}</span>
-          {roleLabel ? <span className={styles.identityRole}>{roleLabel}</span> : null}
+          {roleLabel ? (
+            <span className={styles.identityRole}>
+              {roleLabel}
+              {instituicaoNome ? ` · ${instituicaoNome}` : ` · ${t('instituicao')}`}
+            </span>
+          ) : null}
         </div>
-        <Button
-          variant="pill"
-          className={styles.pillButton}
-          onClick={() => toast.info(COMING_SOON_MESSAGE)}
-        >
-          Alterar foto
-        </Button>
       </div>
 
       <form className={styles.fieldsRow} onSubmit={onSubmit} noValidate>
         <div className={styles.field}>
-          <Label htmlFor="profile-name" className={styles.fieldLabel}>
-            Nome
-          </Label>
+          <Label htmlFor="profile-name">Nome</Label>
           <Input
             id="profile-name"
             autoComplete="name"
             aria-invalid={errors.name ? true : undefined}
-            className={styles.input}
             {...register('name')}
           />
           {errors.name ? <p className={styles.fieldError}>{errors.name.message}</p> : null}
         </div>
         <div className={styles.field}>
-          <Label htmlFor="profile-email" className={styles.fieldLabel}>
-            Email
-          </Label>
-          <Input id="profile-email" value={email} readOnly className={styles.input} />
+          <Label htmlFor="profile-email">E-mail</Label>
+          <Input id="profile-email" value={email} readOnly />
+          <p className={styles.inviteHint}>Troca de e-mail fica com o suporte.</p>
         </div>
         {isDirty ? (
           <div className={styles.inlineActions}>
-            <Button
-              type="submit"
-              variant="cta"
-              className={styles.pillButton}
-              disabled={isSubmitting}
-            >
+            <Button type="submit" size="sm" disabled={isSubmitting}>
               {isSubmitting ? 'Salvando…' : 'Salvar'}
             </Button>
             <Button
               type="button"
-              variant="ghost"
-              className={styles.pillButton}
+              variant="quiet"
+              size="sm"
               onClick={() => reset({ name: displayName })}
             >
               Cancelar

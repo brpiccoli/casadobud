@@ -12,12 +12,17 @@ import {
 import { chartCardStyles as styles } from './ChartCard.styles';
 import type { ChartCardMenuProps } from './ChartCard.types';
 
-export function ChartCardMenu({ chartTitle, onAction }: ChartCardMenuProps) {
+export function ChartCardMenu({
+  chartTitle,
+  onAction,
+  showRemoveTrilha = false,
+  allowDuplicate = true,
+}: ChartCardMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
+          variant="quiet"
           size="icon-xs"
           className={styles.menuTrigger}
           aria-label={`Opções do gráfico ${chartTitle}`}
@@ -30,10 +35,12 @@ export function ChartCardMenu({ chartTitle, onAction }: ChartCardMenuProps) {
           <Pencil />
           Renomear
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onAction('duplicate')}>
-          <Copy />
-          Duplicar
-        </DropdownMenuItem>
+        {allowDuplicate ? (
+          <DropdownMenuItem onSelect={() => onAction('duplicate')}>
+            <Copy />
+            Duplicar
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={() => onAction('expand')}>
           <Maximize2 />
           Expandir
@@ -41,7 +48,7 @@ export function ChartCardMenu({ chartTitle, onAction }: ChartCardMenuProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={() => onAction('delete')}>
           <Trash2 />
-          Excluir
+          {showRemoveTrilha ? 'Remover' : 'Excluir'}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -24,7 +24,9 @@ const newPasswordSchema = z
 
 const INVALID_CREDENTIALS_MESSAGE =
   'Email ou senha incorretos. Tente de novo ou recupere sua senha.';
-const ACCESS_DENIED_MESSAGE = 'Este email ainda não tem acesso à casadobud. Fale com o Bud.';
+const ACCESS_DENIED_MESSAGE =
+  'Sua conta não tem acesso à casadobud. Fale com o time do Bud.';
+const RATE_LIMIT_MESSAGE = 'Muitas tentativas. Tente de novo em alguns minutos';
 
 function hasCasaDoBudAccess(session: Session | null): session is Session {
   return session !== null && isEmailAllowed(session.user.email, env.allowedEmails);
@@ -118,7 +120,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        return { error: new Error(INVALID_CREDENTIALS_MESSAGE) };
+        const message = /rate|too many|limit/i.test(error.message)
+          ? RATE_LIMIT_MESSAGE
+          : INVALID_CREDENTIALS_MESSAGE;
+        return { error: new Error(message) };
       }
 
       if (!hasCasaDoBudAccess(data.session)) {

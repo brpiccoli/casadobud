@@ -1,11 +1,14 @@
 import { BudWordmark } from '@/components/brand/BudWordmark';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 
 import { splashScreenStyles as styles } from './SplashScreen.styles';
 import type { SplashScreenProps } from './SplashScreen.types';
 
-const DEFAULT_TAGLINE = 'o cuidado do seu time, em um só lugar';
+export function SplashScreen({ title, subtitle }: SplashScreenProps) {
+  const { t } = useVocabulary();
+  const resolvedSubtitle =
+    subtitle ?? `o cuidado do ${t('conjunto') === 'elenco' ? 'seu elenco' : t('conjunto')}, em um só lugar`;
 
-export function SplashScreen({ title, subtitle = DEFAULT_TAGLINE }: SplashScreenProps) {
   return (
     <div className={styles.root} role="status" aria-live="polite">
       <div className={styles.glowTop} aria-hidden />
@@ -13,7 +16,7 @@ export function SplashScreen({ title, subtitle = DEFAULT_TAGLINE }: SplashScreen
       <div className={styles.content}>
         <BudWordmark size="xl" />
         {title ? <p className={styles.title}>{title}</p> : null}
-        <p className={styles.subtitle}>{subtitle}</p>
+        <p className={styles.subtitle}>{resolvedSubtitle}</p>
       </div>
     </div>
   );

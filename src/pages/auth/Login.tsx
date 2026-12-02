@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { BUD_CONTACT_URL } from '@/constants/auth';
 import { DEFAULT_AUTHENTICATED_ROUTE, ROUTES } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { loginSchema, type LoginFormValues } from '@/features/auth/auth.schemas';
 import type { LoginLocationState } from '@/types/navigation.types';
 
@@ -17,6 +18,7 @@ import { authPageStyles as styles } from './auth.styles';
 
 export function Login() {
   const { signIn } = useAuth();
+  const { t } = useVocabulary();
   const navigate = useNavigate();
   const location = useLocation();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -43,10 +45,13 @@ export function Login() {
     navigate(from ?? DEFAULT_AUTHENTICATED_ROUTE, { replace: true });
   });
 
+  const conjunto = t('conjunto');
+  const emailPlaceholder = t('email_exemplo');
+
   return (
     <AuthLayout
-      title="Bem-vindo de volta"
-      subtitle="Entre para acompanhar o seu time."
+      title="Bem-vindo"
+      subtitle={`Entre para acompanhar ${conjunto === 'elenco' ? 'o seu elenco' : conjunto}.`}
       footer={
         <>
           Ainda não tem acesso?{' '}
@@ -70,7 +75,7 @@ export function Login() {
             type="email"
             icon={Mail}
             autoComplete="email"
-            placeholder="voce@clube.com.br"
+            placeholder={emailPlaceholder}
             error={errors.email?.message}
             {...register('email')}
           />
@@ -91,13 +96,7 @@ export function Login() {
           </Link>
         </div>
 
-        <Button
-          type="submit"
-          variant="cta"
-          size="xl"
-          className={styles.submit}
-          disabled={isSubmitting}
-        >
+        <Button type="submit" size="xl" className={styles.submit} disabled={isSubmitting}>
           {isSubmitting ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>

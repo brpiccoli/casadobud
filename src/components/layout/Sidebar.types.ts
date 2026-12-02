@@ -20,6 +20,16 @@ export interface SidebarConversationListProps {
   searchQuery: string;
   activeConversationId?: string;
   onNavigate?: () => void;
+  isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
+}
+
+export interface SidebarSearchResultProps {
+  conversation: StaffConversation;
+  searchQuery: string;
+  isActive: boolean;
+  onNavigate?: () => void;
 }
 
 export interface SidebarUserMenuProps {

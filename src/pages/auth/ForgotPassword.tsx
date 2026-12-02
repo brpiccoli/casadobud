@@ -1,23 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, MailCheck, Mail } from 'lucide-react';
 import { Link } from 'react-router';
+import { toast } from 'sonner';
 
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@/features/auth/auth.schemas';
+import { maskEmail } from '@/features/auth/auth.utils';
 
 import { authPageStyles as styles } from './auth.styles';
 
+const RESEND_COOLDOWN_SECONDS = 60;
+
 export function ForgotPassword() {
   const { requestPasswordReset } = useAuth();
+  const { t } = useVocabulary();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
 
   const {
     register,
@@ -28,23 +34,25 @@ export function ForgotPassword() {
     defaultValues: { email: '' },
   });
 
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
   const onSubmit = handleSubmit(async ({ email }) => {
     setSubmitError(null);
-    const { error } = await requestPasswordReset(email);
-
-    if (error) {
-      setSubmitError(error.message);
-      return;
-    }
-
+    // Sempre mesma resposta na UI (não revelar se o e-mail existe).
+    await requestPasswordReset(email);
     setSentTo(email);
+    setCooldown(RESEND_COOLDOWN_SECONDS);
   });
 
   const handleResend = async () => {
-    if (!sentTo) return;
-    setResending(true);
+    if (!sentTo || cooldown > 0) return;
     await requestPasswordReset(sentTo);
-    setResending(false);
+    toast.success('Link reenviado');
+    setCooldown(RESEND_COOLDOWN_SECONDS);
   };
 
   if (sentTo) {
@@ -55,9 +63,10 @@ export function ForgotPassword() {
             <MailCheck className="size-5" />
           </span>
           <p className={styles.sentText}>
-            Enviamos o link de redefinição para <span className={styles.sentEmail}>{sentTo}</span>.
+            Enviamos o link de redefinição para{' '}
+            <span className={styles.sentEmail}>{maskEmail(sentTo)}</span>.
           </p>
-          <Button asChild variant="cta" size="xl" className={styles.submit}>
+          <Button asChild size="xl" className={styles.submit}>
             <Link to={ROUTES.login}>Voltar ao login</Link>
           </Button>
           <p className={styles.resendRow}>
@@ -65,10 +74,10 @@ export function ForgotPassword() {
             <button
               type="button"
               className={styles.resendButton}
-              onClick={handleResend}
-              disabled={resending}
+              onClick={() => void handleResend()}
+              disabled={cooldown > 0}
             >
-              {resending ? 'Reenviando…' : 'Reenviar'}
+              {cooldown > 0 ? `Reenviar em ${cooldown}s` : 'Reenviar'}
             </button>
           </p>
         </div>
@@ -94,21 +103,15 @@ export function ForgotPassword() {
           type="email"
           icon={Mail}
           autoComplete="email"
-          placeholder="voce@clube.com.br"
+          placeholder={t('email_exemplo')}
           error={errors.email?.message}
           {...register('email')}
         />
 
-        <Button
-          type="submit"
-          variant="cta"
-          size="xl"
-          className={styles.submit}
-          disabled={isSubmitting}
-        >
+        <Button type="submit" size="xl" className={styles.submit} disabled={isSubmitting}>
           {isSubmitting ? 'Enviando…' : 'Enviar link'}
         </Button>
-        <Button asChild variant="ghost" size="xl" className={styles.secondaryAction}>
+        <Button asChild variant="quiet" size="xl" className={styles.secondaryAction}>
           <Link to={ROUTES.login}>Voltar ao login</Link>
         </Button>
       </form>

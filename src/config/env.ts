@@ -6,6 +6,7 @@ const envSchema = z.object({
   VITE_SUPABASE_URL: z.url('VITE_SUPABASE_URL inválida'),
   VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1, 'VITE_SUPABASE_PUBLISHABLE_KEY ausente'),
   VITE_ALLOWED_EMAILS: z.string().optional(),
+  VITE_DADOS_MODO: z.enum(['placeholder', 'seed', 'real']).optional(),
 });
 
 const parsed = envSchema.safeParse(import.meta.env);
@@ -22,4 +23,5 @@ export const env = {
   supabaseUrl: parsed.data.VITE_SUPABASE_URL,
   supabasePublishableKey: parsed.data.VITE_SUPABASE_PUBLISHABLE_KEY,
   allowedEmails: parseEmailList(parsed.data.VITE_ALLOWED_EMAILS),
+  dadosModo: parsed.data.VITE_DADOS_MODO ?? 'placeholder',
 } as const;

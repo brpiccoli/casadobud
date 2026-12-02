@@ -1,12 +1,15 @@
-import { Bell, ChevronDown, Globe, Sparkles, Sun } from 'lucide-react';
+import { Bell, ChevronRight, Sun } from 'lucide-react';
+import { useNavigate } from 'react-router';
 
 import { Switch } from '@/components/ui/switch';
+import { ROUTES } from '@/constants/routes';
 import { useTheme } from '@/contexts/ThemeContext';
 
 import { profilePageStyles as styles } from './Profile.styles';
 
 export function PreferencesSection() {
-  const { isDarkMode, setPreference } = useTheme();
+  const navigate = useNavigate();
+  const { isDarkMode, setMode } = useTheme();
 
   return (
     <section className={styles.section} aria-labelledby="profile-preferences-title">
@@ -23,30 +26,20 @@ export function PreferencesSection() {
           <Switch
             id="preference-light-theme"
             checked={!isDarkMode}
-            onCheckedChange={(checked) => void setPreference(checked ? 'light' : 'dark')}
+            onCheckedChange={(checked) => void setMode(checked ? 'light' : 'dark')}
           />
         </li>
         <li className={styles.preferenceRow}>
           <Bell className={styles.preferenceIcon} aria-hidden />
-          <label htmlFor="preference-email-notifications" className={styles.preferenceLabel}>
-            Notificações por email <span className={styles.comingSoon}>· em breve</span>
-          </label>
-          <Switch id="preference-email-notifications" disabled />
-        </li>
-        <li className={styles.preferenceRow}>
-          <Sparkles className={styles.preferenceIcon} aria-hidden />
-          <label htmlFor="preference-weekly-summary" className={styles.preferenceLabel}>
-            Resumo semanal do Bud <span className={styles.comingSoon}>· em breve</span>
-          </label>
-          <Switch id="preference-weekly-summary" disabled />
-        </li>
-        <li className={styles.preferenceRow}>
-          <Globe className={styles.preferenceIcon} aria-hidden />
-          <span className={styles.preferenceLabel}>Idioma</span>
-          <span className={styles.languagePill}>
-            Português (BR)
-            <ChevronDown className="size-3.5" aria-hidden />
-          </span>
+          <button
+            type="button"
+            id="preference-email-notifications"
+            className={styles.preferenceNav}
+            onClick={() => navigate(ROUTES.profileNotifications)}
+          >
+            <span className={styles.preferenceLabel}>Notificações por e-mail</span>
+            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+          </button>
         </li>
       </ul>
     </section>
