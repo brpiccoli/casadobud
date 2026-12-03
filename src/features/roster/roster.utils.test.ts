@@ -172,7 +172,7 @@ describe('buildRemoveAthleteCopy', () => {
     expect(club.title).toBe('Remover Caio F. do elenco?');
     expect(club.body).toContain('sem o Premium do clube');
     expect(club.body).toContain('somem da casadobud em 30 dias');
-    expect(club.body).toContain('“vínculo encerrado”');
+    expect(club.body).toContain('“vínculo revogado”');
     expect(club.confirm).toBe('Remover');
 
     const inst = buildRemoveAthleteCopy('Ana', {

@@ -5,10 +5,14 @@ import { DEFAULT_AUTHENTICATED_ROUTE, ROUTES } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
 
 export function PublicOnlyRoute() {
-  const { session, loading, passwordRecoveryPending } = useAuth();
+  const { session, loading, sessionOffline, passwordRecoveryPending } = useAuth();
 
   if (loading) {
-    return <SplashScreen />;
+    return sessionOffline ? (
+      <SplashScreen title="Sem conexão" subtitle="Tentando de novo…" />
+    ) : (
+      <SplashScreen />
+    );
   }
 
   if (session && passwordRecoveryPending) {

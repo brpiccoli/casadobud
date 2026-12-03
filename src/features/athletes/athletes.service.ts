@@ -111,6 +111,7 @@ export async function fetchAthleteClinical(
       ...(store.intervencoes.get(participanteId) ?? []),
     ]),
     vinculoRevogadoEm: sync.vinculoRevogado?.revogadoEm ?? null,
+    vinculoRevogado: sync.vinculoRevogado,
   };
 }
 

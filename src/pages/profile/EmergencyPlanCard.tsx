@@ -11,7 +11,10 @@ import {
 } from '@/components/ui/select';
 import type { EmergencyPlanDraft } from '@/features/notifications/notifications.types';
 import { EMERGENCY_ESCALATION_OPTIONS_MIN } from '@/features/notifications/notifications.constants';
-import { isEmergencyPlanComplete } from '@/features/notifications/notifications.utils';
+import {
+  emergencyPlanTitle,
+  isEmergencyPlanComplete,
+} from '@/features/notifications/notifications.utils';
 
 import type { EmergencyPlanCardProps, PlanFieldProps } from './ProfileNotifications.types';
 import { profileNotificationsStyles as styles } from './ProfileNotifications.styles';
@@ -35,6 +38,7 @@ function PlanField({ id, label, value, type = 'text', onChange }: PlanFieldProps
 
 export function EmergencyPlanCard({
   instituicaoLabel,
+  trilha,
   primaryName,
   plan,
   onChange,
@@ -45,7 +49,7 @@ export function EmergencyPlanCard({
   return (
     <section className={styles.card} aria-labelledby="emergency-plan-title">
       <h2 id="emergency-plan-title" className={styles.cardTitle}>
-        Plano de emergência do {instituicaoLabel}
+        {emergencyPlanTitle(trilha, instituicaoLabel)}
       </h2>
       <p className={styles.planText}>
         Quem a casadobud aciona quando um alerta vermelho não é reconhecido a tempo.
@@ -124,7 +128,7 @@ export function EmergencyPlanCard({
         </p>
       ) : (
         <p className={`${styles.planStatus} ${styles.planPending}`}>
-          Falta o contato secundário. Sem o plano completo, o alerta vermelho não escala.
+          O alerta vermelho só funciona com o plano preenchido
         </p>
       )}
     </section>

@@ -18,14 +18,10 @@ import { Switch } from '@/components/ui/switch';
 import { ROUTES } from '@/constants/routes';
 import { useVocabulary } from '@/contexts/VocabularyContext';
 import {
-  DEFAULT_EMERGENCY_PLAN,
-  DEFAULT_NOTIFICATION_DIAS,
-  DEFAULT_NOTIFICATION_HORARIO,
   NOTIFICATION_DIAS,
   NOTIFICATION_FREQUENCIAS,
   NOTIFICATION_HORARIOS,
   NOTIFICATION_MODOS,
-  NOTIFICATION_PREFS_STORAGE_KEY,
   notificationTypesForContext,
   type NotifModo,
   type NotifTipo,
@@ -35,7 +31,11 @@ import type {
   NotifDiaId,
   NotifFrequencia,
 } from '@/features/notifications/notifications.types';
-import { buildEmailPreview } from '@/features/notifications/notifications.utils';
+import {
+  buildEmailPreview,
+  loadNotificationPrefs,
+  saveNotificationPrefs,
+} from '@/features/notifications/notifications.utils';
 import { useCurrentStaff } from '@/hooks/useCurrentStaff';
 
 import { EmergencyPlanCard } from './EmergencyPlanCard';
@@ -48,22 +48,36 @@ export function ProfileNotifications() {
   const { displayName } = useCurrentStaff();
   const types = useMemo(() => notificationTypesForContext({ trilha, papel }), [trilha, papel]);
 
-  const [selected, setSelected] = useState<NotifTipo[]>(() =>
-    types.filter((item) => item.locked || item.defaultOn).map((item) => item.id),
+  const initialSelected = useMemo(
+    () => types.filter((item) => item.locked || item.defaultOn).map((item) => item.id),
+    [types],
   );
-  const [modo, setModo] = useState<NotifModo>('na_hora');
-  const [frequencia, setFrequencia] = useState<NotifFrequencia>('diaria');
-  const [horario, setHorario] = useState(DEFAULT_NOTIFICATION_HORARIO);
-  const [dias, setDias] = useState<NotifDiaId[]>(DEFAULT_NOTIFICATION_DIAS);
-  const [semFimDeSemana, setSemFimDeSemana] = useState(true);
-  const [plan, setPlan] = useState<EmergencyPlanDraft>(DEFAULT_EMERGENCY_PLAN);
+
+  const [prefs, setPrefs] = useState(() => loadNotificationPrefs(initialSelected));
 
   const instituicaoLabel = instituicaoNome || t('instituicao');
-  const preview = buildEmailPreview(modo, instituicaoLabel, trilha);
+  const planTitleLabel = t('instituicao', { maiuscula: true });
+  const preview = buildEmailPreview(prefs.modo, instituicaoLabel, trilha);
+
+  const setSelected = (selected: NotifTipo[]) => setPrefs((current) => ({ ...current, selected }));
+  const setModo = (modo: NotifModo) => setPrefs((current) => ({ ...current, modo }));
+  const setFrequencia = (frequencia: NotifFrequencia) =>
+    setPrefs((current) => ({ ...current, frequencia }));
+  const setHorario = (horario: string) => setPrefs((current) => ({ ...current, horario }));
+  const setDias = (dias: NotifDiaId[] | ((current: NotifDiaId[]) => NotifDiaId[])) =>
+    setPrefs((current) => ({
+      ...current,
+      dias: typeof dias === 'function' ? dias(current.dias) : dias,
+    }));
+  const setSemFimDeSemana = (semFimDeSemana: boolean) =>
+    setPrefs((current) => ({ ...current, semFimDeSemana }));
+  const setPlan = (plan: EmergencyPlanDraft) => setPrefs((current) => ({ ...current, plan }));
 
   const toggleType = (id: NotifTipo) =>
-    setSelected((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    setSelected(
+      prefs.selected.includes(id)
+        ? prefs.selected.filter((item) => item !== id)
+        : [...prefs.selected, id],
     );
 
   const toggleDay = (id: NotifDiaId) =>
@@ -78,10 +92,7 @@ export function ProfileNotifications() {
 
   const save = () => {
     try {
-      window.localStorage.setItem(
-        NOTIFICATION_PREFS_STORAGE_KEY,
-        JSON.stringify({ selected, modo, frequencia, horario, dias, semFimDeSemana, plan }),
-      );
+      saveNotificationPrefs(prefs);
       toast.success('Preferências salvas');
     } catch {
       toast.error('Não consegui salvar; tente de novo');
@@ -110,9 +121,10 @@ export function ProfileNotifications() {
         <div className={styles.column}>
           {papel === 'psicologo' ? (
             <EmergencyPlanCard
-              instituicaoLabel={t('instituicao')}
+              instituicaoLabel={planTitleLabel}
+              trilha={trilha}
               primaryName={displayName}
-              plan={plan}
+              plan={prefs.plan}
               onChange={setPlan}
             />
           ) : null}
@@ -127,7 +139,7 @@ export function ProfileNotifications() {
                   <Checkbox
                     id={`notif-${item.id}`}
                     className="size-5 rounded-md"
-                    checked={selected.includes(item.id)}
+                    checked={prefs.selected.includes(item.id)}
                     disabled={item.locked}
                     onCheckedChange={() => toggleType(item.id)}
                   />
@@ -155,7 +167,7 @@ export function ProfileNotifications() {
                   key={option.id}
                   type="button"
                   className={styles.tab}
-                  aria-pressed={modo === option.id}
+                  aria-pressed={prefs.modo === option.id}
                   onClick={() => setModo(option.id)}
                 >
                   {option.label}
@@ -201,8 +213,8 @@ export function ProfileNotifications() {
                   {NOTIFICATION_FREQUENCIAS.map((option) => (
                     <Chip
                       key={option.id}
-                      selected={frequencia === option.id}
-                      aria-pressed={frequencia === option.id}
+                      selected={prefs.frequencia === option.id}
+                      aria-pressed={prefs.frequencia === option.id}
                       onClick={() => setFrequencia(option.id)}
                     >
                       {option.label}
@@ -212,7 +224,7 @@ export function ProfileNotifications() {
               </div>
               <div>
                 <h3 className={styles.subTitle}>Horário</h3>
-                <Select value={horario} onValueChange={setHorario}>
+                <Select value={prefs.horario} onValueChange={setHorario}>
                   <SelectTrigger className={styles.timeTrigger} aria-label="Horário do e-mail">
                     <Clock aria-hidden />
                     <SelectValue />
@@ -237,8 +249,8 @@ export function ProfileNotifications() {
                       type="button"
                       className={styles.day}
                       aria-label={dia.label}
-                      aria-pressed={dias.includes(dia.id)}
-                      disabled={semFimDeSemana && WEEKEND_DAYS.includes(dia.id)}
+                      aria-pressed={prefs.dias.includes(dia.id)}
+                      disabled={prefs.semFimDeSemana && WEEKEND_DAYS.includes(dia.id)}
                       onClick={() => toggleDay(dia.id)}
                     >
                       {dia.initial}
@@ -247,7 +259,7 @@ export function ProfileNotifications() {
                 </div>
               </div>
               <label className={styles.weekendRow}>
-                <Switch checked={semFimDeSemana} onCheckedChange={toggleWeekend} />
+                <Switch checked={prefs.semFimDeSemana} onCheckedChange={toggleWeekend} />
                 Não enviar fim de semana
               </label>
             </div>

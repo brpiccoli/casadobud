@@ -46,8 +46,9 @@ export const CHART_CARD_STATUS_COPY: Record<
     description: 'Precisamos de pelo menos 10 respostas para montar este gráfico.',
   },
   K_ANONIMATO: {
-    title: 'Pontos ocultos para proteger o anonimato',
-    description: 'Alguns valores foram suprimidos para proteger a identidade.',
+    title: 'Grupo pequeno demais para mostrar',
+    description:
+      'Precisamos de pelo menos 5 pessoas no recorte, para proteger o anonimato.',
   },
   TRILHA_INDISPONIVEL: {
     title: 'Indisponível para este tipo de instituição',

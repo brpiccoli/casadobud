@@ -1,4 +1,5 @@
 import type { AlertaSeed, ParticipanteSeed } from '@/features/alerts/alerts.types';
+import type { VinculoRevogadoContract } from '@/features/integration';
 
 export type Passo3Desfecho = 'tratar_aqui' | 'rastrear_mais' | 'encaminhar';
 
@@ -106,4 +107,5 @@ export interface AthleteClinicalSnapshot {
   checkins: AthleteCheckinSeries[];
   intervencoes: AthleteIntervention[];
   vinculoRevogadoEm: string | null;
+  vinculoRevogado: VinculoRevogadoContract | null;
 }

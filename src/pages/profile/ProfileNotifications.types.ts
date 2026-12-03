@@ -2,6 +2,7 @@ import type { EmergencyPlanDraft } from '@/features/notifications/notifications.
 
 export interface EmergencyPlanCardProps {
   instituicaoLabel: string;
+  trilha: 'clube' | 'instituicao';
   primaryName: string;
   plan: EmergencyPlanDraft;
   onChange: (next: EmergencyPlanDraft) => void;

@@ -11,6 +11,7 @@ import {
   NEW_CHART_FOOTER,
   NEW_CHART_TAG,
 } from '@/features/charts/charts.constants';
+import { K_ANONIMATO } from '@/features/integration';
 import { cn } from '@/lib/utils';
 
 import { ChartCardFrame } from './ChartCardFrame';
@@ -61,12 +62,22 @@ export function ChartCard({
     chart.kind === 'semaforo' ||
     chart.kind === 'engagement';
 
-  const footerMeta =
-    isClinical || !chart.footerMeta
-      ? undefined
+  const sourceMeta = chart.footerMeta;
+  const activeN = typeof sourceMeta?.n === 'number' ? sourceMeta.n : undefined;
+  const humanNotice =
+    sourceMeta?.notices ??
+    (!isClinical ? formatKNotice(sourceMeta?.kHidden) : undefined);
+
+  // Clinical cards: human notices/period only — never expose technical n= in the footer.
+  const footerMeta = !sourceMeta
+    ? undefined
+    : isClinical
+      ? humanNotice || sourceMeta.period
+        ? { period: sourceMeta.period, notices: humanNotice }
+        : undefined
       : {
-          ...chart.footerMeta,
-          notices: chart.footerMeta.notices ?? formatKNotice(chart.footerMeta.kHidden),
+          ...sourceMeta,
+          notices: humanNotice,
         };
 
   const menu =
@@ -147,12 +158,20 @@ export function ChartCard({
     );
   }
 
-  if (statusCopy && status !== 'K_ANONIMATO') {
+  const kFullyBlocked =
+    status === 'K_ANONIMATO' &&
+    activeN !== undefined &&
+    activeN < K_ANONIMATO;
+
+  if (statusCopy && (status !== 'K_ANONIMATO' || kFullyBlocked)) {
+    const description = [statusCopy.description, kFullyBlocked ? humanNotice : null]
+      .filter(Boolean)
+      .join(' ');
     return (
       <ChartCardFrame {...frameProps} bodyClassName="flex items-center justify-center">
         <EmptyState
           title={statusCopy.title}
-          description={statusCopy.description}
+          description={description}
           className="border-0 bg-transparent py-4"
           action={
             status === 'TRILHA_INDISPONIVEL' ? (
@@ -240,8 +259,8 @@ export function ChartCard({
 
   return (
     <ChartCardFrame {...frameProps}>
-      {status === 'K_ANONIMATO' && statusCopy ? (
-        <p className="mb-2 text-meta text-muted-foreground">{statusCopy.description}</p>
+      {status === 'K_ANONIMATO' && footerMeta?.notices ? (
+        <p className="mb-2 text-meta text-muted-foreground">{footerMeta.notices}</p>
       ) : null}
       {chart.kind !== 'donut' && chart.legend ? (
         <div className={styles.legend}>

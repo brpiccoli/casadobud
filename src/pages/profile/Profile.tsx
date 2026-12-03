@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
@@ -14,6 +15,12 @@ import { SecuritySection } from './SecuritySection';
 export function Profile() {
   const navigate = useNavigate();
   const { signOut } = useAuth();
+
+  useEffect(() => {
+    if (window.location.hash === '#notificacoes') {
+      navigate(ROUTES.profileNotifications, { replace: true });
+    }
+  }, [navigate]);
 
   const handleSignOut = async () => {
     await signOut();

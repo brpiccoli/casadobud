@@ -214,7 +214,7 @@ export function buildRemoveAthleteCopy(
     options.institutionLabel === 'clube' ? 'do clube' : `da ${options.institutionLabel}`;
   return {
     title,
-    body: `Ele continua com o app Bud, sem o Premium ${premiumOf}. Os dados de coleta somem da casadobud em 30 dias; intervenções e alertas ficam no histórico com a marca “vínculo encerrado”. Para voltar, ele precisa entrar pelo seu link de novo.`,
+    body: `Ele continua com o app Bud, sem o Premium ${premiumOf}. Os dados de coleta somem da casadobud em 30 dias; intervenções e alertas ficam no histórico com a marca “vínculo revogado”. Para voltar, ele precisa entrar pelo seu link de novo.`,
     cancel: 'Cancelar',
     confirm: 'Remover',
   };

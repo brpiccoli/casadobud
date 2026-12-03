@@ -133,14 +133,12 @@ export function ingestCheckinResposta(row: CheckinRespostaContract): Integration
   };
 }
 
+/** Rastreio saiu do produto (03/12 #10) — ingest histórico só registra no log local sem outbox. */
 export function ingestRastreioUpdate(row: RastreioContract): IntegrationIngestResult {
-  const eventType =
-    row.status === 'recusado' ? 'rastreio.recusado' : ('rastreio.respondido' as const);
-  pushLog(eventType, 'rastreio_gatilho', row);
   return {
     ok: true,
     flowId: 'rastreio_gatilho',
-    message: `Mock: ${eventType} (não gera alerta). Companion: app_rastreio_* bloqueado.`,
+    message: `Rastreio arquivado (03/12). Status local: ${row.status}. Sem outbox rastreio.*.`,
     includesConversationContent: false,
   };
 }
@@ -156,17 +154,12 @@ export function ingestVinculoRevogado(row: VinculoRevogadoContract): Integration
   };
 }
 
-/** Outbound mock: prescrição / rastreio / janela → envelope no app (ainda não enviado). */
+/** Outbound mock: SMHAT coletiva / lembrete / check-in → envelope no app (ainda não enviado). */
 export function enqueueOutboundPedido(
-  kind: 'checkin.prescrito' | 'rastreio.disparado' | 'smhat.janela_aberta',
+  kind: 'checkin.prescrito' | 'smhat.enviada' | 'smhat.lembrete',
   payload: Record<string, unknown>,
 ): IntegrationIngestResult {
-  const flowId =
-    kind === 'checkin.prescrito'
-      ? 'checkin_prescrito'
-      : kind === 'rastreio.disparado'
-        ? 'rastreio_gatilho'
-        : 'smhat2_clube';
+  const flowId = kind === 'checkin.prescrito' ? 'checkin_prescrito' : 'smhat2_clube';
 
   pushLog(kind, flowId, payload);
 

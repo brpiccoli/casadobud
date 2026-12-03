@@ -30,14 +30,28 @@ export {
   MOCK_SMHAT_RESPOSTAS,
   MOCK_USO_DIARIO,
   MOCK_VINCULO_REVOGADO,
+  MOCK_VINCULO_REVOGADO_INSTITUICAO,
+  appendSmhatJanelas,
+  buildParticipantRevokedView,
   cancelPendingPedidosOnRevoke,
+  consumeRecentDepartures,
+  getAuditoriaAcessoLog,
+  getParticipantAlertHistory,
+  getParticipantContactHistory,
+  getRecentDepartures,
+  getSmhatJanelasStore,
+  getVinculoRevogado,
   markVinculoRevogado,
   mockParticipantSync,
+  recordAuditoriaAcesso,
+  resetSmhatJanelasStore,
   resetVinculoRevogadoStore,
 } from './integration.mocks';
+export type { AuditoriaAcessoMock } from './integration.mocks';
 export {
   fetchIntegrationFlowStatuses,
   fetchParticipantIntegrationSync,
+  fetchParticipantRevokedView,
   fetchUsoAgregadoMock,
   runDemoIngestPass,
 } from './integration.service';
@@ -45,7 +59,10 @@ export type * from './integration.types';
 export {
   assertNoItem9Value,
   correlationId,
+  formatPessoasSairamNotice,
   formatVinculoRevogadoBanner,
+  formatVinculoRevogadoChip,
+  formatVinculoRevogadoDate,
   isGrupoElegivelAgregado,
   smhatRespostaForUi,
 } from './integration.utils';

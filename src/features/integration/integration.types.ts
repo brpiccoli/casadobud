@@ -23,10 +23,9 @@ export type IntegrationSyncState =
 
 /** Outbox → app (casadobud emite; Companion consome via app_pedidos_pendentes). */
 export type OutboundEventType =
-  | 'smhat.janela_aberta'
+  | 'smhat.enviada'
+  | 'smhat.lembrete'
   | 'checkin.prescrito'
-  | 'rastreio.disparado'
-  | 'evento_gatilho.registrado'
   | 'vinculo.revogado';
 
 /** Ingest ← app (casadobud recebe; Companion grava + outbox). */
@@ -37,14 +36,12 @@ export type InboundEventType =
   | 'risco.detectado'
   | 'alerta.criado'
   | 'checkin.respondido'
-  | 'rastreio.respondido'
-  | 'rastreio.recusado'
   | 'vinculo.revogado';
-
-export type SmhatJanelaTipo = 'pre' | 'meio' | 'fim' | 'gatilho' | 'clinica';
 
 export type SmhatInstrumento =
   'gad7' | 'phq9' | 'assq' | 'ede_qs' | 'audit' | 'pc_ptsd5' | 'cage_aid';
+
+export type SmhatLembreteModo = 'diario' | 'nenhum';
 
 /** View v_smhat2_resposta — item 9 só como flag_item9 (nunca valor numérico na UI). */
 export interface VSmhat2Resposta {
@@ -59,11 +56,18 @@ export interface VSmhat2Resposta {
   concluidaEm: string | null;
 }
 
+/**
+ * smhat_janela — só coletiva do Elenco (03/12 #25).
+ * Nome livre (Pré-temporada, Meio, Fim, Outra); sem gatilho/clínica.
+ */
 export interface SmhatJanelaContract {
   id: string;
+  loteId: string;
   participanteId: string;
-  tipo: SmhatJanelaTipo;
+  nome: string;
   abreEm: string;
+  fechaEm: string;
+  lembrete: { modo: SmhatLembreteModo; maximo: number };
   status: 'agendada' | 'aberta' | 'concluida' | 'expirada' | 'cancelada';
 }
 
@@ -234,4 +238,15 @@ export interface IntegrationParticipantSync {
   rastreios: RastreioContract[];
   usoDiario: UsoDiarioContract[];
   sinaisRisco: VSinalRisco[];
+}
+
+/** Perfil + histórico para visão vínculo revogado (Figma 168:2 / 168:400). */
+export interface ParticipantRevokedViewModel {
+  participanteId: string;
+  nome: string;
+  grupoLabel: string;
+  groupBefore: number;
+  groupAfter: number;
+  pendingLabels: string[];
+  vinculo: VinculoRevogadoContract;
 }

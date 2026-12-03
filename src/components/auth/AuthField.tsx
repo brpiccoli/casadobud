@@ -12,6 +12,7 @@ export function AuthField({
   label,
   icon: Icon,
   error,
+  invalid = false,
   type = 'text',
   className,
   ...inputProps
@@ -21,6 +22,7 @@ export function AuthField({
   const [passwordVisible, setPasswordVisible] = useState(false);
   const isPassword = type === 'password';
   const resolvedType = isPassword && passwordVisible ? 'text' : type;
+  const showInvalid = Boolean(error) || invalid;
 
   return (
     <div className={cn(styles.root, className)}>
@@ -30,7 +32,7 @@ export function AuthField({
         <Input
           id={id}
           type={resolvedType}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={showInvalid ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           className={cn(Icon && styles.inputWithIcon, isPassword && styles.inputWithToggle)}
           {...inputProps}

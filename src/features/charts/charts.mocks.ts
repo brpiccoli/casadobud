@@ -1,4 +1,5 @@
 import { CLUBE_DEMO_ALERTAS, sortAlertas } from '@/features/alerts/alerts.mocks';
+import { fetchOverdueSurveys } from '@/features/alerts/alerts.reminders';
 
 import { DEFAULT_CHART_LAYOUTS } from './charts.constants';
 import type { DashboardChart, DashboardSeedContext } from './charts.types';
@@ -21,6 +22,7 @@ function withMeta(chart: DashboardChart, periodLabel = 'Últimos 30 dias'): Dash
 
 /** Dashboard padrão Clube · Figma 99:5 + seed Clube Demo (23 atletas). */
 function clubePsicologo(): DashboardChart[] {
+  const overdue = fetchOverdueSurveys();
   const alertItems = sortAlertas(CLUBE_DEMO_ALERTAS).map((alerta) => ({
     id: alerta.id,
     participanteId: alerta.participanteId || undefined,
@@ -52,18 +54,13 @@ function clubePsicologo(): DashboardChart[] {
       footer: 'Janela de meio · 16 de 23 atletas concluíram',
       layout: DEFAULT_CHART_LAYOUTS.compliance_janela,
       percentage: 70,
-      pendentesLabel: 'Pendentes · 4',
-      pendentes: [
-        {
-          id: 'p1',
-          nome: 'Lucas P.',
-          atrasoLabel: '6 dias de atraso',
-          participanteId: 'atl-s17-04',
-        },
-        { id: 'p2', nome: 'Thiago R.', atrasoLabel: '4 dias', participanteId: 'atl-s17-05' },
-        { id: 'p3', nome: 'Caio F.', atrasoLabel: '2 dias', participanteId: 'atl-s17-06' },
-        { id: 'p4', nome: 'Vitor A.', atrasoLabel: '1 dia', participanteId: 'atl-s17-07' },
-      ],
+      pendentesLabel: `Pendentes · ${overdue.athletes.length}`,
+      pendentes: overdue.athletes.map((item) => ({
+        id: item.id,
+        nome: item.nome,
+        atrasoLabel: item.atrasoLabel,
+        participanteId: item.participanteId,
+      })),
       janelaAviso: 'Janela fecha em 5 dias',
       footerMeta: undefined,
     }),
@@ -73,7 +70,7 @@ function clubePsicologo(): DashboardChart[] {
       kind: 'engagement',
       origin: 'padrao',
       title: 'Engajamento',
-      footer: 'Atualizado há 2 horas · dados do companion',
+      footer: 'Atualizado há 2 horas',
       layout: DEFAULT_CHART_LAYOUTS.engajamento_clube,
       checkinPct: 82,
       checkinCaption: 'adesão aos check-ins · 7 dias',

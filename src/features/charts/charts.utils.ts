@@ -1,3 +1,5 @@
+import { formatPessoasSairamNotice, K_ANONIMATO } from '@/features/integration';
+
 import {
   CATEGORY_FILTER_ALL_LABEL,
   CATEGORY_FILTER_SCOPE_ALL,
@@ -185,6 +187,46 @@ export function applyGroupsToChart(chart: DashboardChart, groups: string[]): Das
 
 export function applyGroupsToCharts(charts: DashboardChart[], groups: string[]): DashboardChart[] {
   return charts.map((chart) => applyGroupsToChart(chart, groups));
+}
+
+/** Conta atletas no recorte do filtro de categorias (vazio = elenco todo). */
+export function countAthletesInGroups(
+  athletes: ReadonlyArray<{ categoria: string }>,
+  groups: readonly string[],
+): number {
+  if (groups.length === 0) return athletes.length;
+  const selected = new Set(groups);
+  return athletes.filter((athlete) => selected.has(athlete.categoria)).length;
+}
+
+/**
+ * Após vinculo.revogado: aviso “N pessoa(s) saiu/saíram do grupo” e vazio k&lt;5 nos agregados.
+ */
+export function applyVinculoRevogadoEffects(
+  charts: DashboardChart[],
+  options: { departedCount: number; activeCount: number },
+): DashboardChart[] {
+  const notice = formatPessoasSairamNotice(options.departedCount);
+  const belowK = options.activeCount > 0 && options.activeCount < K_ANONIMATO;
+
+  return charts.map((chart) => {
+    if (!acceptsGroupFilter(chart) || chart.kind === 'alert_queue') {
+      return chart;
+    }
+
+    const footerMeta = {
+      ...chart.footerMeta,
+      n: options.activeCount,
+      notices: [notice, chart.footerMeta?.notices].filter(Boolean).join(' · ') || undefined,
+    };
+
+    if (belowK) {
+      return { ...chart, status: 'K_ANONIMATO', footerMeta };
+    }
+
+    if (!notice) return chart.footerMeta?.n === options.activeCount ? chart : { ...chart, footerMeta };
+    return { ...chart, footerMeta };
+  });
 }
 
 export function categoryFilterLabel(groups: string[]): string {

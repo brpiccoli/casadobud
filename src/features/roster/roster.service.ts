@@ -1,8 +1,12 @@
 import { cancelActiveCheckinsForParticipante } from '@/features/checkins/checkins.service';
 import {
+  appendSmhatJanelas,
   cancelPendingPedidosOnRevoke,
+  enqueueOutboundPedido,
   ingestVinculoRevogado,
   markVinculoRevogado,
+  recordAuditoriaAcesso,
+  type SmhatJanelaContract,
   type VinculoRevogadoContract,
 } from '@/features/integration';
 
@@ -14,7 +18,7 @@ import type {
   SendSmhatInput,
   SendSmhatResult,
 } from './roster.types';
-import { findCategory, mergeCategories, normalizeCategoryName } from './roster.utils';
+import { findCategory, mergeCategories, normalizeCategoryName, smhatDeadline } from './roster.utils';
 
 const MS_PER_DAY = 86_400_000;
 const COLETA_RETENTION_DAYS = 30;
@@ -107,6 +111,11 @@ export async function revogarVinculo(participanteId: string): Promise<RosterAthl
 
   markVinculoRevogado(contract);
   ingestVinculoRevogado(contract);
+  recordAuditoriaAcesso('vinculo.revogado', 'participante', participanteId, {
+    motivo_fim: 'casadobud',
+    instituicao_id: DEFAULT_INSTITUICAO_ID,
+    apagar_coleta_em: contract.apagarColetaEm,
+  });
   cancelPendingPedidosOnRevoke(participanteId);
   cancelActiveCheckinsForParticipante(participanteId);
   current.athletes = current.athletes.filter((row) => row.id !== participanteId);
@@ -124,15 +133,51 @@ export async function restoreToRoster(athletes: RosterAthlete[]): Promise<void> 
 
 /**
  * Envio coletivo da pesquisa SMHAT2: uma janela por atleta, todas no mesmo lote.
- * Mock até a RPC `enviar_smhat2(destinatarios, nome, prazo, lembrete)`.
+ * Mock até a RPC `enviar_smhat2(destinatarios, nome, prazo, lembrete)` → outbox `smhat.enviada`.
  */
 export async function sendSmhatSurvey(input: SendSmhatInput): Promise<SendSmhatResult> {
   const current = ensureStore();
   const target = new Set(input.athleteIds);
+  const loteId = crypto.randomUUID();
+  const abreEm = new Date();
+  const fechaEm = smhatDeadline(abreEm, input.prazoDias);
+
+  const janelas: SmhatJanelaContract[] = input.athleteIds.map((participanteId) => ({
+    id: crypto.randomUUID(),
+    loteId,
+    participanteId,
+    nome: input.janelaNome,
+    abreEm: abreEm.toISOString(),
+    fechaEm: fechaEm.toISOString(),
+    lembrete: { modo: input.lembrete.modo, maximo: input.lembrete.maximo },
+    status: 'aberta',
+  }));
+
+  appendSmhatJanelas(janelas);
   current.athletes = current.athletes.map((athlete) =>
     target.has(athlete.id)
       ? { ...athlete, janela: { nome: input.janelaNome, estado: 'pendente' } }
       : athlete,
   );
-  return { loteId: crypto.randomUUID(), enviados: input.athleteIds.length };
+
+  enqueueOutboundPedido('smhat.enviada', {
+    lote_id: loteId,
+    nome: input.janelaNome,
+    prazo_dias: input.prazoDias,
+    lembrete: input.lembrete,
+    janelas: janelas.map((janela) => ({
+      janela_id: janela.id,
+      participante_id: janela.participanteId,
+      abre_em: janela.abreEm,
+      fecha_em: janela.fechaEm,
+    })),
+  });
+
+  recordAuditoriaAcesso('smhat.enviada', 'lote', loteId, {
+    destinatarios: input.athleteIds.length,
+    nome: input.janelaNome,
+    prazo_dias: input.prazoDias,
+  });
+
+  return { loteId, enviados: input.athleteIds.length };
 }

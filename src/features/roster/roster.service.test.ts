@@ -1,7 +1,10 @@
 import {
   clearIngestLog,
+  getAuditoriaAcessoLog,
   getIngestLog,
+  getSmhatJanelasStore,
   mockParticipantSync,
+  resetSmhatJanelasStore,
   resetVinculoRevogadoStore,
 } from '@/features/integration';
 
@@ -20,6 +23,7 @@ describe('roster.service', () => {
   beforeEach(() => {
     resetRosterStore();
     resetVinculoRevogadoStore();
+    resetSmhatJanelasStore();
     clearIngestLog();
   });
 
@@ -73,6 +77,13 @@ describe('roster.service', () => {
       participanteId: 'atl-s17-01',
       motivoFim: 'casadobud',
     });
+
+    expect(getAuditoriaAcessoLog()[0]).toMatchObject({
+      acao: 'vinculo.revogado',
+      alvoTipo: 'participante',
+      alvoId: 'atl-s17-01',
+      payload: expect.objectContaining({ motivo_fim: 'casadobud' }),
+    });
   });
 
   it('envia a pesquisa só para os destinatários, num único lote', async () => {
@@ -83,6 +94,8 @@ describe('roster.service', () => {
       lembrete: { modo: 'diario', maximo: 7 },
     });
     expect(result.enviados).toBe(3);
+    expect(result.loteId).toBeTruthy();
+
     const { athletes } = await fetchRoster();
     const pendentes = athletes.filter(
       (athlete) => athlete.janela?.nome === 'Fim' && athlete.janela.estado === 'pendente',
@@ -92,5 +105,16 @@ describe('roster.service', () => {
       'atl-s17-02',
       'atl-s17-03',
     ]);
+
+    const janelas = getSmhatJanelasStore().filter((row) => row.loteId === result.loteId);
+    expect(janelas).toHaveLength(3);
+    expect(new Set(janelas.map((row) => row.loteId)).size).toBe(1);
+
+    const outbox = getIngestLog().find((entry) => entry.eventType === 'smhat.enviada');
+    expect(outbox?.payload).toMatchObject({
+      lote_id: result.loteId,
+      nome: 'Fim',
+      prazo_dias: 7,
+    });
   });
 });

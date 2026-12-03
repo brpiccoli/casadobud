@@ -1,3 +1,5 @@
+import { getVinculoRevogado } from '@/features/integration';
+
 import { CLUBE_DEMO_ALERTAS, CLUBE_DEMO_PARTICIPANTES, sortAlertas } from './alerts.mocks';
 import type { AlertaSeed, ParticipanteSeed } from './alerts.types';
 
@@ -28,13 +30,19 @@ export function fecharAlerta(alertaId: string): void {
   alertasFechados.add(alertaId);
 }
 
+function withRevogadoFlag(alerta: AlertaSeed): AlertaSeed {
+  if (!alerta.participanteId) return { ...alerta, vinculoRevogadoEm: null };
+  const revogado = getVinculoRevogado(alerta.participanteId);
+  return { ...alerta, vinculoRevogadoEm: revogado?.revogadoEm ?? null };
+}
+
 /** Mock até RPC `obter_alertas` + Realtime em `alerta`. */
 export async function fetchAlertasAbertos(_instituicaoId = 'clube-demo'): Promise<AlertaSeed[]> {
   void _instituicaoId;
   return sortAlertas(
-    [...CLUBE_DEMO_ALERTAS, ...alertasCriados].filter(
-      (item) => item.aberto && !alertasFechados.has(item.id),
-    ),
+    [...CLUBE_DEMO_ALERTAS, ...alertasCriados]
+      .filter((item) => item.aberto && !alertasFechados.has(item.id))
+      .map(withRevogadoFlag),
   );
 }
 

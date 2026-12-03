@@ -25,12 +25,28 @@ export function isGrupoElegivelAgregado(tamanhoGrupo: number): boolean {
   return tamanhoGrupo >= K_ANONIMATO;
 }
 
-export function formatVinculoRevogadoBanner(revogadoEm: string): string {
+export function formatVinculoRevogadoDate(revogadoEm: string): string {
   const date = new Date(revogadoEm);
-  const label = Number.isNaN(date.getTime())
-    ? revogadoEm
-    : date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
-  return `Vínculo revogado em ${label}. Novos dados não chegam.`;
+  if (Number.isNaN(date.getTime())) return revogadoEm;
+  return date.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+export function formatVinculoRevogadoChip(revogadoEm: string): string {
+  return `Vínculo revogado em ${formatVinculoRevogadoDate(revogadoEm)}`;
+}
+
+export function formatVinculoRevogadoBanner(revogadoEm: string): string {
+  return `Vínculo revogado em ${formatVinculoRevogadoDate(revogadoEm)}. Novos dados não chegam.`;
+}
+
+export function formatPessoasSairamNotice(count: number): string {
+  if (count <= 0) return '';
+  if (count === 1) return '1 pessoa saiu do grupo';
+  return `${count} pessoas saíram do grupo`;
 }
 
 export function correlationId(prefix: string): string {

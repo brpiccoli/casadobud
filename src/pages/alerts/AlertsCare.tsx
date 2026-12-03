@@ -11,9 +11,12 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
 import { athletePath } from '@/constants/routes';
+import { fecharAlerta } from '@/features/alerts/alerts.service';
 import { alertLevelLabel } from '@/features/athletes/athletes.utils';
 import { useAlertasAbertosQuery } from '@/hooks/useAlertasAbertos';
 import { useRegisterInterventionMutation } from '@/hooks/useAthleteClinical';
+import { queryClient } from '@/lib/queryClient';
+import { queryKeys } from '@/lib/queryKeys';
 
 import { alertsCareStyles as styles } from './AlertsCare.styles';
 import type { AlertsCareLocationState } from './AlertsCare.types';
@@ -29,6 +32,7 @@ export function AlertsCare() {
   const alertas = useMemo(() => query.data ?? [], [query.data]);
   const selected = alertas.find((item) => item.id === selectedId) ?? alertas[0] ?? null;
   const participanteId = selected?.participanteId ?? '';
+  const revoked = Boolean(selected?.vinculoRevogadoEm);
   const registerIntervention = useRegisterInterventionMutation(participanteId);
   const alertasDoAtleta = useMemo(
     () => (participanteId ? alertas.filter((item) => item.participanteId === participanteId) : []),
@@ -42,11 +46,18 @@ export function AlertsCare() {
       {
         onSuccess: () => {
           setDialogOpen(false);
-          toast.success('Intervenção registrada. Só você vê.');
+          toast.success('Contato registrado. Só você vê.');
         },
         onError: () => toast.error('Não foi possível registrar. Tente de novo.'),
       },
     );
+  };
+
+  const encerrarAlerta = () => {
+    if (!selected) return;
+    fecharAlerta(selected.id);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.alertasAbertos });
+    toast.success('Alerta encerrado.');
   };
 
   if (query.isPending) {
@@ -93,9 +104,14 @@ export function AlertsCare() {
                 >
                   <div>
                     <p className={styles.rowName}>{alerta.nome}</p>
-                    <p className={styles.muted}>
-                      {alerta.origemLabel} · {alerta.slaLabel}
-                    </p>
+                    <div className={styles.rowMeta}>
+                      <p className={styles.muted}>
+                        {alerta.origemLabel} · {alerta.slaLabel}
+                      </p>
+                      {alerta.vinculoRevogadoEm ? (
+                        <span className={styles.revokedBadge}>vínculo revogado</span>
+                      ) : null}
+                    </div>
                   </div>
                   <Tag>{alertLevelLabel(alerta.nivel)}</Tag>
                 </button>
@@ -108,11 +124,15 @@ export function AlertsCare() {
               <p className={styles.detailTitle}>{selected.nome}</p>
               <p className={styles.muted}>
                 {selected.origemLabel} · {selected.slaLabel}
+                {revoked ? ' · vínculo revogado' : ''}
               </p>
               {participanteId ? (
                 <p className={styles.muted}>
-                  Ao registrar a intervenção você pode fechar este alerta.
-                  {selected.nivel === 'vermelho' || selected.nivel === 'vermelho_urgente'
+                  {revoked
+                    ? 'Esta pessoa saiu do vínculo. Você ainda pode registrar o contato e encerrar o alerta.'
+                    : 'Ao registrar a intervenção você pode fechar este alerta.'}
+                  {!revoked &&
+                  (selected.nivel === 'vermelho' || selected.nivel === 'vermelho_urgente')
                     ? ' Se o prazo vencer, a casadobud aciona o plano de emergência.'
                     : ''}
                 </p>
@@ -123,23 +143,35 @@ export function AlertsCare() {
               )}
               <div className={styles.actions}>
                 {participanteId ? (
-                  <>
-                    <Button type="button" onClick={() => setDialogOpen(true)}>
-                      <Check aria-hidden />
-                      Registrar intervenção
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() =>
-                        navigate(athletePath(participanteId), {
-                          state: { origem: 'fila', alertaId: selected.id },
-                        })
-                      }
-                    >
-                      Abrir ficha do atleta
-                    </Button>
-                  </>
+                  revoked ? (
+                    <>
+                      <Button type="button" onClick={() => setDialogOpen(true)}>
+                        <Check aria-hidden />
+                        Registrar contato
+                      </Button>
+                      <Button type="button" variant="ghost" onClick={encerrarAlerta}>
+                        Encerrar
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button type="button" onClick={() => setDialogOpen(true)}>
+                        <Check aria-hidden />
+                        Registrar intervenção
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() =>
+                          navigate(athletePath(participanteId), {
+                            state: { origem: 'fila', alertaId: selected.id },
+                          })
+                        }
+                      >
+                        Abrir ficha do atleta
+                      </Button>
+                    </>
+                  )
                 ) : null}
               </div>
             </section>

@@ -1,5 +1,8 @@
 # Supabase local · casadobud
 # TODO(Bruno): alinhar project_id ao "Bud - MVP" (cwruzarryygypeoncbre) antes do db push.
+#
+# Auth e-mail (marca): templates em ./templates/. SMTP custom (Resend) só no
+# projeto hospedado — ver docs/supabase-auth-email.md. Não colocar senha SMTP aqui.
 
 [db]
 major_version = 15
@@ -14,6 +17,30 @@ sql_paths = [
 
 [api]
 schemas = ["public", "graphql_public", "casadobud"]
+
+[auth.email]
+# Sem cadastro self-service na casadobud (contas pelo time Bud).
+enable_signup = false
+# Segundos; recovery + magic link + confirmation = 1 hora.
+otp_expiry = 3600
+# Reenvio / novo e-mail: mínimo 60 s (UI + Auth).
+max_frequency = "60s"
+
+[auth.email.template.recovery]
+subject = "Redefinir sua senha"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.invite]
+subject = "Defina sua senha · casadobud"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.confirmation]
+subject = "Confirme seu e-mail"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Seu link de acesso"
+content_path = "./supabase/templates/magic_link.html"
 
 [functions.casadobud-chat]
 verify_jwt = true

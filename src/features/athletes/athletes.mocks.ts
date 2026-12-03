@@ -170,7 +170,7 @@ export function buildAthleteSeed(
   participante: ParticipanteSeed,
   alertasAbertos: AlertaSeed[],
   now: Date,
-): Omit<AthleteClinicalSnapshot, 'vinculoRevogadoEm'> {
+): Omit<AthleteClinicalSnapshot, 'vinculoRevogadoEm' | 'vinculoRevogado'> {
   const isRafael = participante.id === RAFAEL_ID;
   return {
     participante,

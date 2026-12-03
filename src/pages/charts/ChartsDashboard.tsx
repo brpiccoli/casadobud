@@ -10,6 +10,7 @@ import { DashboardCategorySelect } from '@/components/charts/DashboardCategorySe
 import { DashboardPeriodSelect } from '@/components/charts/DashboardPeriodSelect';
 import { DeleteChartDialog } from '@/components/charts/DeleteChartDialog';
 import { NewChartDialog } from '@/components/charts/NewChartDialog';
+import { OverdueSurveysPanel } from '@/components/charts/OverdueSurveysPanel';
 import { RenameChartDialog } from '@/components/charts/RenameChartDialog';
 import type { ChartCardAction } from '@/components/charts/ChartCard.types';
 import { PrescribeCheckinDialog } from '@/components/club/PrescribeCheckinDialog';
@@ -19,6 +20,13 @@ import { Tag } from '@/components/ui/tag';
 import { athletePath, participantPath, ROUTES } from '@/constants/routes';
 import { MediaQuery } from '@/constants/styles';
 import { useVocabulary } from '@/contexts/VocabularyContext';
+import {
+  fetchOverdueSurveys,
+  sendAllSurveyReminders,
+  sendSurveyReminder,
+  wasRemindedToday,
+} from '@/features/alerts/alerts.reminders';
+import type { OverdueSurveyAthlete, OverdueSurveysSnapshot } from '@/features/alerts/alerts.types';
 import {
   DEFAULT_CHART_LAYOUTS,
   DEFAULT_DASHBOARD_PERIOD,
@@ -33,13 +41,16 @@ import type {
   DashboardPeriod,
 } from '@/features/charts/charts.types';
 import {
+  applyVinculoRevogadoEffects,
   clearNewFlag,
+  countAthletesInGroups,
   duplicateChart,
   insertAfter,
   removeChart,
   renameChart,
   restoreChart,
 } from '@/features/charts/charts.utils';
+import { COMPANION_APP_CONNECTED, getRecentDepartures } from '@/features/integration';
 import type { GraphType } from '@/features/bud/bud.types';
 import {
   useDashboardChartsQuery,
@@ -81,6 +92,9 @@ export function ChartsDashboard() {
   const [chartPendingRename, setChartPendingRename] = useState<DashboardChart | null>(null);
   const [newChartOpen, setNewChartOpen] = useState(false);
   const [prescribeOpen, setPrescribeOpen] = useState(false);
+  const [overdueOpen, setOverdueOpen] = useState(false);
+  const [overdueData, setOverdueData] = useState<OverdueSurveysSnapshot | null>(null);
+  const [remindedTick, setRemindedTick] = useState(0);
   const { data: storedGroups } = useDashboardGroupsState();
   const persistGroups = usePersistDashboardGroups();
   const { data: roster } = useRosterQuery();
@@ -92,13 +106,20 @@ export function ChartsDashboard() {
   const updateCharts = useUpdateDashboardCharts();
   const savedToastRef = useRef<string | null>(null);
 
-  const displayed = useMemo(
-    () =>
-      charts.map((chart) =>
-        layoutDraft?.[chart.id] ? { ...chart, layout: layoutDraft[chart.id] } : chart,
-      ),
-    [charts, layoutDraft],
+  const activeCountInScope = useMemo(
+    () => countAthletesInGroups(roster?.athletes ?? [], groups),
+    [roster?.athletes, groups],
   );
+
+  const displayed = useMemo(() => {
+    const withLayout = charts.map((chart) =>
+      layoutDraft?.[chart.id] ? { ...chart, layout: layoutDraft[chart.id] } : chart,
+    );
+    return applyVinculoRevogadoEffects(withLayout, {
+      departedCount: getRecentDepartures(),
+      activeCount: activeCountInScope,
+    });
+  }, [charts, layoutDraft, activeCountInScope]);
 
   const selected = displayed.find((chart) => chart.id === selectedId) ?? null;
   const stacked = !isDesktop;
@@ -236,8 +257,66 @@ export function ChartsDashboard() {
     navigate(ROUTES.chartBuilder, { state: template ? { template } : undefined });
   };
 
+  const remindedTodayIds = useMemo(() => {
+    void remindedTick;
+    const ids = new Set<string>();
+    for (const athlete of overdueData?.athletes ?? fetchOverdueSurveys().athletes) {
+      if (wasRemindedToday(athlete.participanteId, athlete.janelaId)) {
+        ids.add(athlete.participanteId);
+      }
+    }
+    return ids;
+  }, [overdueData, remindedTick]);
+
+  const openOverduePanel = () => {
+    setOverdueData(fetchOverdueSurveys());
+    setOverdueOpen(true);
+  };
+
+  const handleRemindAthlete = (athlete: OverdueSurveyAthlete) => {
+    const result = sendSurveyReminder(
+      athlete.participanteId,
+      athlete.janelaId,
+      new Date(),
+      COMPANION_APP_CONNECTED,
+    );
+    if (!result.ok && result.reason === 'already_today') {
+      toast.message('Já enviamos um lembrete hoje para este atleta.');
+      setRemindedTick((value) => value + 1);
+      return;
+    }
+    if (!result.ok) return;
+    setRemindedTick((value) => value + 1);
+    toast.success('Lembrete enviado no app.');
+  };
+
+  const handleRemindAll = () => {
+    if (!overdueData) return;
+    const result = sendAllSurveyReminders(
+      overdueData.janelaId,
+      overdueData.athletes.map((athlete) => athlete.participanteId),
+      new Date(),
+      COMPANION_APP_CONNECTED,
+    );
+    setRemindedTick((value) => value + 1);
+    if (result.reason === 'app_offline') return;
+    if (result.sent === 0) {
+      toast.message('Todos já receberam lembrete hoje.');
+      return;
+    }
+    toast.success(
+      result.sent === 1
+        ? '1 lembrete enviado no app.'
+        : `${result.sent} lembretes enviados no app.`,
+    );
+  };
+
   const handleAlertOpen = (item: AlertQueueItem) => {
     if (!item.participanteId) {
+      if (item.actionLabel === 'ver') {
+        openOverduePanel();
+        return;
+      }
       toast.message(item.titulo, { description: item.detalhe });
       return;
     }
@@ -374,6 +453,15 @@ export function ChartsDashboard() {
         onCreateWithBud={() => openBuilder()}
       />
       <PrescribeCheckinDialog open={prescribeOpen} onOpenChange={setPrescribeOpen} />
+      <OverdueSurveysPanel
+        open={overdueOpen}
+        data={overdueData}
+        appConnected={COMPANION_APP_CONNECTED}
+        remindedTodayIds={remindedTodayIds}
+        onOpenChange={setOverdueOpen}
+        onRemind={handleRemindAthlete}
+        onRemindAll={handleRemindAll}
+      />
     </div>
   );
 }

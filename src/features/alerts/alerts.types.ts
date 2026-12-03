@@ -12,6 +12,8 @@ export interface AlertaSeed {
   origemLabel: string;
   slaLabel: string;
   aberto: boolean;
+  /** Preenchido quando a pessoa já saiu do vínculo; fila mostra selo e ações limitadas. */
+  vinculoRevogadoEm?: string | null;
 }
 
 export interface ParticipanteSeed {
@@ -22,4 +24,39 @@ export interface ParticipanteSeed {
   posicao?: string;
   checkinsCount: number;
   prescricaoAtiva: boolean;
+}
+
+/** Atleta pendente da janela ativa (Compliance + painel Pesquisas vencidas). */
+export interface OverdueSurveyAthlete {
+  id: string;
+  participanteId: string;
+  janelaId: string;
+  nome: string;
+  iniciais: string;
+  categoria: string;
+  atrasoDias: number;
+  atrasoLabel: string;
+}
+
+export interface OverdueSurveysSnapshot {
+  janelaId: string;
+  janelaNome: string;
+  title: string;
+  subtitle: string;
+  fechaEmDias: number;
+  athletes: OverdueSurveyAthlete[];
+}
+
+export type SurveyReminderFailure = 'app_offline' | 'already_today';
+
+export interface SurveyReminderResult {
+  ok: boolean;
+  reason?: SurveyReminderFailure;
+}
+
+export interface AlertaEventoMock {
+  tipo: 'lembrete_enviado';
+  participanteId: string;
+  janelaId: string;
+  em: string;
 }

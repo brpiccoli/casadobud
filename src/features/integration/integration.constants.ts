@@ -29,8 +29,8 @@ export const INTEGRATION_FLOW_STATUSES: Record<IntegrationFlowId, IntegrationFlo
     lastOutboundAt: null,
     companionCard: 'App v3 · Integração · Clube · Pesquisa SMHAT2',
     casadobudNotes:
-      'Contratos smhat_janela / v_smhat2_resposta, ingest mock item9→vermelho, UI Visão atleta sem valor do item 9.',
-    blocker: `${COMPANION_BLOCKER_PREFIX} Envelope, phq9_seguranca e RPCs app_smhat_* no Companion.`,
+      'Elenco → enviar_smhat2 (lote) → outbox smhat.enviada; Pesquisas vencidas → smhat.lembrete (1/dia, chave smhat:{janela}:{participante}:{dia}); ingest item9→vermelho; v_smhat2_resposta sem valor do item 9.',
+    blocker: `${COMPANION_BLOCKER_PREFIX} Envelope, phq9_seguranca, app_smhat_* e schedule-notifications no Companion.`,
   },
   pesquisa_saude_instituicao: {
     flowId: 'pesquisa_saude_instituicao',
@@ -70,15 +70,15 @@ export const INTEGRATION_FLOW_STATUSES: Record<IntegrationFlowId, IntegrationFlo
   },
   rastreio_gatilho: {
     flowId: 'rastreio_gatilho',
-    label: 'Rastreios e gatilho ida e volta',
+    label: 'Rastreios e gatilho (arquivado 03/12)',
     trilha: 'clube',
-    state: 'awaiting_companion',
+    state: 'blocked_companion',
     lastInboundAt: null,
     lastOutboundAt: null,
-    companionCard: 'App v3 · Integração · Clube · Rastreios opcionais e pesquisa por gatilho',
+    companionCard: '— (card arquivado)',
     casadobudNotes:
-      'Outbox rastreio.disparado / evento_gatilho; ingest respondido/recusado sem gerar alerta; histórico na Visão atleta.',
-    blocker: `${COMPANION_BLOCKER_PREFIX} Envelope Opcional + app_rastreio_* no Companion.`,
+      'Saiu do produto (#10): sem outbox rastreio.*, sem evento-gatilho, sem janela SMHAT por gatilho.',
+    blocker: 'Arquivado 03/12 — não construir.',
   },
   uso_agregado: {
     flowId: 'uso_agregado',

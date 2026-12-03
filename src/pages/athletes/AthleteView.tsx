@@ -6,12 +6,12 @@ import { toast } from 'sonner';
 import { AthleteCheckinsCard } from '@/components/athletes/AthleteCheckinsCard';
 import { AthleteInterventionsCard } from '@/components/athletes/AthleteInterventionsCard';
 import { AthleteRadarCard } from '@/components/athletes/AthleteRadarCard';
+import { AthleteRevokedPanel } from '@/components/athletes/AthleteRevokedPanel';
 import { AthleteTimelineCard } from '@/components/athletes/AthleteTimelineCard';
 import type { AthleteCardMenuItem } from '@/components/athletes/AthleteCards.types';
 import { RegisterInterventionDialog } from '@/components/athletes/RegisterInterventionDialog';
 import type { RegisterInterventionSubmit } from '@/components/athletes/RegisterInterventionDialog.types';
 import { PrescribeCheckinDialog } from '@/components/club/PrescribeCheckinDialog';
-import { Banner } from '@/components/feedback/Banner';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { BackBreadcrumb } from '@/components/layout/BackBreadcrumb';
@@ -20,7 +20,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES, rosterPath } from '@/constants/routes';
 import { useVocabulary } from '@/contexts/VocabularyContext';
 import { formatAlertCount } from '@/features/athletes/athletes.utils';
-import { formatVinculoRevogadoBanner } from '@/features/integration';
+import {
+  MOCK_CHECKIN_PRESCRITO,
+  MOCK_SMHAT_JANELAS,
+  buildParticipantRevokedView,
+} from '@/features/integration';
 import { rosterTitle } from '@/features/roster/roster.utils';
 import {
   useAthleteClinicalQuery,
@@ -29,6 +33,23 @@ import {
 
 import { athleteChipVariants, athleteViewStyles as styles } from './AthleteView.styles';
 import type { AthleteViewLocationState } from './AthleteView.types';
+
+function pendingLabelsFor(participanteId: string): string[] {
+  const labels: string[] = [];
+  for (const prescrito of MOCK_CHECKIN_PRESCRITO) {
+    if (prescrito.participanteId !== participanteId) continue;
+    if (prescrito.status === 'cancelada') {
+      labels.push(`Check-in ${prescrito.cadencia}`);
+    }
+  }
+  for (const janela of MOCK_SMHAT_JANELAS) {
+    if (janela.participanteId !== participanteId) continue;
+    if (janela.status === 'cancelada') {
+      labels.push(`Pesquisa · ${janela.nome}`);
+    }
+  }
+  return labels;
+}
 
 export function AthleteView() {
   const { participanteId = '' } = useParams();
@@ -86,7 +107,7 @@ export function AthleteView() {
     );
   }
 
-  const { participante, prescricao, alertasAbertos, vinculoRevogadoEm } = data;
+  const { participante, prescricao, alertasAbertos, vinculoRevogado, vinculoRevogadoEm } = data;
   const cameFromRoster = state.origem === 'elenco';
   const backTo = cameFromRoster ? rosterPath(trilha) : ROUTES.charts;
   const backLabel = cameFromRoster ? rosterTitle(trilha, t) : 'Gráficos';
@@ -108,6 +129,33 @@ export function AthleteView() {
       },
     );
   };
+
+  if (vinculoRevogadoEm && vinculoRevogado) {
+    const revokedMeta = buildParticipantRevokedView(participante.id);
+    return (
+      <div className={styles.root}>
+        <BackBreadcrumb to={backTo} backLabel={backLabel} currentLabel={participante.nome} />
+        <AthleteRevokedPanel
+          nome={participante.nome}
+          categoriaLabel={`${participante.categoria}${
+            participante.posicao ? ` · ${participante.posicao.toLowerCase()}` : ''
+          }`}
+          vinculo={vinculoRevogado}
+          alertas={alertasAbertos}
+          intervencoes={data.intervencoes}
+          trilha="clube"
+          pendingLabels={
+            revokedMeta?.pendingLabels.length
+              ? revokedMeta.pendingLabels
+              : pendingLabelsFor(participante.id)
+          }
+          groupBefore={revokedMeta?.groupBefore}
+          groupAfter={revokedMeta?.groupAfter}
+          groupLabel={participante.categoria}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.root}>
@@ -133,22 +181,11 @@ export function AthleteView() {
             ) : null}
           </div>
         </div>
-        <Button
-          className={styles.cta}
-          onClick={() => setDialogOpen(true)}
-          disabled={vinculoRevogadoEm !== null}
-        >
+        <Button className={styles.cta} onClick={() => setDialogOpen(true)}>
           <Check aria-hidden />
           Registrar intervenção
         </Button>
       </header>
-
-      {vinculoRevogadoEm ? (
-        <Banner>
-          {formatVinculoRevogadoBanner(vinculoRevogadoEm)} Pedidos pendentes aparecem como
-          cancelados.
-        </Banner>
-      ) : null}
 
       <div className={styles.grid}>
         <div className={styles.timeline}>

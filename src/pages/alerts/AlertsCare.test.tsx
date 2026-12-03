@@ -70,7 +70,7 @@ describe('AlertsCare', () => {
     const { user } = renderAlerts();
     await screen.findByRole('heading', { name: 'Alertas e cuidado' });
 
-    await user.click(screen.getByRole('button', { name: /3 pesquisas vencidas/ }));
+    await user.click(screen.getByRole('button', { name: /7 pesquisas vencidas/ }));
     expect(screen.queryByRole('button', { name: 'Registrar intervenção' })).not.toBeInTheDocument();
     expect(screen.getByText(/Este alerta é do grupo/)).toBeInTheDocument();
   });

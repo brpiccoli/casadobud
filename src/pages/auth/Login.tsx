@@ -86,6 +86,7 @@ export function Login() {
             autoComplete="current-password"
             placeholder="••••••••"
             error={errors.password?.message}
+            invalid={Boolean(submitError) && !errors.password}
             {...register('password')}
           />
         </div>

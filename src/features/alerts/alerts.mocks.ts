@@ -66,10 +66,10 @@ export const CLUBE_DEMO_ALERTAS: AlertaSeed[] = [
   {
     id: 'alerta-cinza-pesquisas',
     participanteId: '',
-    nome: '3 pesquisas vencidas',
+    nome: '7 pesquisas vencidas',
     categoria: 'Elenco',
     nivel: 'cinza',
-    origemLabel: 'pesquisa de meio sem resposta há 7 dias',
+    origemLabel: 'janela de meio · D+7',
     slaLabel: 'sem prazo',
     aberto: true,
   },

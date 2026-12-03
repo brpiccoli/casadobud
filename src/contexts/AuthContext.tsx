@@ -12,7 +12,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { env } from '@/config/env';
-import { PASSWORD_MIN_LENGTH, buildPasswordResetRedirectUrl } from '@/constants/auth';
+import {
+  PASSWORD_MIN_LENGTH,
+  SESSION_OFFLINE_HINT_MS,
+  buildPasswordResetRedirectUrl,
+} from '@/constants/auth';
 import { isEmailAllowed } from '@/features/auth/auth.utils';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -44,6 +48,8 @@ interface AuthContextType {
   session: Session | null;
   user: User | null;
   loading: boolean;
+  /** Splash ficou >10s tentando sessão (rede). */
+  sessionOffline: boolean;
   passwordRecoveryPending: boolean;
   signIn: (email: string, password: string) => Promise<AuthResult>;
   requestPasswordReset: (email: string) => Promise<AuthResult>;
@@ -68,9 +74,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionOffline, setSessionOffline] = useState(false);
   const [passwordRecoveryPending, setPasswordRecoveryPending] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    let retryTimer: number | undefined;
+    let offlineTimer: number | undefined;
+    let resolved = false;
+
     const applySession = (nextSession: Session | null) => {
       if (nextSession && !hasCasaDoBudAccess(nextSession)) {
         discardLocalSession();
@@ -80,6 +92,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(nextSession);
     };
 
+    const finishBootstrap = () => {
+      if (cancelled || resolved) return;
+      resolved = true;
+      setSessionOffline(false);
+      setLoading(false);
+      if (offlineTimer !== undefined) window.clearTimeout(offlineTimer);
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+    };
+
+    offlineTimer = window.setTimeout(() => {
+      if (!cancelled && !resolved) setSessionOffline(true);
+    }, SESSION_OFFLINE_HINT_MS);
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
@@ -87,29 +112,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPasswordRecoveryPending(true);
       }
       applySession(nextSession);
-      setLoading(false);
+      finishBootstrap();
     });
 
-    supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (error) {
-          console.error('Erro ao recuperar sessão:', error);
-          setSession(null);
-          return;
-        }
-        applySession(data.session);
-      })
-      .catch((error: unknown) => {
-        console.error('Erro inesperado de autenticação:', error);
-        setSession(null);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    const probeSession = () => {
+      void supabase.auth
+        .getSession()
+        .then(({ data, error }) => {
+          if (cancelled || resolved) return;
+          if (error) {
+            console.error('Erro ao recuperar sessão:', error);
+            retryTimer = window.setTimeout(probeSession, 2_000);
+            return;
+          }
+          applySession(data.session);
+          finishBootstrap();
+        })
+        .catch((error: unknown) => {
+          if (cancelled || resolved) return;
+          console.error('Erro inesperado de autenticação:', error);
+          retryTimer = window.setTimeout(probeSession, 2_000);
+        });
+    };
+
+    probeSession();
 
     return () => {
+      cancelled = true;
       subscription.unsubscribe();
+      if (offlineTimer !== undefined) window.clearTimeout(offlineTimer);
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
   }, []);
 
@@ -140,16 +172,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       emailSchema.parse(email);
 
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      // Sempre mesma resposta na UI (não revelar se o e-mail existe).
+      await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: buildPasswordResetRedirectUrl(),
       });
-      if (error) {
-        return { error: new Error(error.message) };
-      }
-
       return { error: null };
     } catch (error) {
-      return { error: toAuthError(error, 'Não foi possível enviar o link.') };
+      if (error instanceof z.ZodError) {
+        return { error: toAuthError(error, 'Não foi possível enviar o link.') };
+      }
+      return { error: null };
     }
   }, []);
 
@@ -219,6 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       loading,
+      sessionOffline,
       passwordRecoveryPending,
       signIn,
       requestPasswordReset,
@@ -229,6 +262,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       session,
       loading,
+      sessionOffline,
       passwordRecoveryPending,
       signIn,
       requestPasswordReset,

@@ -62,6 +62,8 @@ export function useRemoveFromRosterMutation() {
 
 export function useRevogarVinculoMutation() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
   const invalidateRoster = useRosterInvalidation();
 
   return useMutation({
@@ -72,6 +74,10 @@ export function useRevogarVinculoMutation() {
         queryKey: queryKeys.athleteClinical(athlete.id),
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.checkinRoster });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.alertasAbertos });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.dashboardChartsAll(userId),
+      });
     },
   });
 }

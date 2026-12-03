@@ -61,24 +61,15 @@ export function IntegrationSyncPanel({
           ) : null}
           <p className={styles.meta}>
             Janelas SMHAT2: {sync.smhatJanelas.length} · respostas: {sync.smhatRespostas.length}
-            {sync.smhatRespostas.some((r) => r.flagItem9)
-              ? ' · flag_item9 (sem valor na UI)'
-              : ''}
+            {sync.smhatRespostas.some((r) => r.flagItem9) ? ' · alerta item 9 ativo' : ''}
           </p>
           <p className={styles.meta}>
-            Check-ins: {sync.checkins.length} · rastreios: {sync.rastreios.length} · pesquisas
-            saúde: {sync.pesquisaSaude.length}
+            Check-ins: {sync.checkins.length} · pesquisas saúde: {sync.pesquisaSaude.length}
           </p>
           <p className={styles.meta}>
             Sinais de risco (sem conteúdo): {sync.sinaisRisco.length} · uso diário:{' '}
             {sync.usoDiario.length} dia(s)
           </p>
-          {sync.rastreios.map((rast) => (
-            <p key={rast.id} className={styles.meta}>
-              Rastreio {rast.instrumento}: {rast.status}
-              {rast.motivoRecusa ? ` · recusa: ${rast.motivoRecusa}` : ''}
-            </p>
-          ))}
         </div>
       ) : null}
     </section>

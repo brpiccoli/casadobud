@@ -1,16 +1,12 @@
-import type { EmergencyPlanDraft, NotifDiaOption, NotifFrequencia } from './notifications.types';
+import type {
+  EmergencyPlanDraft,
+  NotifDiaOption,
+  NotifFrequencia,
+  NotifModo,
+  NotifTipo,
+} from './notifications.types';
 
-export type NotifTipo =
-  | 'vermelho'
-  | 'ambar'
-  | 'cinza'
-  | 'azul'
-  | 'janelas_smhat2'
-  | 'prescricao'
-  | 'adesao_pesquisa'
-  | 'novidades';
-
-export type NotifModo = 'na_hora' | 'resumo';
+export type { NotifModo, NotifTipo };
 
 export interface NotifTypeOption {
   id: NotifTipo;
