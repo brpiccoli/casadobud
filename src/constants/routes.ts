@@ -5,6 +5,8 @@ export const ROUTES = {
   forgotPasswordSent: '/recuperar/enviado',
   resetPassword: '/redefinir',
   firstAccess: '/primeiro-acesso',
+  /** Link público de convite do psicólogo · falecombud.com.br/c/{slug}. */
+  invite: '/c',
   chat: '/chat',
   charts: '/graficos',
   chartBuilder: '/graficos/novo',
@@ -19,6 +21,10 @@ export const ROUTES = {
   profileNotifications: '/perfil/notificacoes',
   foundations: '/fundacoes',
 } as const;
+
+export function invitePath(slug: string): string {
+  return `${ROUTES.invite}/${slug}`;
+}
 
 export const DEFAULT_AUTHENTICATED_ROUTE = ROUTES.chat;
 

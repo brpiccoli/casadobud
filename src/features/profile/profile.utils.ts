@@ -1,3 +1,4 @@
+import { buildInvitePublicUrl } from '@/features/invite/invite.utils';
 import type { StaffProfile } from '@/services/profileQuery';
 
 type ProfileIdentity = Pick<
@@ -30,8 +31,6 @@ export function getInitials(name: string): string {
   return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
 }
 
-const INVITE_BASE_URL = 'https://falecombud.com.br/c';
-
 function slugFromName(name: string): string {
   return name
     .normalize('NFD')
@@ -42,6 +41,11 @@ function slugFromName(name: string): string {
     .slice(0, 40);
 }
 
+export function buildLinkedCountLabel(count: number, singular: string, plural: string): string {
+  if (count === 1) return `1 ${singular} vinculado`;
+  return `${count} ${plural} vinculados`;
+}
+
 export function buildInviteUrl(displayName: string): string {
-  return `${INVITE_BASE_URL}/${slugFromName(displayName) || 'voce'}`;
+  return buildInvitePublicUrl(slugFromName(displayName) || 'voce');
 }

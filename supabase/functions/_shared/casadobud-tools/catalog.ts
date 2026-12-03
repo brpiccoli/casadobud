@@ -115,14 +115,66 @@ function camposGrafico(trilha: Trilha): Record<string, JsonSchema> {
   };
 }
 
+const EIXOS: Record<string, JsonSchema> = {
+  eixo_x_rotulo: {
+    type: ['string', 'null'],
+    description:
+      'Nome do eixo horizontal (até 40 letras), por exemplo "Dia da semana". null = o app preenche pelo agrupamento.',
+  },
+  eixo_y_rotulo: {
+    type: ['string', 'null'],
+    description:
+      'Nome do eixo vertical (até 40 letras), por exemplo "Check-ins". null = o app preenche pela métrica e pela unidade.',
+  },
+};
+
+const CHECKIN_PRESCRITO: JsonSchema = objeto(
+  {
+    modelo_id: { type: 'string', description: 'id do check-in, da lista CHECK-INS do contexto.' },
+    medida: {
+      type: 'string',
+      description: '"composto" ou o id de um item do check-in escolhido.',
+    },
+    alvo_tipo: { type: 'string', enum: ['participante', 'categoria'] },
+    participante_ids: {
+      anyOf: [{ type: 'array', items: { type: 'string' } }, { type: 'null' }],
+      description: 'Ids do elenco; obrigatório em alvo_tipo participante.',
+    },
+    categoria: {
+      type: ['string', 'null'],
+      enum: ['Sub-17', 'Sub-20', null],
+      description: 'Obrigatório em alvo_tipo categoria.',
+    },
+    janela: { type: 'string', enum: ['prescricao', '7d', '30d'] },
+  },
+  'Fonte "Check-in prescrito": o check-in pelo nome, o item ou o composto, e para quem.',
+);
+
+function camposFonte(trilha: Trilha): Record<string, JsonSchema> {
+  if (trilha !== 'clube') return {};
+  return {
+    fonte: {
+      type: 'string',
+      enum: ['metrica', 'checkin_prescrito'],
+      description:
+        'metrica = séries do companion. checkin_prescrito = evolução de um check-in prescrito (use o campo checkin; só linha, barras ou área).',
+    },
+    checkin: { anyOf: [CHECKIN_PRESCRITO, { type: 'null' }] },
+  };
+}
+
 function camposMudanca(trilha: Trilha): Record<string, JsonSchema> {
-  const campos = camposGrafico(trilha);
+  const campos = { ...camposGrafico(trilha), ...camposFonte(trilha) };
   const anulaveis = Object.fromEntries(
-    Object.entries(campos).map(([chave, schema]) => [chave, { anyOf: [schema, { type: 'null' }] }]),
+    Object.entries(campos).map(([chave, schema]) => [
+      chave,
+      chave === 'checkin' ? schema : { anyOf: [schema, { type: 'null' }] },
+    ]),
   );
   return {
     titulo: { type: ['string', 'null'] },
     ...anulaveis,
+    ...EIXOS,
   };
 }
 
@@ -348,6 +400,8 @@ export const CATALOGO: readonly CatalogTool[] = [
         preset_id: { type: ['string', 'null'] },
         titulo: { type: ['string', 'null'], description: 'Sem travessão ou hífen como separador.' },
         ...camposGrafico(trilha),
+        ...EIXOS,
+        ...camposFonte(trilha),
       }),
   },
   {

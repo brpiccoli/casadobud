@@ -11,6 +11,7 @@ import { toDashboardChart } from '@/features/bud/graphSpec.utils';
 import { NEW_CHART_FOOTER } from '@/features/charts/charts.constants';
 import { addDashboardChart } from '@/features/charts/charts.service';
 import { createRemoteBudBrain } from '@/features/bud/bud.remoteBrain';
+import { fetchCheckinChartSources } from '@/features/checkins/checkins.service';
 import { getChatSession, type ChatSession } from '@/features/chat/chat.session';
 import { CHAT_ATTACHMENTS_BUCKET, CHAT_ENDPOINT_PATH } from '@/features/chat/chat.constants';
 import { env } from '@/config/env';
@@ -38,6 +39,7 @@ export function useChatSession(): ChatSession {
                   },
                   store,
                   roster,
+                  getCheckinSources: fetchCheckinChartSources,
                 })
             : undefined,
         uploadAttachment:

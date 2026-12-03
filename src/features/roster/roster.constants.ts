@@ -51,8 +51,8 @@ export const ROSTER_COPY: Record<Trilha, RosterCopy> = {
     remove: 'Remover do elenco',
     createGroup: 'Nova categoria',
     defineGroup: 'Definir categoria',
-    emptyTitle: 'Nenhum atleta por aqui ainda',
-    emptyDescription: 'Quem entrar pelo seu link de convite aparece aqui.',
+    emptyTitle: 'Ninguém vinculado ainda',
+    emptyDescription: 'Compartilhe o seu link de convite.',
     footnote:
       'Quem sai do vínculo some do elenco na hora; intervenções e alertas ficam no histórico do atleta.',
     institutionLabel: 'clube',
@@ -69,8 +69,8 @@ export const ROSTER_COPY: Record<Trilha, RosterCopy> = {
     remove: 'Remover da lista',
     createGroup: 'Novo grupo',
     defineGroup: 'Definir grupo',
-    emptyTitle: 'Nenhum participante por aqui ainda',
-    emptyDescription: 'Quem entrar pelo seu link de convite aparece aqui.',
+    emptyTitle: 'Ninguém vinculado ainda',
+    emptyDescription: 'Compartilhe o seu link de convite.',
     footnote:
       'Quem sai do vínculo some da lista na hora; alertas antigos ficam no histórico da pessoa.',
     institutionLabel: 'instituição',

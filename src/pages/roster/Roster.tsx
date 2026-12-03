@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { RemoveAthleteDialog } from '@/components/roster/RemoveAthleteDialog';
 import { RosterActionBar } from '@/components/roster/RosterActionBar';
 import { RosterTable } from '@/components/roster/RosterTable';
 import { SendSmhatDialog } from '@/components/roster/SendSmhatDialog';
@@ -29,8 +30,7 @@ import {
 } from '@/features/roster/roster.utils';
 import { useCurrentStaff } from '@/hooks/useCurrentStaff';
 import {
-  useRemoveFromRosterMutation,
-  useRestoreToRosterMutation,
+  useRevogarVinculoMutation,
   useRosterQuery,
   useSendSmhatMutation,
   useSetRosterCategoryMutation,
@@ -46,8 +46,7 @@ export function Roster() {
   const { displayName } = useCurrentStaff();
   const { data, isPending, isError, refetch } = useRosterQuery();
   const setCategory = useSetRosterCategoryMutation();
-  const removeFromRoster = useRemoveFromRosterMutation();
-  const restoreToRoster = useRestoreToRosterMutation();
+  const revogarVinculo = useRevogarVinculoMutation();
   const sendSmhat = useSendSmhatMutation();
 
   const [now] = useState(() => new Date());
@@ -55,10 +54,12 @@ export function Roster() {
   const [filter, setFilter] = useState<RosterFilterId>('todas');
   const [selection, setSelection] = useState<string[]>([]);
   const [smhatOpen, setSmhatOpen] = useState(false);
+  const [athleteToRemove, setAthleteToRemove] = useState<RosterAthlete | null>(null);
 
   const copy = ROSTER_COPY[trilha];
   const isClub = trilha === 'clube';
   const canSendSmhat = isClub && papel === 'psicologo';
+  const listNoun = isClub ? 'elenco' : 'lista';
   const title = rosterTitle(trilha, t);
   const athletes = useMemo(() => data?.athletes ?? [], [data]);
   const categories = useMemo(() => data?.categorias ?? [], [data]);
@@ -127,15 +128,20 @@ export function Roster() {
     );
   };
 
-  const handleRemove = (athlete: RosterAthlete) => {
-    removeFromRoster.mutate([athlete.id], {
-      onSuccess: (removed) => {
+  const handleRemoveRequest = (athlete: RosterAthlete) => {
+    setAthleteToRemove(athlete);
+  };
+
+  const handleRemoveConfirm = () => {
+    if (!athleteToRemove) return;
+    const athlete = athleteToRemove;
+    revogarVinculo.mutate(athlete.id, {
+      onSuccess: () => {
+        setAthleteToRemove(null);
         setSelection((current) => current.filter((id) => id !== athlete.id));
-        toast(`${athlete.nome} saiu da lista`, {
-          action: { label: 'Desfazer', onClick: () => restoreToRoster.mutate(removed) },
-        });
+        toast.success(`${athlete.nome} saiu da lista`);
       },
-      onError: () => toast.error('Não consegui remover agora. Tente de novo.'),
+      onError: () => toast.error('Não deu para remover agora. Tente de novo.'),
     });
   };
 
@@ -270,7 +276,7 @@ export function Roster() {
             onToggleAll={toggleAllVisible}
             onSelectCategory={(athleteId, categoria) => applyCategory([athleteId], categoria)}
             onCreateCategory={(athleteId, categoria) => applyCategory([athleteId], categoria, true)}
-            onRemove={handleRemove}
+            onRemove={handleRemoveRequest}
           />
           <footer className={styles.footer}>
             <p>
@@ -307,6 +313,18 @@ export function Roster() {
           onSend={handleSendSmhat}
         />
       ) : null}
+
+      <RemoveAthleteDialog
+        open={athleteToRemove !== null}
+        athleteName={athleteToRemove?.nome ?? null}
+        listNoun={listNoun}
+        institutionLabel={copy.institutionLabel}
+        isRemoving={revogarVinculo.isPending}
+        onOpenChange={(open) => {
+          if (!open && !revogarVinculo.isPending) setAthleteToRemove(null);
+        }}
+        onConfirm={handleRemoveConfirm}
+      />
     </div>
   );
 }

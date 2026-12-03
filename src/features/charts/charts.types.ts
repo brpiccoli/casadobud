@@ -1,19 +1,9 @@
 export type ChartOrigin = 'preset' | 'custom' | 'padrao';
 
-export type DashboardPeriod =
-  | 'last7Days'
-  | 'last30Days'
-  | 'last90Days'
-  | 'season'
-  | 'custom';
+export type DashboardPeriod = 'last7Days' | 'last30Days' | 'last90Days' | 'season' | 'custom';
 
 export type ChartCardStatus =
-  | 'ok'
-  | 'SEM_DADOS'
-  | 'N_INSUFICIENTE'
-  | 'K_ANONIMATO'
-  | 'TRILHA_INDISPONIVEL'
-  | 'ERRO';
+  'ok' | 'SEM_DADOS' | 'N_INSUFICIENTE' | 'K_ANONIMATO' | 'TRILHA_INDISPONIVEL' | 'ERRO';
 
 export type KpiTrend = 'up' | 'down' | 'flat';
 
@@ -61,6 +51,9 @@ export interface ChartLegend {
 
 export interface SeriesChart extends DashboardChartBase {
   kind: 'line' | 'bar' | 'area';
+  /** Rótulos dos eixos (GraphSpec `eixo_x` / `eixo_y`). */
+  eixoX?: string;
+  eixoY?: string;
   points: ChartPoint[];
   highlightIndex?: number;
   legend?: ChartLegend;

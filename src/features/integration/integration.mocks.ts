@@ -166,12 +166,40 @@ export const MOCK_VINCULO_REVOGADO: VinculoRevogadoContract = {
   premiumInstitucionalEncerrado: true,
 };
 
+const revokedByParticipante = new Map<string, VinculoRevogadoContract>();
+
+export function markVinculoRevogado(row: VinculoRevogadoContract): void {
+  revokedByParticipante.set(row.participanteId, row);
+}
+
+export function resetVinculoRevogadoStore(): void {
+  revokedByParticipante.clear();
+}
+
+/** Pedidos pendentes na revogação: check-in e janela SMHAT2 (rastreio saiu em 03/12). */
+export function cancelPendingPedidosOnRevoke(participanteId: string): void {
+  for (const janela of MOCK_SMHAT_JANELAS) {
+    if (janela.participanteId !== participanteId) continue;
+    if (janela.status === 'agendada' || janela.status === 'aberta') {
+      janela.status = 'cancelada';
+    }
+  }
+  for (const prescrito of MOCK_CHECKIN_PRESCRITO) {
+    if (prescrito.participanteId !== participanteId) continue;
+    if (prescrito.status === 'ativa') {
+      prescrito.status = 'cancelada';
+    }
+  }
+}
+
 export function mockParticipantSync(participanteId: string): IntegrationParticipantSync {
-  const revogado = participanteId === MOCK_VINCULO_REVOGADO.participanteId;
+  const revogado =
+    revokedByParticipante.get(participanteId) ??
+    (participanteId === MOCK_VINCULO_REVOGADO.participanteId ? MOCK_VINCULO_REVOGADO : null);
   return {
     participanteId,
     vinculoAtivo: !revogado,
-    vinculoRevogado: revogado ? MOCK_VINCULO_REVOGADO : null,
+    vinculoRevogado: revogado,
     smhatJanelas: MOCK_SMHAT_JANELAS.filter((row) => row.participanteId === participanteId),
     smhatRespostas: MOCK_SMHAT_RESPOSTAS.filter((row) => row.participanteId === participanteId),
     pesquisaSaude: MOCK_PESQUISA_SAUDE.filter((row) => row.participanteId === participanteId),

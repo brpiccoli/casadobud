@@ -43,6 +43,9 @@ const devOnlyRoutes = import.meta.env.DEV
 const lazyFirstAccess = async () => ({
   Component: (await import('@/pages/auth/FirstAccess')).FirstAccess,
 });
+const lazyInviteLanding = async () => ({
+  Component: (await import('@/pages/invite/InviteLanding')).InviteLanding,
+});
 const lazyAthlete = async () => ({
   Component: (await import('@/pages/athletes/AthleteView')).AthleteView,
 });
@@ -74,6 +77,7 @@ const router = createBrowserRouter([
   },
   { path: ROUTES.resetPassword, element: <ResetPassword /> },
   { path: ROUTES.firstAccess, lazy: lazyFirstAccess },
+  { path: `${ROUTES.invite}/:slug`, lazy: lazyInviteLanding },
   {
     element: <RequireAuth />,
     children: [

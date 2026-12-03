@@ -31,6 +31,8 @@ export function buildTestSpec(overrides: Partial<GraphSpec> = {}): GraphSpec {
     atletas: { modo: 'todos' },
     agrupamento: 'dia_semana',
     series: [],
+    eixo_x: { rotulo: 'Dia da semana' },
+    eixo_y: { rotulo: 'Check-ins' },
     ...overrides,
   };
 }

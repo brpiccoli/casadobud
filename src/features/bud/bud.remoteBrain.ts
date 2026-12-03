@@ -1,3 +1,5 @@
+import type { CheckinChartSource } from '@/features/checkins/checkins.types';
+
 import { readSseFrames } from './bud.sse';
 import type { BudBrain, BudBrainInput, BudBrainStep, BudTranscriptItem } from './bud.engine.types';
 import type { RemoteBudBrainOptions } from './bud.remoteBrain.types';
@@ -48,7 +50,11 @@ function parseJson(raw: string): Record<string, unknown> | null {
   }
 }
 
-function buildScreenContext(context: SessionContext, roster: RemoteBudBrainOptions['roster']) {
+function buildScreenContext(
+  context: SessionContext,
+  roster: RemoteBudBrainOptions['roster'],
+  checkins: CheckinChartSource[],
+) {
   const focus = context.grafico_em_foco;
   return {
     tela: context.tela_atual,
@@ -64,6 +70,11 @@ function buildScreenContext(context: SessionContext, roster: RemoteBudBrainOptio
     dados_modo: context.dados_modo,
     categorias_permitidas: context.usuario.categorias_permitidas,
     roster: roster.map(({ id, nome, categoria }) => ({ id, nome, categoria })),
+    checkins: checkins.map(({ modeloId, nome, itens }) => ({
+      modelo_id: modeloId,
+      nome,
+      itens: itens.map((item) => ({ id: item.id, rotulo: item.label })),
+    })),
   };
 }
 
@@ -127,6 +138,8 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
       },
     };
 
+    const checkins = (await options.getCheckinSources?.().catch(() => [])) ?? [];
+
     const body = {
       acao: 'turno',
       conversa_id: resolveConversationId(input),
@@ -134,7 +147,7 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
       rodada: input.round ?? 1,
       mensagem: lastUserText(input.transcript),
       modo: input.context.modo === 'texto' ? 'texto' : 'ditado',
-      contexto_tela: buildScreenContext(input.context, options.roster),
+      contexto_tela: buildScreenContext(input.context, options.roster, checkins),
       historico: buildHistory(input.transcript, resolver),
       anexos: (input.attachments ?? []).map(({ id, name, mime, storagePath }) => ({
         id,

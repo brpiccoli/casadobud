@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChartColumn, ChevronDown, Users } from 'lucide-react';
+import { ChartColumn, ChevronDown, ChevronRight, Users } from 'lucide-react';
 
 import { ChartAthletesPopover } from '@/components/charts/ChartAthletesPopover';
 import { Chip } from '@/components/ui/chip';
@@ -40,6 +40,7 @@ export function ChartBuilderFilters({
   grupoLabel = 'Grupo',
   participantesLabel = 'Participantes',
   conjuntoLabel = 'Todos',
+  onOpenSource,
 }: ChartBuilderFiltersProps) {
   const [athletesOpen, setAthletesOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
@@ -50,6 +51,12 @@ export function ChartBuilderFilters({
 
   return (
     <div className={styles.root}>
+      {onOpenSource ? (
+        <Chip onClick={onOpenSource}>
+          Fonte
+          <ChevronRight />
+        </Chip>
+      ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Chip>
@@ -104,8 +111,7 @@ export function ChartBuilderFilters({
         <PopoverContent align="start" className={styles.categoryMenu}>
           {(['elenco_todo', 'sub_15', 'sub_17'] as const).map((category) => {
             const active = !comparing && spec.categoria[0] === category;
-            const label =
-              category === 'elenco_todo' ? conjuntoLabel : CATEGORY_LABELS[category];
+            const label = category === 'elenco_todo' ? conjuntoLabel : CATEGORY_LABELS[category];
             return (
               <button
                 key={category}

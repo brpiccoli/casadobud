@@ -1,3 +1,5 @@
+import type { CheckinCategoria } from '@/features/checkins/checkins.types';
+
 import type {
   BudCategory,
   BudMetric,
@@ -6,6 +8,9 @@ import type {
   BudToolOutcome,
   BudUnavailableReason,
   GraphAthletes,
+  GraphAxis,
+  GraphCheckinSource,
+  GraphCheckinWindow,
   GraphGrouping,
   GraphPeriod,
   GraphSpecPatch,
@@ -91,6 +96,54 @@ function parseCategories(value: unknown): BudCategory[] | null {
   return items.length > 0 && items.length === value.length ? (items as BudCategory[]) : null;
 }
 
+const CHECKIN_CATEGORIES: readonly CheckinCategoria[] = ['Sub-17', 'Sub-20'];
+
+const WINDOW_FROM_CANONICAL: Record<string, GraphCheckinWindow> = {
+  prescricao: 'prescricao',
+  '7d': 7,
+  '30d': 30,
+};
+
+function parseAxis(value: unknown): GraphAxis | undefined {
+  return isString(value) ? { rotulo: value } : undefined;
+}
+
+function parseCheckin(value: unknown): GraphCheckinSource | null {
+  if (!isRecord(value) || !isString(value.modelo_id) || !isString(value.medida)) return null;
+  const janela = WINDOW_FROM_CANONICAL[String(value.janela)];
+  if (janela === undefined) return null;
+  const base = {
+    modeloId: value.modelo_id,
+    modeloNome: '',
+    medida: value.medida,
+    medidaRotulo: '',
+    alvoRotulo: '',
+    janela,
+  };
+  if (value.alvo_tipo === 'participante' && Array.isArray(value.participante_ids)) {
+    const ids = value.participante_ids.filter(isString);
+    return ids.length > 0 ? { ...base, alvo: { tipo: 'atletas', ids } } : null;
+  }
+  const categoria = CHECKIN_CATEGORIES.find((item) => item === value.categoria);
+  if (value.alvo_tipo === 'categoria' && categoria) {
+    return { ...base, alvo: { tipo: 'categoria', categoria } };
+  }
+  return null;
+}
+
+function toCanonicalCheckin(source: GraphCheckinSource | undefined) {
+  if (!source) return null;
+  const janela = source.janela === 'prescricao' ? 'prescricao' : `${source.janela}d`;
+  return {
+    modelo_id: source.modeloId,
+    medida: source.medida,
+    alvo_tipo: source.alvo.tipo === 'atletas' ? 'participante' : 'categoria',
+    participante_ids: source.alvo.tipo === 'atletas' ? source.alvo.ids : null,
+    categoria: source.alvo.tipo === 'categoria' ? source.alvo.categoria : null,
+    janela,
+  };
+}
+
 function parseQuery(args: JsonRecord): MetricQuery | null {
   const periodo = parsePeriod(args.periodo);
   const atletas = parseAthletes(args.atletas);
@@ -128,6 +181,19 @@ function parsePatch(value: unknown): GraphSpecPatch | null {
     if (!atletas) return null;
     patch.atletas = atletas;
   }
+  const eixoX = parseAxis(value.eixo_x_rotulo);
+  const eixoY = parseAxis(value.eixo_y_rotulo);
+  if (eixoX) patch.eixo_x = eixoX;
+  if (eixoY) patch.eixo_y = eixoY;
+  if (value.checkin !== null && value.checkin !== undefined) {
+    const checkin = parseCheckin(value.checkin);
+    if (!checkin) return null;
+    patch.fonte = 'checkin_prescrito';
+    patch.checkin = checkin;
+  } else if (value.fonte === 'metrica') {
+    patch.fonte = 'metrica';
+    patch.checkin = undefined;
+  }
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
@@ -164,6 +230,13 @@ export function fromCanonicalCall(
     case 'montar_grafico': {
       const query = parseQuery(argumentos);
       if (!query || !isString(argumentos.tipo)) return invalidCall(id, nome, argumentos);
+      const checkin =
+        argumentos.fonte === 'checkin_prescrito' ? parseCheckin(argumentos.checkin) : null;
+      if (argumentos.fonte === 'checkin_prescrito' && !checkin) {
+        return invalidCall(id, nome, argumentos);
+      }
+      const eixoX = parseAxis(argumentos.eixo_x_rotulo);
+      const eixoY = parseAxis(argumentos.eixo_y_rotulo);
       return {
         id,
         nome: 'criar_grafico',
@@ -173,6 +246,9 @@ export function fromCanonicalCall(
             origem: 'chat',
             tipo: argumentos.tipo as GraphType,
             ...(isString(argumentos.titulo) ? { titulo: argumentos.titulo } : {}),
+            ...(eixoX ? { eixo_x: eixoX } : {}),
+            ...(eixoY ? { eixo_y: eixoY } : {}),
+            ...(checkin ? { fonte: 'checkin_prescrito' as const, checkin } : {}),
           },
         },
       };
@@ -248,6 +324,10 @@ export function toCanonicalCall(call: BudToolCall): CanonicalToolCall {
           categoria: spec.categoria,
           atletas: flatAthletes(spec.atletas),
           agrupamento: spec.agrupamento,
+          eixo_x_rotulo: spec.eixo_x?.rotulo ?? null,
+          eixo_y_rotulo: spec.eixo_y?.rotulo ?? null,
+          fonte: spec.fonte ?? 'metrica',
+          checkin: toCanonicalCheckin(spec.checkin),
         },
       };
     }
@@ -266,6 +346,10 @@ export function toCanonicalCall(call: BudToolCall): CanonicalToolCall {
             categoria: patch.categoria ?? null,
             atletas: patch.atletas ? flatAthletes(patch.atletas) : null,
             agrupamento: patch.agrupamento ?? null,
+            eixo_x_rotulo: patch.eixo_x?.rotulo ?? null,
+            eixo_y_rotulo: patch.eixo_y?.rotulo ?? null,
+            fonte: patch.fonte ?? null,
+            checkin: toCanonicalCheckin(patch.checkin),
           },
           pedido_texto: null,
         },

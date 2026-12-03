@@ -12,6 +12,14 @@ import {
   METRIC_DEFINITIONS,
   PERIOD_DAYS_OPTIONS,
 } from './bud.constants';
+import {
+  axisVocabularyFor,
+  followAxisChanges,
+  isCheckinSource,
+  validateAxes,
+  validateCheckinSource,
+  type AxisVocabulary,
+} from './graphSpec.axes';
 import type {
   BudCategory,
   BudMetric,
@@ -110,10 +118,10 @@ export function validateGraphSpec(
     );
   }
 
-  return {
-    ok: true,
-    spec: { ...spec, categoria, atletas: normalizeAthletes(spec.atletas) },
-  };
+  const sourceError = validateCheckinSource(spec);
+  if (sourceError) return sourceError;
+
+  return validateAxes({ ...spec, categoria, atletas: normalizeAthletes(spec.atletas) });
 }
 
 export function toMetricQuery(spec: MetricQuery): MetricQuery {
@@ -129,6 +137,12 @@ export function toMetricQuery(spec: MetricQuery): MetricQuery {
 export function buildGraphTitle(
   spec: Omit<GraphSpec, 'id' | 'versao' | 'series' | 'titulo'>,
 ): string {
+  if (isCheckinSource(spec) && spec.checkin) {
+    const { modeloNome, medidaRotulo, alvoRotulo } = spec.checkin;
+    const measure = spec.checkin.medida === 'composto' ? '' : ` · ${medidaRotulo}`;
+    return `Evolução do check-in · ${modeloNome}${measure} · ${alvoRotulo}`;
+  }
+
   const { label: metricLabel, plural } = METRIC_DEFINITIONS[spec.metrica];
 
   if (spec.tipo === 'kpi') return metricLabel;
@@ -152,15 +166,19 @@ export function buildGraphTitle(
 export function applyGraphPatch(
   spec: GraphSpec,
   patch: GraphSpecPatch,
-  options: { keepTitle: boolean },
+  options: { keepTitle: boolean; vocabulary?: AxisVocabulary },
 ): GraphSpec {
-  const next: GraphSpec = { ...spec, ...patch, versao: spec.versao + 1, series: [] };
+  const vocabulary = options.vocabulary ?? axisVocabularyFor('clube');
+  const merged: GraphSpec = { ...spec, ...patch, versao: spec.versao + 1, series: [] };
+  const next = followAxisChanges(spec, merged, patch, vocabulary);
   if (patch.titulo || options.keepTitle) return next;
   return { ...next, titulo: buildGraphTitle(next) };
 }
 
 export function describeVersion(previous: GraphSpec | null, next: GraphSpec): string {
-  if (!previous) return GRAPH_TYPE_SHORT_LABELS[next.tipo];
+  if (!previous) return isCheckinSource(next) ? 'check-in' : GRAPH_TYPE_SHORT_LABELS[next.tipo];
+  if (isCheckinSource(previous) !== isCheckinSource(next)) return 'fonte';
+  if (JSON.stringify(previous.checkin) !== JSON.stringify(next.checkin)) return 'check-in';
   if (!isComparison(previous) && isComparison(next)) return 'comparação';
   if (previous.tipo !== next.tipo) return GRAPH_TYPE_SHORT_LABELS[next.tipo];
   if (previous.metrica !== next.metrica)
@@ -173,6 +191,12 @@ export function describeVersion(previous: GraphSpec | null, next: GraphSpec): st
     return formatPeriod(next.periodo);
   }
   if (JSON.stringify(previous.atletas) !== JSON.stringify(next.atletas)) return 'atletas';
+  if (
+    previous.eixo_x?.rotulo !== next.eixo_x?.rotulo ||
+    previous.eixo_y?.rotulo !== next.eixo_y?.rotulo
+  ) {
+    return 'eixos';
+  }
   return 'ajuste';
 }
 
@@ -255,6 +279,7 @@ export function toDashboardChart(
     isNew: options.isNew,
   };
   const [primary, comparison] = spec.series;
+  const emptyCheckin = isCheckinSource(spec) && !hasSeriesData(spec.series);
   const summary = primary?.resumo ?? { valor: 0, variacao: 0 };
 
   if (spec.tipo === 'kpi') {
@@ -279,8 +304,11 @@ export function toDashboardChart(
 
   return {
     ...base,
+    ...(emptyCheckin ? { status: 'SEM_DADOS' as const } : {}),
     kind,
     layout: defaultLayoutForKind(kind),
+    eixoX: spec.eixo_x?.rotulo,
+    eixoY: spec.eixo_y?.rotulo,
     points: (primary?.pontos ?? []).map((point, index) => ({
       label: point.rotulo,
       value: point.valor,
@@ -289,4 +317,27 @@ export function toDashboardChart(
     highlightIndex: comparison ? undefined : findPeakIndex(primary),
     legend: comparison ? { value: primary.rotulo, comparison: comparison.rotulo } : undefined,
   };
+}
+
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, item]) => item !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableStringify(item)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** Identidade do pedido: ignora id, versão e a série lida (que muda com o dado). */
+export function hashGraphSpec(spec: GraphSpec): string {
+  const { id: _id, versao: _versao, series: _series, ...canonical } = spec;
+  const text = stableStringify({ ...canonical, fonte: canonical.fonte ?? 'metrica' });
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
 }

@@ -1,4 +1,5 @@
 import { buildAthleteRosterMock } from '@/features/bud/bud.mocks';
+import { checkinGraphPort } from '@/features/checkins/checkins.graph';
 import { createBudStore, type BudStore } from '@/features/bud/bud.store';
 import { createBudToolExecutor, type BudGraphActions } from '@/features/bud/bud.tools';
 import type { BudBrain, GraphDraftSource } from '@/features/bud/bud.engine.types';
@@ -65,6 +66,7 @@ export function createChatSession(userId: string, deps: ChatSessionDeps): ChatSe
       threadKey,
       source,
       fetchSeries: (query) => fetchMetricSeries(query),
+      checkin: checkinGraphPort,
       saveToDashboard: deps.saveToDashboard,
       createId,
     });

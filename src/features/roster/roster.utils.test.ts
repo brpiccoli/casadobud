@@ -2,6 +2,7 @@ import { buildRosterSeed } from './roster.mocks';
 import type { RosterAthlete } from './roster.types';
 import {
   buildFilterChips,
+  buildRemoveAthleteCopy,
   categoryFilterId,
   filterRoster,
   findCategory,
@@ -159,5 +160,26 @@ describe('destinatários da pesquisa SMHAT2', () => {
       'c',
     ]);
     expect(resolveSmhatRecipients({ tipo: 'selecionados' }, list, ['c', 'x'])).toEqual(['c']);
+  });
+});
+
+describe('buildRemoveAthleteCopy', () => {
+  it('usa o copy do Figma no elenco e adapta a instituição', () => {
+    const club = buildRemoveAthleteCopy('Caio F.', {
+      listNoun: 'elenco',
+      institutionLabel: 'clube',
+    });
+    expect(club.title).toBe('Remover Caio F. do elenco?');
+    expect(club.body).toContain('sem o Premium do clube');
+    expect(club.body).toContain('somem da casadobud em 30 dias');
+    expect(club.body).toContain('“vínculo encerrado”');
+    expect(club.confirm).toBe('Remover');
+
+    const inst = buildRemoveAthleteCopy('Ana', {
+      listNoun: 'lista',
+      institutionLabel: 'instituição',
+    });
+    expect(inst.title).toBe('Remover Ana da lista?');
+    expect(inst.body).toContain('sem o Premium da instituição');
   });
 });

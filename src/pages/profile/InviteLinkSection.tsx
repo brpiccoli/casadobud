@@ -1,15 +1,19 @@
 import { Copy, Share2 } from 'lucide-react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { rosterPath } from '@/constants/routes';
 import { useVocabulary } from '@/contexts/VocabularyContext';
-import { buildInviteUrl } from '@/features/profile/profile.utils';
+import { buildInviteUrl, buildLinkedCountLabel } from '@/features/profile/profile.utils';
+import { rosterTitle } from '@/features/roster/roster.utils';
 import { useCurrentStaff } from '@/hooks/useCurrentStaff';
+import { useRosterQuery } from '@/hooks/useRoster';
 
 import { profilePageStyles as styles } from './Profile.styles';
 
 export function InviteLinkSection() {
-  const { papel, t } = useVocabulary();
+  const { papel } = useVocabulary();
   const { displayName } = useCurrentStaff();
 
   if (papel !== 'psicologo') return null;
@@ -60,9 +64,28 @@ export function InviteLinkSection() {
           Compartilhar
         </Button>
       </div>
-      <p className={styles.inviteHint}>
-        Tipo da {t('instituicao')}: definido na criação da conta (somente leitura).
-      </p>
+      <LinkedRosterShortcut />
     </section>
+  );
+}
+
+function LinkedRosterShortcut() {
+  const { trilha, t } = useVocabulary();
+  const { data } = useRosterQuery();
+
+  if (!data) return null;
+
+  const count = data.athletes.length;
+  const rosterLabel = rosterTitle(trilha, t).toLowerCase();
+
+  return (
+    <div className={styles.linkedRow}>
+      <span className={styles.linkedCount}>
+        {buildLinkedCountLabel(count, t('participante'), t('participante', { plural: true }))}
+      </span>
+      <Link to={rosterPath(trilha)} className={styles.linkedLink}>
+        Ver {rosterLabel} →
+      </Link>
+    </div>
   );
 }

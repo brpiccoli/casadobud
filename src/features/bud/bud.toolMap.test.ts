@@ -157,3 +157,86 @@ describe('toCanonicalResult', () => {
     expect(result).toEqual({ ok: false, erro: { codigo: 'SEM_DADOS', mensagem: 'Sem dados' } });
   });
 });
+
+describe('eixos e fonte check-in prescrito', () => {
+  const CHECKIN_ARGS = {
+    ...FLAT_QUERY,
+    preset_id: null,
+    titulo: null,
+    tipo: 'linha',
+    eixo_x_rotulo: 'Dia da prescrição',
+    eixo_y_rotulo: 'Composto (1–7)',
+    fonte: 'checkin_prescrito',
+    checkin: {
+      modelo_id: 'pos-lesao',
+      medida: 'composto',
+      alvo_tipo: 'participante',
+      participante_ids: ['a1'],
+      categoria: null,
+      janela: '7d',
+    },
+  };
+
+  it('montar_grafico leva os nomes dos eixos e o check-in escolhido', () => {
+    const call = fromCanonicalCall('c1', 'montar_grafico', CHECKIN_ARGS, null);
+
+    expect(call).toMatchObject({
+      nome: 'criar_grafico',
+      argumentos: {
+        spec: {
+          eixo_x: { rotulo: 'Dia da prescrição' },
+          eixo_y: { rotulo: 'Composto (1–7)' },
+          fonte: 'checkin_prescrito',
+          checkin: {
+            modeloId: 'pos-lesao',
+            medida: 'composto',
+            alvo: { tipo: 'atletas', ids: ['a1'] },
+            janela: 7,
+          },
+        },
+      },
+    });
+  });
+
+  it('check-in sem pessoa nem grupo não chega ao executor', () => {
+    const call = fromCanonicalCall(
+      'c2',
+      'montar_grafico',
+      { ...CHECKIN_ARGS, checkin: { ...CHECKIN_ARGS.checkin, participante_ids: [] } },
+      null,
+    );
+
+    expect(call.nome).toBe('ferramenta_indisponivel');
+  });
+
+  it('o histórico volta ao formato do servidor, com eixos e check-in', () => {
+    const call = fromCanonicalCall('c3', 'montar_grafico', CHECKIN_ARGS, null);
+    const canonical = toCanonicalCall(call);
+
+    expect(canonical.argumentos).toMatchObject({
+      eixo_x_rotulo: 'Dia da prescrição',
+      eixo_y_rotulo: 'Composto (1–7)',
+      fonte: 'checkin_prescrito',
+      checkin: { modelo_id: 'pos-lesao', janela: '7d', participante_ids: ['a1'] },
+    });
+  });
+
+  it('ajustar_grafico renomeia só o eixo pedido', () => {
+    const call = fromCanonicalCall(
+      'c4',
+      'ajustar_grafico',
+      {
+        rascunho_id: 'g1',
+        versao_base: null,
+        pedido_texto: null,
+        mudancas: { eixo_y_rotulo: 'Dor (1–7)' },
+      },
+      null,
+    );
+
+    expect(call).toMatchObject({
+      nome: 'ajustar_grafico',
+      argumentos: { id: 'g1', patch: { eixo_y: { rotulo: 'Dor (1–7)' } } },
+    });
+  });
+});

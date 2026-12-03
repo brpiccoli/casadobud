@@ -201,3 +201,21 @@ export function rosterTitle(trilha: Trilha, t: Translate): string {
   if (trilha === 'clube') return t('conjunto', { maiuscula: true });
   return t('participante', { plural: true, maiuscula: true });
 }
+
+export function buildRemoveAthleteCopy(
+  nome: string,
+  options: { listNoun: 'elenco' | 'lista'; institutionLabel: string },
+): { title: string; body: string; cancel: string; confirm: string } {
+  const title =
+    options.listNoun === 'elenco'
+      ? `Remover ${nome} do elenco?`
+      : `Remover ${nome} da lista?`;
+  const premiumOf =
+    options.institutionLabel === 'clube' ? 'do clube' : `da ${options.institutionLabel}`;
+  return {
+    title,
+    body: `Ele continua com o app Bud, sem o Premium ${premiumOf}. Os dados de coleta somem da casadobud em 30 dias; intervenções e alertas ficam no histórico com a marca “vínculo encerrado”. Para voltar, ele precisa entrar pelo seu link de novo.`,
+    cancel: 'Cancelar',
+    confirm: 'Remover',
+  };
+}

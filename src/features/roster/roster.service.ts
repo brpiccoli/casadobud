@@ -1,3 +1,11 @@
+import { cancelActiveCheckinsForParticipante } from '@/features/checkins/checkins.service';
+import {
+  cancelPendingPedidosOnRevoke,
+  ingestVinculoRevogado,
+  markVinculoRevogado,
+  type VinculoRevogadoContract,
+} from '@/features/integration';
+
 import { buildRosterSeed } from './roster.mocks';
 import type {
   RosterAthlete,
@@ -7,6 +15,10 @@ import type {
   SendSmhatResult,
 } from './roster.types';
 import { findCategory, mergeCategories, normalizeCategoryName } from './roster.utils';
+
+const MS_PER_DAY = 86_400_000;
+const COLETA_RETENTION_DAYS = 30;
+const DEFAULT_INSTITUICAO_ID = 'inst-clube-demo';
 
 interface RosterStore {
   athletes: RosterAthlete[];
@@ -61,13 +73,44 @@ export async function updateRosterCategory({
   );
 }
 
-/** Sai do elenco só na tela até o fluxo de desvínculo existir; devolve o que saiu para desfazer. */
+/** Sai do elenco só na tela; preferir `revogarVinculo` para o fluxo completo. */
 export async function removeFromRoster(athleteIds: string[]): Promise<RosterAthlete[]> {
   const current = ensureStore();
   const target = new Set(athleteIds);
   const removed = current.athletes.filter((athlete) => target.has(athlete.id));
   current.athletes = current.athletes.filter((athlete) => !target.has(athlete.id));
   return removed;
+}
+
+/**
+ * Mock de `revogar_vinculo(participante_id)`: motivo_fim=casadobud, outbox vinculo.revogado,
+ * cancela check-in e janela SMHAT2 pendentes (sem rastreio), remove do elenco.
+ */
+export async function revogarVinculo(participanteId: string): Promise<RosterAthlete> {
+  const current = ensureStore();
+  const athlete = current.athletes.find((row) => row.id === participanteId);
+  if (!athlete) {
+    throw new Error('Não deu para remover agora. Tente de novo.');
+  }
+
+  const revogadoEm = new Date();
+  const contract: VinculoRevogadoContract = {
+    participanteId,
+    instituicaoId: DEFAULT_INSTITUICAO_ID,
+    motivoFim: 'casadobud',
+    revogadoEm: revogadoEm.toISOString(),
+    apagarColetaEm: new Date(
+      revogadoEm.getTime() + COLETA_RETENTION_DAYS * MS_PER_DAY,
+    ).toISOString(),
+    premiumInstitucionalEncerrado: true,
+  };
+
+  markVinculoRevogado(contract);
+  ingestVinculoRevogado(contract);
+  cancelPendingPedidosOnRevoke(participanteId);
+  cancelActiveCheckinsForParticipante(participanteId);
+  current.athletes = current.athletes.filter((row) => row.id !== participanteId);
+  return athlete;
 }
 
 export async function restoreToRoster(athletes: RosterAthlete[]): Promise<void> {

@@ -190,6 +190,17 @@ export interface AthleteCheckinPrescricao {
   respostas: CheckinResposta[];
 }
 
+/** Cancela check-ins ativos na revogação (pedidos pendentes → cancelados). Sem rastreio. */
+export function cancelActiveCheckinsForParticipante(participanteId: string): number {
+  let cancelled = 0;
+  store.prescricoes = store.prescricoes.map((item) => {
+    if (item.participanteId !== participanteId || item.estado !== 'ativa') return item;
+    cancelled += 1;
+    return { ...item, estado: 'cancelada' };
+  });
+  return cancelled;
+}
+
 /** Prescrições do atleta nesta sessão (ativas primeiro). Alimenta a Visão do atleta. */
 export function listAthleteCheckins(participanteId: string): AthleteCheckinPrescricao[] {
   return store.prescricoes

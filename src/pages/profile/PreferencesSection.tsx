@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Sun } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
 import { Switch } from '@/components/ui/switch';
@@ -19,7 +19,6 @@ export function PreferencesSection() {
 
       <ul className={styles.preferenceList}>
         <li className={styles.preferenceRow}>
-          <Sun className={styles.preferenceIcon} aria-hidden />
           <label htmlFor="preference-light-theme" className={styles.preferenceLabel}>
             Tema claro
           </label>
@@ -29,8 +28,7 @@ export function PreferencesSection() {
             onCheckedChange={(checked) => void setMode(checked ? 'light' : 'dark')}
           />
         </li>
-        <li className={styles.preferenceRow}>
-          <Bell className={styles.preferenceIcon} aria-hidden />
+        <li className={`${styles.preferenceRow} ${styles.preferenceRowDivided}`}>
           <button
             type="button"
             id="preference-email-notifications"
@@ -38,7 +36,7 @@ export function PreferencesSection() {
             onClick={() => navigate(ROUTES.profileNotifications)}
           >
             <span className={styles.preferenceLabel}>Notificações por e-mail</span>
-            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+            <ChevronRight className={styles.preferenceChevron} aria-hidden />
           </button>
         </li>
       </ul>

@@ -44,6 +44,8 @@ export interface MetricDefinition {
   label: string;
   plural: boolean;
   unit: MetricUnit;
+  /** Rótulo do eixo vertical (Figma v2 209:906). */
+  axisLabel: string;
   donutMax: number;
   plainLanguage: string;
   confirmed: boolean;
@@ -54,6 +56,7 @@ export const METRIC_DEFINITIONS: Record<BudMetric, MetricDefinition> = {
     label: 'Check-ins',
     plural: true,
     unit: 'contagem',
+    axisLabel: 'Check-ins',
     donutMax: 100,
     plainLanguage: 'contando quantos check-ins o time fez',
     confirmed: true,
@@ -62,6 +65,7 @@ export const METRIC_DEFINITIONS: Record<BudMetric, MetricDefinition> = {
     label: 'Sono',
     plural: false,
     unit: 'horas',
+    axisLabel: 'Sono (horas)',
     donutMax: 9,
     plainLanguage: 'vendo quantas horas o time disse que dormiu',
     confirmed: false,
@@ -70,6 +74,7 @@ export const METRIC_DEFINITIONS: Record<BudMetric, MetricDefinition> = {
     label: 'Humor',
     plural: false,
     unit: 'escala',
+    axisLabel: 'Humor (1–5)',
     donutMax: 5,
     plainLanguage: 'vendo como o time disse que estava se sentindo',
     confirmed: false,
@@ -78,6 +83,7 @@ export const METRIC_DEFINITIONS: Record<BudMetric, MetricDefinition> = {
     label: 'Engajamento',
     plural: false,
     unit: 'percentual',
+    axisLabel: 'Engajamento (%)',
     donutMax: 100,
     plainLanguage: 'medindo quanto o time usou o companion',
     confirmed: false,
@@ -86,6 +92,7 @@ export const METRIC_DEFINITIONS: Record<BudMetric, MetricDefinition> = {
     label: 'Ritmo',
     plural: false,
     unit: 'indice',
+    axisLabel: 'Ritmo',
     donutMax: 100,
     plainLanguage: 'acompanhando o ritmo do time',
     confirmed: false,
@@ -141,6 +148,15 @@ export const GROUPING_PHRASES: Record<GraphGrouping, string> = {
   data: 'data a data',
   atleta: 'atleta por atleta',
   grupo: 'por grupo',
+};
+
+export const AXIS_LABEL_MAX_LENGTH = 40;
+
+export const AXIS_TYPES: readonly GraphType[] = ['linha', 'barras', 'area'];
+
+export const GROUPING_AXIS_LABELS: Record<Exclude<GraphGrouping, 'atleta' | 'grupo'>, string> = {
+  dia_semana: 'Dia da semana',
+  data: 'Data',
 };
 
 export const WEEKDAY_LABELS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const;

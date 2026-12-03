@@ -31,6 +31,7 @@ const CONTEXTO: ContextoTela = {
   dados_modo: 'placeholder',
   categorias_permitidas: ['sub_15', 'sub_17', 'elenco_todo'],
   roster: [{ id: 'a1', nome: 'Rafael', categoria: 'sub_17' }],
+  checkins: [],
 };
 
 const MEMBRO: MembroAtual = {

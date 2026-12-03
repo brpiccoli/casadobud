@@ -1,3 +1,4 @@
+import type { CheckinCategoria } from '@/features/checkins/checkins.types';
 import type { ChartKind, DashboardPeriod } from '@/features/charts/charts.types';
 import type { InstituicaoTipo } from '@/features/vocabulary/vocabulary.types';
 
@@ -36,6 +37,29 @@ export interface Serie {
   resumo: SerieSummary;
 }
 
+export interface GraphAxis {
+  rotulo: string;
+}
+
+export type GraphSource = 'metrica' | 'checkin_prescrito';
+
+export type GraphCheckinTarget =
+  { tipo: 'atletas'; ids: string[] } | { tipo: 'categoria'; categoria: CheckinCategoria };
+
+export type GraphCheckinWindow = 'prescricao' | 7 | 30;
+
+/** Fonte "Check-in prescrito": o check-in pelo nome, o item ou o composto, e para quem. */
+export interface GraphCheckinSource {
+  modeloId: string;
+  modeloNome: string;
+  /** `composto` ou o id de um item do modelo. */
+  medida: string;
+  medidaRotulo: string;
+  alvo: GraphCheckinTarget;
+  alvoRotulo: string;
+  janela: GraphCheckinWindow;
+}
+
 export interface GraphSpec {
   id: string;
   titulo: string;
@@ -48,6 +72,12 @@ export interface GraphSpec {
   atletas: GraphAthletes;
   agrupamento: GraphGrouping;
   series: Serie[];
+  /** Obrigatórios em linha, barras e área (comparação inclusa). */
+  eixo_x?: GraphAxis;
+  eixo_y?: GraphAxis;
+  /** Ausente = métricas do app. */
+  fonte?: GraphSource;
+  checkin?: GraphCheckinSource;
 }
 
 export type GraphSpecInput = Omit<GraphSpec, 'id' | 'versao' | 'series' | 'titulo'> & {
@@ -57,7 +87,17 @@ export type GraphSpecInput = Omit<GraphSpec, 'id' | 'versao' | 'series' | 'titul
 export type GraphSpecPatch = Partial<
   Pick<
     GraphSpec,
-    'titulo' | 'tipo' | 'metrica' | 'periodo' | 'categoria' | 'atletas' | 'agrupamento'
+    | 'titulo'
+    | 'tipo'
+    | 'metrica'
+    | 'periodo'
+    | 'categoria'
+    | 'atletas'
+    | 'agrupamento'
+    | 'eixo_x'
+    | 'eixo_y'
+    | 'fonte'
+    | 'checkin'
   >
 >;
 

@@ -92,6 +92,25 @@ function parseContexto(raw: unknown): ContextoTela | null {
           : [],
       )
     : [];
+  const checkins = Array.isArray(raw.checkins)
+    ? raw.checkins.flatMap((item) =>
+        isRecord(item) && isString(item.modelo_id) && isString(item.nome)
+          ? [
+              {
+                modelo_id: item.modelo_id,
+                nome: item.nome,
+                itens: Array.isArray(item.itens)
+                  ? item.itens.flatMap((entry) =>
+                      isRecord(entry) && isString(entry.id) && isString(entry.rotulo)
+                        ? [{ id: entry.id, rotulo: entry.rotulo }]
+                        : [],
+                    )
+                  : [],
+              },
+            ]
+          : [],
+      )
+    : [];
   const foco = isRecord(raw.rascunho_em_foco) ? raw.rascunho_em_foco : null;
   const periodo = isRecord(raw.periodo_global) ? raw.periodo_global : null;
   const dadosModo =
@@ -117,6 +136,7 @@ function parseContexto(raw: unknown): ContextoTela | null {
       ? raw.categorias_permitidas.filter(isString)
       : [],
     roster,
+    checkins,
   };
 }
 

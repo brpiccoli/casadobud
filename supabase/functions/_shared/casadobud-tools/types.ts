@@ -53,6 +53,7 @@ export interface ContextoTela {
   dados_modo: 'placeholder' | 'seed' | 'real';
   categorias_permitidas: string[];
   roster: { id: string; nome: string; categoria: string }[];
+  checkins: { modelo_id: string; nome: string; itens: { id: string; rotulo: string }[] }[];
 }
 
 export interface ChatRequestBody {

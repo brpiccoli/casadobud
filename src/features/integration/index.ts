@@ -30,7 +30,10 @@ export {
   MOCK_SMHAT_RESPOSTAS,
   MOCK_USO_DIARIO,
   MOCK_VINCULO_REVOGADO,
+  cancelPendingPedidosOnRevoke,
+  markVinculoRevogado,
   mockParticipantSync,
+  resetVinculoRevogadoStore,
 } from './integration.mocks';
 export {
   fetchIntegrationFlowStatuses,

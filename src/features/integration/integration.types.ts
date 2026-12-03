@@ -179,7 +179,10 @@ export interface AtividadeEventoContract {
   duracaoS: number | null;
 }
 
-export type VinculoMotivoFim = 'pessoa_revogou' | 'instituicao_desvinculou';
+export type VinculoMotivoFim =
+  | 'pessoa_revogou'
+  | 'instituicao_desvinculou'
+  | 'casadobud';
 
 export interface VinculoRevogadoContract {
   participanteId: string;

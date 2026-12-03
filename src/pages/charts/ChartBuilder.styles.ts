@@ -6,6 +6,8 @@ export const chartBuilderStyles = {
   title: 'truncate font-heading text-[20px] text-foreground',
   rename: '-ml-1 text-muted-foreground hover:text-foreground',
   actions: 'flex shrink-0 items-center gap-2',
+  filters: 'flex items-center gap-2.5 px-7',
+  axes: 'px-7',
   stage: 'flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-7 pb-6',
   card: 'h-[min(520px,100%)] w-full max-w-[704px] rounded-[20px]',
   empty:

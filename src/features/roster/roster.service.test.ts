@@ -1,9 +1,17 @@
 import {
+  clearIngestLog,
+  getIngestLog,
+  mockParticipantSync,
+  resetVinculoRevogadoStore,
+} from '@/features/integration';
+
+import {
   createRosterCategory,
   fetchRoster,
   removeFromRoster,
   resetRosterStore,
   restoreToRoster,
+  revogarVinculo,
   sendSmhatSurvey,
   updateRosterCategory,
 } from './roster.service';
@@ -11,6 +19,8 @@ import {
 describe('roster.service', () => {
   beforeEach(() => {
     resetRosterStore();
+    resetVinculoRevogadoStore();
+    clearIngestLog();
   });
 
   it('lista o elenco com as categorias sugeridas', async () => {
@@ -46,6 +56,23 @@ describe('roster.service', () => {
     expect((await fetchRoster()).athletes).toHaveLength(22);
     await restoreToRoster(removed);
     expect((await fetchRoster()).athletes).toHaveLength(23);
+  });
+
+  it('revoga o vínculo pela casadobud e tira o atleta do elenco', async () => {
+    const athlete = await revogarVinculo('atl-s17-01');
+    expect(athlete.id).toBe('atl-s17-01');
+    expect((await fetchRoster()).athletes.find((row) => row.id === 'atl-s17-01')).toBeUndefined();
+
+    const sync = mockParticipantSync('atl-s17-01');
+    expect(sync.vinculoAtivo).toBe(false);
+    expect(sync.vinculoRevogado?.motivoFim).toBe('casadobud');
+    expect(sync.vinculoRevogado?.premiumInstitucionalEncerrado).toBe(true);
+
+    const log = getIngestLog().find((entry) => entry.eventType === 'vinculo.revogado');
+    expect(log?.payload).toMatchObject({
+      participanteId: 'atl-s17-01',
+      motivoFim: 'casadobud',
+    });
   });
 
   it('envia a pesquisa só para os destinatários, num único lote', async () => {

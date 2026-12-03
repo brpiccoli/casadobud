@@ -3,6 +3,7 @@ import { parseBudIntent } from './bud.intent';
 import { buildAthleteRosterMock } from './bud.mocks';
 import { BUD_FEW_SHOTS } from './bud.prompt';
 import { REFERENCE_DATE, buildTestContext, buildTestSpec } from './bud.testUtils';
+import { axisVocabularyFor, withDefaultAxes } from './graphSpec.axes';
 import { validateGraphSpec } from './graphSpec.utils';
 
 const roster = buildAthleteRosterMock();
@@ -43,7 +44,13 @@ describe('criação de gráfico a partir de linguagem natural', () => {
     });
 
     const validation = validateGraphSpec(
-      { ...intent.spec, id: 'novo', versao: 1, titulo: 'novo', series: [] },
+      {
+        ...withDefaultAxes(intent.spec, axisVocabularyFor('clube')),
+        id: 'novo',
+        versao: 1,
+        titulo: 'novo',
+        series: [],
+      },
       PLACEHOLDER_ALLOWED_CATEGORIES,
     );
     expect(validation.ok).toBe(true);

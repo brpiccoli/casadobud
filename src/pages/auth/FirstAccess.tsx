@@ -1,43 +1,36 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Lock } from 'lucide-react';
+import { AlertCircle, Lock, Mail } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
-import { z } from 'zod';
 
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/button';
-import { PASSWORD_MIN_LENGTH } from '@/constants/auth';
+import { BUD_CONTACT_URL, PASSWORD_MIN_LENGTH } from '@/constants/auth';
 import { DEFAULT_AUTHENTICATED_ROUTE, ROUTES } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
+import {
+  firstAccessSchema,
+  type FirstAccessFormValues,
+} from '@/features/auth/auth.schemas';
+import { buildFirstAccessSubtitle } from '@/features/auth/auth.utils';
+import { useCurrentStaff } from '@/hooks/useCurrentStaff';
 
 import { authPageStyles as styles } from './auth.styles';
 
-const firstAccessSchema = z
-  .object({
-    password: z
-      .string()
-      .min(PASSWORD_MIN_LENGTH, `A senha deve ter no mínimo ${PASSWORD_MIN_LENGTH} caracteres`),
-    confirmPassword: z.string().min(1, 'Confirme a senha'),
-  })
-  .refine((value) => value.password === value.confirmPassword, {
-    message: 'As senhas não coincidem',
-    path: ['confirmPassword'],
-  });
-
-type FirstAccessFormValues = z.infer<typeof firstAccessSchema>;
-
-/**
- * Primeiro acesso: definir senha.
- * Conta criada pelo time Bud; sem CRP/termos nesta tela.
- * Após a senha, o dashboard padrão da trilha é criado no 1º login (charts.service).
- */
 export function FirstAccess() {
   const { updatePassword, session } = useAuth();
+  const { email, profile } = useCurrentStaff();
   const navigate = useNavigate();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const accountEmail = session?.user.email ?? null;
+
+  const accountEmail = email || session?.user.email || null;
+  const institutionName =
+    profile?.company_name?.trim() ||
+    (typeof session?.user.user_metadata?.company_name === 'string'
+      ? session.user.user_metadata.company_name.trim()
+      : null);
 
   const {
     register,
@@ -58,25 +51,38 @@ export function FirstAccess() {
     navigate(DEFAULT_AUTHENTICATED_ROUTE, { replace: true });
   });
 
-  return (
-    <AuthLayout
-      title="Definir senha"
-      subtitle="Sua conta foi criada pelo time Bud. O link vale 7 dias."
-      footer={
-        session ? null : (
+  if (!session) {
+    return (
+      <AuthLayout
+        title="Link expirado"
+        subtitle="Esse link de primeiro acesso não é mais válido. Peça um novo ao time Bud."
+        footer={
           <>
-            Link expirado?{' '}
-            <Link to={ROUTES.forgotPassword} className={styles.footerLink}>
-              Peça um novo ao time Bud
+            Já tenho conta?{' '}
+            <Link to={ROUTES.login} className={styles.footerLink}>
+              Entrar
             </Link>
           </>
-        )
+        }
+      >
+        <Button asChild size="xl" className={styles.submit}>
+          <a href={BUD_CONTACT_URL}>Pedir novo link ao time Bud</a>
+        </Button>
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout
+      title="Definir sua senha"
+      subtitle={buildFirstAccessSubtitle(institutionName)}
+      footer={
+        <Link to={ROUTES.login} className={styles.footerLink}>
+          Já tenho conta
+        </Link>
       }
     >
       <form className={styles.form} onSubmit={onSubmit} noValidate>
-        {accountEmail ? (
-          <p className="mb-1 text-ui-sm text-muted-foreground">Conta: {accountEmail}</p>
-        ) : null}
         {submitError ? (
           <div className={styles.errorBanner} role="alert">
             <AlertCircle className={styles.errorIcon} aria-hidden />
@@ -85,8 +91,18 @@ export function FirstAccess() {
         ) : null}
 
         <div className={styles.fields}>
+          {accountEmail ? (
+            <AuthField
+              label="Email"
+              type="email"
+              icon={Mail}
+              value={accountEmail}
+              readOnly
+              tabIndex={-1}
+            />
+          ) : null}
           <AuthField
-            label="Nova senha"
+            label={`Nova senha (mínimo ${PASSWORD_MIN_LENGTH} caracteres)`}
             type="password"
             icon={Lock}
             autoComplete="new-password"

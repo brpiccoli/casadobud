@@ -73,6 +73,15 @@ const ATHLETES_SCHEMA: JsonSchema = {
   ],
 };
 
+const AXIS_SCHEMA: JsonSchema = {
+  type: 'object',
+  description:
+    'Nome do eixo. Obrigatório em linha, barras e área; se faltar, o app preenche pela métrica e pelo agrupamento.',
+  properties: { rotulo: { type: 'string' } },
+  required: ['rotulo'],
+  additionalProperties: false,
+};
+
 const SPEC_FIELDS: Record<string, JsonSchema> = {
   titulo: { type: 'string', description: 'Opcional. Sem travessão ou hífen como separador.' },
   tipo: { type: 'string', enum: GRAPH_TYPES },
@@ -91,6 +100,8 @@ const SPEC_FIELDS: Record<string, JsonSchema> = {
     enum: GRAPH_GROUPINGS,
     description: 'Ignorado quando tipo = kpi.',
   },
+  eixo_x: AXIS_SCHEMA,
+  eixo_y: AXIS_SCHEMA,
 };
 
 const GRAPH_ID_SCHEMA: JsonSchema = {

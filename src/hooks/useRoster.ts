@@ -6,6 +6,7 @@ import {
   fetchRoster,
   removeFromRoster,
   restoreToRoster,
+  revogarVinculo,
   sendSmhatSurvey,
   updateRosterCategory,
 } from '@/features/roster/roster.service';
@@ -21,7 +22,9 @@ function useRosterInvalidation() {
   const { user } = useAuth();
   const userId = user?.id ?? '';
 
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.roster(userId) });
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.roster(userId) });
+  };
 }
 
 export function useRosterQuery() {
@@ -54,6 +57,22 @@ export function useRemoveFromRosterMutation() {
   return useMutation({
     mutationFn: (athleteIds: string[]) => removeFromRoster(athleteIds),
     onSuccess: invalidate,
+  });
+}
+
+export function useRevogarVinculoMutation() {
+  const queryClient = useQueryClient();
+  const invalidateRoster = useRosterInvalidation();
+
+  return useMutation({
+    mutationFn: (participanteId: string) => revogarVinculo(participanteId),
+    onSuccess: (athlete) => {
+      invalidateRoster();
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.athleteClinical(athlete.id),
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.checkinRoster });
+    },
   });
 }
 

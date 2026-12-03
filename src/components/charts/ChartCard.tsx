@@ -40,7 +40,7 @@ export function ChartCard({
   onSelect,
   onMovePointerDown,
   onResizePointerDown,
-  showAxis = false,
+  showAxis,
   onRetry,
   hideMenu = false,
   onAlertOpen,

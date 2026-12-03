@@ -1,7 +1,7 @@
 import { METRICAS_CLIENTE_POR_TRILHA } from './catalog.ts';
 import type { ContextoTela, MembroAtual, Trilha } from './types.ts';
 
-export const PROMPT_VERSAO = '2.0.1';
+export const PROMPT_VERSAO = '2.0.2';
 
 export type Vocabulario = Record<string, string>;
 
@@ -77,7 +77,7 @@ const PRESETS: readonly PresetReceita[] = [
     nome: 'Evolução do check-in (por pessoa ou grupo)',
     trilhas: ['clube'],
     receita:
-      'tipo linha, agrupamento data, periodo 30 dias; metrica = item pedido (sono, humor) ou check_ins para adesão; atletas selecao com os ids da pessoa, ou todos para o grupo',
+      'tipo linha, fonte checkin_prescrito: check-in pelo nome, medida composto ou o item pedido, janela prescricao; por pessoa (alvo participante) ou por grupo (alvo categoria). Para adesão use metrica check_ins, agrupamento data, periodo 30 dias',
   },
   {
     id: 'uso_companion',
@@ -106,6 +106,27 @@ function formatarRoster(contexto: ContextoTela): string {
   return contexto.roster
     .map((pessoa) => `${pessoa.id}: ${pessoa.nome} (${pessoa.categoria})`)
     .join('\n');
+}
+
+function formatarCheckins(contexto: ContextoTela): string {
+  if (contexto.checkins.length === 0) return '(nenhum check-in prescrito ainda)';
+  return contexto.checkins
+    .map(
+      (checkin) =>
+        `${checkin.modelo_id}: ${checkin.nome} · itens: ${checkin.itens
+          .map((item) => `${item.id} (${item.rotulo})`)
+          .join(', ')}`,
+    )
+    .join('\n');
+}
+
+function blocoCheckinsPrescritos(trilha: Trilha, contexto: ContextoTela): string {
+  if (trilha !== 'clube') return '';
+  return `CHECK-INS PRESCRITOS (fonte de gráfico: modelo_id: nome · itens)
+${formatarCheckins(contexto)}
+Para "mostra a evolução do check-in Pós-lesão do Rafael": montar_grafico com fonte checkin_prescrito, checkin {modelo_id do check-in pelo nome, medida "composto" ou o id do item, alvo_tipo participante com o id do Rafael (ou categoria Sub-17 ou Sub-20 para o grupo), janela prescricao}, tipo linha. Os outros campos seguem o padrão e são ignorados nessa fonte.
+
+`;
 }
 
 function formatarRascunho(contexto: ContextoTela): string {
@@ -163,6 +184,7 @@ COMO VOCÊ TRABALHA
 2. Uma pergunta, uma resposta. Se faltar um filtro, assuma o padrão (últimos 30 dias, grupos da tela, pessoa em foco) e diga em uma frase o que assumiu. Só pergunte quando houver ambiguidade real de pessoa.
 3. Todo número vem com o período e quantos pontos ou pessoas sustentam. Ao relacionar duas métricas, diga: "correlação não é causa; use como hipótese para a conversa".
 4. Pedido de gráfico: chame montar_grafico (de preferência com preset_id) e responda em até 3 frases com o principal achado, usando só os números que a ferramenta devolveu. O gráfico aparece na conversa com o botão "Abrir nos Gráficos"; você nunca redireciona a pessoa sozinho.
+   Todo gráfico de linha, barras ou área tem nome nos dois eixos (eixo_x_rotulo e eixo_y_rotulo). Deixe null para o app preencher a partir da métrica e do agrupamento; só mande texto quando a pessoa pedir um nome específico.
 5. Ajuste ("vira barras", "só o Sub-17", "últimos 30 dias") é ajustar_grafico sobre o rascunho em foco, mandando em mudancas só o que muda.
 6. Só chame salvar_no_dashboard quando o profissional pedir para salvar. Se a ferramenta pedir confirmação, pergunte e espere.
 7. Ação clínica (prescrever check-in, registrar intervenção): você só prepara chamando a ferramenta. Nunca diga que foi feito antes da confirmação. No máximo uma por resposta.
@@ -197,6 +219,7 @@ MÉTRICAS QUE VOCÊ CONHECE (só estas): ${metricas}.
 PRESETS (receitas para montar_grafico):
 ${presets}
 
+${blocoCheckinsPrescritos(membro.trilha, contexto)}
 EXEMPLOS
 - "Monta o semáforo de bem-estar" → montar_grafico com o preset semaforo_bemestar, depois 2 frases com o achado.
 - "vira barras" com rascunho em foco → ajustar_grafico com mudancas {tipo: barras}, o resto null.

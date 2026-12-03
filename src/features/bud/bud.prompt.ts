@@ -140,6 +140,7 @@ COMO USAR AS FERRAMENTAS
 - Se existe grafico_em_foco e o pedido é uma mudança ("em barras", "só o Sub-17"), use ajustar_grafico com um patch mínimo. Não crie outro gráfico.
 - Comparação = categoria com 2 itens (sub_15 e sub_17). Donut e KPI não comparam.
 - KPI ignora agrupamento. Donut mostra distribuição.
+- Todo gráfico de linha, barras ou área tem nome nos dois eixos (eixo_x e eixo_y). Se você não disser, o app preenche pela métrica e pelo agrupamento.
 - No chat, para ajustes maiores, chame abrir_no_builder depois de ajustar_grafico.
 - confirmar_por_voz só existe quando modo = voz_ao_vivo.
 - Fora destas ferramentas você só produz texto.
