@@ -4,15 +4,24 @@ import {
   fetchParticipanteById,
   resetAlertasFechados,
 } from '@/features/alerts/alerts.service';
+import { CADENCIA_SHORT_LABELS } from '@/features/checkins/checkins.constants';
+import {
+  listAthleteCheckins,
+  resetCheckinsStore,
+  type AthleteCheckinPrescricao,
+} from '@/features/checkins/checkins.service';
+import { daysRemaining, isStandardModelo, scheduledDays } from '@/features/checkins/checkins.utils';
 import { fetchParticipantIntegrationSync } from '@/features/integration';
 
 import { buildAthleteSeed } from './athletes.mocks';
 import type {
+  AthleteCheckinSeries,
   AthleteClinicalSnapshot,
   AthleteIntervention,
+  AthletePrescricao,
   RegisterInterventionInput,
 } from './athletes.types';
-import { sortInterventions } from './athletes.utils';
+import { formatDayMonth, sortInterventions } from './athletes.utils';
 
 interface AthletesStore {
   intervencoes: Map<string, AthleteIntervention[]>;
@@ -23,6 +32,50 @@ let store: AthletesStore = { intervencoes: new Map() };
 export function resetAthletesStore(): void {
   store = { intervencoes: new Map() };
   resetAlertasFechados();
+  resetCheckinsStore();
+}
+
+function toDate(dateKey: string): Date {
+  const [year = 0, month = 1, day = 1] = dateKey.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function buildPrescribedSeries({
+  prescricao,
+  modelo,
+  respostas,
+}: AthleteCheckinPrescricao): AthleteCheckinSeries {
+  const dates = [...new Set(respostas.map((item) => item.data))].sort();
+  return {
+    id: prescricao.id,
+    nome: modelo.nome,
+    status: prescricao.estado === 'ativa' ? 'ativo' : 'encerrado',
+    respondidos: dates.length,
+    total: scheduledDays(prescricao),
+    dias: dates.map((date) => formatDayMonth(toDate(date))),
+    itens: modelo.itens.map((item) => ({
+      id: item.id,
+      label: item.label,
+      valores: dates.map(
+        (date) =>
+          respostas.find((resposta) => resposta.data === date && resposta.itemId === item.id)
+            ?.valor ?? 0,
+      ),
+    })),
+  };
+}
+
+function buildPrescribedPrescricao(
+  { prescricao, respostas }: AthleteCheckinPrescricao,
+  now: Date,
+): AthletePrescricao {
+  const answered = new Set(respostas.map((item) => item.data)).size;
+  const due = scheduledDays(prescricao, now);
+  return {
+    cadencia: CADENCIA_SHORT_LABELS[prescricao.cadencia],
+    diasRestantes: daysRemaining(prescricao.fim, now),
+    adesaoPct: due === 0 ? 0 : Math.min(100, Math.round((answered / due) * 100)),
+  };
 }
 
 /**
@@ -41,10 +94,18 @@ export async function fetchAthleteClinical(
     fetchParticipantIntegrationSync(participanteId),
   ]);
   const abertos = alertas.filter((alerta) => alerta.participanteId === participanteId);
-  const seed = buildAthleteSeed(participante, abertos, new Date());
+  const now = new Date();
+  const seed = buildAthleteSeed(participante, abertos, now);
+  const prescribed = listAthleteCheckins(participanteId);
+  const active = prescribed.find((item) => item.prescricao.estado === 'ativa');
 
   return {
     ...seed,
+    prescricao: active ? buildPrescribedPrescricao(active, now) : seed.prescricao,
+    checkins: [
+      ...prescribed.filter((item) => !isStandardModelo(item.modelo)).map(buildPrescribedSeries),
+      ...seed.checkins,
+    ],
     intervencoes: sortInterventions([
       ...seed.intervencoes,
       ...(store.intervencoes.get(participanteId) ?? []),

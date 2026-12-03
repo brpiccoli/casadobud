@@ -52,9 +52,6 @@ const lazyParticipant = async () => ({
 const lazyRoster = async () => ({
   Component: (await import('@/pages/roster/Roster')).Roster,
 });
-const lazyPrescribeCheckin = async () => ({
-  Component: (await import('@/pages/club/PrescribeCheckin')).PrescribeCheckin,
-});
 const lazyRastreio = async () => ({
   Component: (await import('@/pages/club/RastreioOpcional')).RastreioOpcional,
 });
@@ -94,7 +91,6 @@ const router = createBrowserRouter([
           { path: ROUTES.participant, lazy: lazyRoster },
           { path: `${ROUTES.athlete}/:participanteId`, lazy: lazyAthlete },
           { path: `${ROUTES.participant}/:participanteId`, lazy: lazyParticipant },
-          { path: ROUTES.prescribeCheckin, lazy: lazyPrescribeCheckin },
           { path: ROUTES.rastreioOpcional, lazy: lazyRastreio },
           { path: ROUTES.alertsCare, lazy: lazyAlertsCare },
           { path: ROUTES.profile, lazy: lazyProfile },

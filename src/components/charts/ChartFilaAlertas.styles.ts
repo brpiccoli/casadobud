@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 export const chartFilaAlertasStyles = {
-  root: 'flex flex-col gap-0',
+  root: 'flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto',
   row: 'flex items-center gap-2.5 py-2.5',
   textBlock: 'min-w-0 flex-1',
   title: 'truncate text-ui-sm font-medium text-foreground',

@@ -8,12 +8,15 @@ import {
   addDashboardChart,
   fetchDashboardCharts,
   persistDashboardCharts,
+  persistDashboardGroups,
   persistDashboardPeriod,
   readDashboardCharts,
+  readDashboardGroups,
   readDashboardPeriod,
 } from '@/features/charts/charts.service';
 import type { DashboardChart, DashboardPeriod, DashboardSeedContext } from '@/features/charts/charts.types';
-import { applyPeriodToCharts } from '@/features/charts/charts.utils';
+import { applyGroupsToCharts, applyPeriodToCharts } from '@/features/charts/charts.utils';
+import { readStoredDashboard } from '@/features/charts/charts.storage';
 import { queryKeys } from '@/lib/queryKeys';
 
 function useSeedContext(): DashboardSeedContext {
@@ -26,22 +29,27 @@ export function syncPeriodCaches(
   userId: string,
   charts: DashboardChart[],
 ) {
+  const groups = readStoredDashboard(userId).filtroGrupos ?? [];
   DASHBOARD_PERIOD_OPTIONS.forEach((option) => {
     queryClient.setQueryData(
-      queryKeys.dashboardCharts(userId, option.value),
-      applyPeriodToCharts(charts, option.value),
+      queryKeys.dashboardCharts(userId, option.value, groups),
+      applyGroupsToCharts(applyPeriodToCharts(charts, option.value), groups),
     );
+  });
+  void queryClient.invalidateQueries({
+    queryKey: queryKeys.dashboardChartsAll(userId),
+    refetchType: 'none',
   });
 }
 
-export function useDashboardChartsQuery(period: DashboardPeriod) {
+export function useDashboardChartsQuery(period: DashboardPeriod, groups: string[] = []) {
   const { user } = useAuth();
   const userId = user?.id;
   const seed = useSeedContext();
 
   return useQuery({
-    queryKey: queryKeys.dashboardCharts(userId ?? '', period),
-    queryFn: () => fetchDashboardCharts(userId!, period, seed),
+    queryKey: queryKeys.dashboardCharts(userId ?? '', period, groups),
+    queryFn: () => fetchDashboardCharts(userId!, period, seed, groups),
     enabled: !!userId,
     placeholderData: (previous) => previous,
   });
@@ -102,6 +110,37 @@ export function usePersistDashboardPeriod() {
       persistDashboardPeriod(userId, period, customRangeDays);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.dashboardChartsAll(userId),
+      });
+    },
+    [queryClient, userId],
+  );
+}
+
+export function useDashboardGroupsState() {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const seed = useSeedContext();
+
+  return useQuery({
+    queryKey: queryKeys.dashboardGroups(userId ?? ''),
+    queryFn: () => readDashboardGroups(userId!, seed),
+    enabled: !!userId,
+  });
+}
+
+export function usePersistDashboardGroups() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  return useCallback(
+    (groups: string[]) => {
+      if (!userId) return;
+      persistDashboardGroups(userId, groups);
+      queryClient.setQueryData(queryKeys.dashboardGroups(userId), groups);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.dashboardChartsAll(userId),
+        refetchType: 'none',
       });
     },
     [queryClient, userId],

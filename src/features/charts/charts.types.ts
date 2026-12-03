@@ -28,14 +28,8 @@ export interface ChartPoint {
   label: string;
   value: number;
   comparison?: number;
-  /** k efetivo do ponto; < 5 → suprimido no Expandir (gestão) */
+  /** k efetivo do ponto; < 5 → suprimido */
   k?: number;
-}
-
-export interface ChartPointPerson {
-  id: string;
-  nome: string;
-  valor?: number | string;
 }
 
 export interface ChartFooterMeta {
@@ -56,6 +50,8 @@ interface DashboardChartBase {
   footerMeta?: ChartFooterMeta;
   usaPeriodoGlobal?: boolean;
   presetId?: string;
+  /** Escopo do filtro de categoria na leitura: categorias escolhidas ou "todos". Nunca gravado. */
+  groupScope?: string;
 }
 
 export interface ChartLegend {
@@ -179,6 +175,8 @@ export interface StoredDashboard {
   items: DashboardChart[];
   periodoGlobal?: DashboardPeriod;
   customRangeDays?: number;
+  /** `dashboard.filtro_grupos[]` · vazio = todas as categorias. */
+  filtroGrupos?: string[];
 }
 
 export interface DashboardSeedContext {

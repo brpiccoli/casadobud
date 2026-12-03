@@ -11,7 +11,6 @@ export const ROUTES = {
   athlete: '/atletas',
   participant: '/participantes',
   roster: '/elenco',
-  prescribeCheckin: '/prescrever-checkin',
   rastreioOpcional: '/rastreio-opcional',
   alertsCare: '/alertas',
   integration: '/integracao',

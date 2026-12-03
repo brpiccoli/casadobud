@@ -21,6 +21,7 @@ export function ChartCardFrame({
   className,
   bodyClassName,
   footerClassName,
+  scopeLabel,
   editing = false,
   highlighted = false,
   selected = false,
@@ -65,6 +66,7 @@ export function ChartCardFrame({
           <div className={cn(styles.footer, footerClassName)}>{footer}</div>
         )
       ) : null}
+      {scopeLabel ? <p className={styles.scope}>Categoria: {scopeLabel}</p> : null}
       {resizeHandle}
     </article>
   );

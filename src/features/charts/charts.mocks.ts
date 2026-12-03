@@ -351,18 +351,3 @@ export function buildDefaultDashboard(context: DashboardSeedContext): DashboardC
 export function buildDashboardChartsMock(): DashboardChart[] {
   return buildDefaultDashboard({ trilha: 'clube', papel: 'psicologo' });
 }
-
-/** Detalhe alfabético do Expandir (psicólogo). Gestão não recebe nomes. */
-export function buildPointDetailMock(
-  pointKey: string,
-): import('./charts.types').ChartPointPerson[] {
-  const people = [
-    { id: 'atl-01', nome: 'Ana Beatriz Costa', valor: 72 },
-    { id: 'atl-02', nome: 'Bruno Almeida', valor: 64 },
-    { id: 'atl-03', nome: 'Camila Ferreira', valor: 58 },
-    { id: 'atl-04', nome: 'Diego Santos', valor: 81 },
-    { id: 'atl-05', nome: 'Elena Martins', valor: 69 },
-  ];
-  void pointKey;
-  return [...people].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-}

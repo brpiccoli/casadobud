@@ -10,6 +10,7 @@ import { AthleteTimelineCard } from '@/components/athletes/AthleteTimelineCard';
 import type { AthleteCardMenuItem } from '@/components/athletes/AthleteCards.types';
 import { RegisterInterventionDialog } from '@/components/athletes/RegisterInterventionDialog';
 import type { RegisterInterventionSubmit } from '@/components/athletes/RegisterInterventionDialog.types';
+import { PrescribeCheckinDialog } from '@/components/club/PrescribeCheckinDialog';
 import { Banner } from '@/components/feedback/Banner';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -36,6 +37,7 @@ export function AthleteView() {
   const { trilha, t } = useVocabulary();
   const state = (location.state as AthleteViewLocationState | null) ?? {};
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [prescribeOpen, setPrescribeOpen] = useState(false);
   const query = useAthleteClinicalQuery(participanteId);
   const registerIntervention = useRegisterInterventionMutation(participanteId);
   const data = query.data ?? null;
@@ -90,10 +92,6 @@ export function AthleteView() {
   const backLabel = cameFromRoster ? rosterTitle(trilha, t) : 'Gráficos';
 
   const openCharts = () => navigate(ROUTES.charts);
-  const prescribeCheckin = () =>
-    navigate(ROUTES.prescribeCheckin, {
-      state: { origem: 'visao_atleta', participanteId: participante.id },
-    });
   const chartsMenu: AthleteCardMenuItem[] = [
     { id: 'graficos', label: 'Abrir nos Gráficos', onSelect: openCharts },
   ];
@@ -165,7 +163,7 @@ export function AthleteView() {
             prescricao={prescricao}
             checkins={data.checkins}
             onOpenCharts={openCharts}
-            onPrescribe={prescribeCheckin}
+            onPrescribe={() => setPrescribeOpen(true)}
           />
         </div>
         <div className={styles.interventions}>
@@ -181,6 +179,11 @@ export function AthleteView() {
         preferredAlertaId={state.alertaId}
         isSaving={registerIntervention.isPending}
         onSubmit={submitIntervention}
+      />
+      <PrescribeCheckinDialog
+        open={prescribeOpen}
+        onOpenChange={setPrescribeOpen}
+        initialParticipanteId={participante.id}
       />
     </div>
   );

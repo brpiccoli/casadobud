@@ -21,6 +21,15 @@ export const DASHBOARD_PERIOD_OPTIONS: { value: DashboardPeriod; label: string }
 ];
 
 export const DEFAULT_DASHBOARD_PERIOD: DashboardPeriod = 'last30Days';
+
+export const CATEGORY_FILTER_ALL_LABEL = 'Todas';
+export const CATEGORY_FILTER_SCOPE_ALL = 'todos';
+/** Cards de uso do app e adesão que não são recortados por grupo de atletas. */
+export const PRESETS_WITHOUT_GROUP_FILTER: readonly string[] = [
+  'uso_bud',
+  'companion_ativo',
+  'uso_atividades',
+];
 export const MAX_CUSTOM_RANGE_DAYS = 400;
 export const DEFAULT_CUSTOM_RANGE_DAYS = 45;
 

@@ -51,17 +51,6 @@ export function findPlacement(
   return { x: 0, y: maxY, w: size.w, h: size.h };
 }
 
-export function expandLayout(layout: ChartLayout, kind: ChartKind): ChartLayout {
-  if (layout.w < GRID_COLUMNS) {
-    return clampLayout({ ...layout, w: Math.min(GRID_COLUMNS, layout.w + 4) }, kind);
-  }
-  return clampLayout({ ...layout, h: layout.h + 1 }, kind);
-}
-
-export function shrinkLayout(layout: ChartLayout, kind: ChartKind): ChartLayout {
-  return clampLayout({ ...layout, ...sizeForKind(kind) }, kind);
-}
-
 function pushOverlaps(
   layouts: Map<string, ChartLayout>,
   items: Array<{ id: string; layout: ChartLayout }>,

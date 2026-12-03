@@ -19,10 +19,7 @@ export type IntegrationFlowId =
   | 'desvinculo_revogacao';
 
 export type IntegrationSyncState =
-  | 'mock_local'
-  | 'awaiting_companion'
-  | 'ingested'
-  | 'blocked_companion';
+  'mock_local' | 'awaiting_companion' | 'ingested' | 'blocked_companion';
 
 /** Outbox → app (casadobud emite; Companion consome via app_pedidos_pendentes). */
 export type OutboundEventType =
@@ -47,13 +44,7 @@ export type InboundEventType =
 export type SmhatJanelaTipo = 'pre' | 'meio' | 'fim' | 'gatilho' | 'clinica';
 
 export type SmhatInstrumento =
-  | 'gad7'
-  | 'phq9'
-  | 'assq'
-  | 'ede_qs'
-  | 'audit'
-  | 'pc_ptsd5'
-  | 'cage_aid';
+  'gad7' | 'phq9' | 'assq' | 'ede_qs' | 'audit' | 'pc_ptsd5' | 'cage_aid';
 
 /** View v_smhat2_resposta — item 9 só como flag_item9 (nunca valor numérico na UI). */
 export interface VSmhat2Resposta {
@@ -121,6 +112,9 @@ export interface CheckinPrescritoContract {
   duracaoSemanas: 2 | 4 | 8;
   contexto: CheckinContextoContract;
   horarioLembrete: string;
+  /** Ajustes 03/12 (#14, #24): modelo do check-in e controle dos lembretes. */
+  modeloId?: string;
+  lembrete?: { horario: string; repetirACadaH: number; maxPorDia: number };
   status: 'ativa' | 'encerrada' | 'cancelada';
   prescritaEm: string;
 }
@@ -128,12 +122,18 @@ export interface CheckinPrescritoContract {
 export interface CheckinRespostaContract {
   prescritoId: string;
   dia: string;
-  sono: number;
-  fadiga: number;
-  dor: number;
-  estresse: number;
-  humor: number;
-  composto: number;
+  /** Ajustes 03/12 (#14): nulo = Hooper padrão; modelos próprios só trazem `respostas`. */
+  modeloId?: string | null;
+  /** Hooper padrão. */
+  sono?: number;
+  fadiga?: number;
+  dor?: number;
+  estresse?: number;
+  humor?: number;
+  /** `app_checkin_responder(respostas[])`: uma entrada por item do modelo. */
+  respostas?: Array<{ itemId: string; valor: number }>;
+  /** Só no modelo padrão. */
+  composto: number | null;
   zComposto: number | null;
   diasConsecutivosAbaixo: number;
   geraAzul: boolean;
@@ -143,12 +143,7 @@ export interface CheckinRespostaContract {
 export type RastreioInstrumento = 'asrs6' | 'mdq' | 'pgsi' | 'pg13r' | 'ocir' | 'pq16';
 export type RastreioOrigem = 'visao_atleta' | 'fila_alertas' | 'chat_casadobud';
 export type RastreioStatus =
-  | 'pendente'
-  | 'em_andamento'
-  | 'concluido'
-  | 'recusado'
-  | 'expirado'
-  | 'cancelado';
+  'pendente' | 'em_andamento' | 'concluido' | 'recusado' | 'expirado' | 'cancelado';
 
 export interface RastreioContract {
   id: string;

@@ -65,8 +65,8 @@ export const INTEGRATION_FLOW_STATUSES: Record<IntegrationFlowId, IntegrationFlo
     lastOutboundAt: null,
     companionCard: 'App v3 · Integração · Clube · Check-in prescrito',
     casadobudNotes:
-      'Outbox checkin.prescrito + ingest checkin.respondido (z/azul); modal 99:1068 já seed local.',
-    blocker: `${COMPANION_BLOCKER_PREFIX} Card Atividades + app_checkin_responder no Companion.`,
+      'Outbox checkin.prescrito (modelo_id + lembrete) + ingest checkin.respondido (z/azul no padrão, média por item nos próprios). RPCs prescrever_checkin, app_pedidos_pendentes e app_checkin_responder na migration 20261203130000; simulador ida e volta nos testes.',
+    blocker: `${COMPANION_BLOCKER_PREFIX} Card Atividades, chamada de app_checkin_responder e schedule-notifications (lembrete repetido) no Companion.`,
   },
   rastreio_gatilho: {
     flowId: 'rastreio_gatilho',

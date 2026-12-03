@@ -28,6 +28,14 @@ export function AthleteCheckinSeriesChart({ series }: AthleteCheckinSeriesChartP
   const seriesName = selectedItem?.label ?? 'Composto';
   const data = values.map((value, index) => ({ label: series.dias[index] ?? '', value }));
 
+  if (series.dias.length === 0) {
+    return (
+      <p className={styles.emptyText}>
+        Ainda sem respostas. O gráfico aparece quando o atleta responder o primeiro check-in.
+      </p>
+    );
+  }
+
   return (
     <>
       <div className={styles.itemChips}>

@@ -2,9 +2,25 @@ import { CLUBE_DEMO_ALERTAS, CLUBE_DEMO_PARTICIPANTES, sortAlertas } from './ale
 import type { AlertaSeed, ParticipanteSeed } from './alerts.types';
 
 const alertasFechados = new Set<string>();
+let alertasCriados: AlertaSeed[] = [];
 
 export function resetAlertasFechados(): void {
   alertasFechados.clear();
+  alertasCriados = [];
+}
+
+/** Mock do alerta que o servidor cria ao receber `checkin.respondido` com `gera_azul`. Um aberto por atleta. */
+export function registrarAlertaCriado(alerta: AlertaSeed): AlertaSeed {
+  const existente = alertasCriados.find(
+    (item) =>
+      item.aberto &&
+      item.participanteId === alerta.participanteId &&
+      item.nivel === alerta.nivel &&
+      !alertasFechados.has(item.id),
+  );
+  if (existente) return existente;
+  alertasCriados = [...alertasCriados, alerta];
+  return alerta;
 }
 
 /** Mock até RPC de registrar intervenção fechar o alerta no banco. */
@@ -16,7 +32,9 @@ export function fecharAlerta(alertaId: string): void {
 export async function fetchAlertasAbertos(_instituicaoId = 'clube-demo'): Promise<AlertaSeed[]> {
   void _instituicaoId;
   return sortAlertas(
-    CLUBE_DEMO_ALERTAS.filter((item) => item.aberto && !alertasFechados.has(item.id)),
+    [...CLUBE_DEMO_ALERTAS, ...alertasCriados].filter(
+      (item) => item.aberto && !alertasFechados.has(item.id),
+    ),
   );
 }
 

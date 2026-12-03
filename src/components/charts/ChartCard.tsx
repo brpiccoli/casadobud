@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, GripVertical, Maximize2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -69,30 +69,14 @@ export function ChartCard({
           notices: chart.footerMeta.notices ?? formatKNotice(chart.footerMeta.kHidden),
         };
 
-  const menu = hideMenu
-    ? null
-    : editing
-      ? (
-          <Button
-            variant="quiet"
-            size="icon-xs"
-            className={styles.menuTrigger}
-            aria-label={`Expandir ${chart.title}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onAction('expand', chart);
-            }}
-          >
-            <Maximize2 />
-          </Button>
-        )
-      : (
-          <ChartCardMenu
-            chartTitle={chart.title}
-            onAction={(action) => onAction(action, chart)}
-            showRemoveTrilha={status === 'TRILHA_INDISPONIVEL'}
-          />
-        );
+  const menu =
+    hideMenu || editing ? null : (
+      <ChartCardMenu
+        chartTitle={chart.title}
+        onAction={(action) => onAction(action, chart)}
+        showRemoveTrilha={status === 'TRILHA_INDISPONIVEL'}
+      />
+    );
 
   const dragHandle = editing ? (
     <Button
@@ -108,13 +92,29 @@ export function ChartCard({
   ) : null;
 
   const resizeHandle = editing ? (
-    <button
-      type="button"
-      className={styles.resizeHandle}
-      aria-label={`Redimensionar ${chart.title}`}
-      onPointerDown={onResizePointerDown}
-      onClick={(event) => event.stopPropagation()}
-    />
+    <>
+      <button
+        type="button"
+        className={styles.resizeEdgeX}
+        aria-label={`Ajustar largura de ${chart.title}`}
+        onPointerDown={(event) => onResizePointerDown?.(event, 'x')}
+        onClick={(event) => event.stopPropagation()}
+      />
+      <button
+        type="button"
+        className={styles.resizeEdgeY}
+        aria-label={`Ajustar altura de ${chart.title}`}
+        onPointerDown={(event) => onResizePointerDown?.(event, 'y')}
+        onClick={(event) => event.stopPropagation()}
+      />
+      <button
+        type="button"
+        className={styles.resizeHandle}
+        aria-label={`Redimensionar ${chart.title}`}
+        onPointerDown={(event) => onResizePointerDown?.(event, 'xy')}
+        onClick={(event) => event.stopPropagation()}
+      />
+    </>
   ) : null;
 
   const frameProps = {
@@ -129,6 +129,7 @@ export function ChartCard({
     dragHandle,
     resizeHandle,
     onSelect,
+    scopeLabel: chart.groupScope,
     footerMeta,
     footer: footerMeta ? undefined : footer,
   };
@@ -256,7 +257,9 @@ export function ChartCard({
           ) : null}
         </div>
       ) : null}
-      <ChartVisual chart={chart} showAxis={showAxis} />
+      <div className={styles.plot}>
+        <ChartVisual chart={chart} showAxis={showAxis} />
+      </div>
     </ChartCardFrame>
   );
 }
