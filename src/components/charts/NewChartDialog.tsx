@@ -1,12 +1,10 @@
 import { Sparkles } from 'lucide-react';
 
 import { ChartVisual } from '@/components/charts/ChartVisual';
-import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -42,22 +40,19 @@ export function NewChartDialog({
               disabled={creating}
               onClick={() => onSelectTemplate(template.tipo)}
             >
-              {template.kind === 'kpi' ? (
-                <span className={styles.kpiPreview}>
-                  {template.preview.kind === 'kpi' ? template.preview.value : ''}
-                </span>
-              ) : (
-                <span className={styles.preview}>
-                  {template.preview.kind === 'line' ||
-                  template.preview.kind === 'bar' ||
-                  template.preview.kind === 'area' ||
-                  template.preview.kind === 'donut' ? (
-                    <ChartVisual chart={template.preview} />
-                  ) : null}
-                </span>
-              )}
+              <span className={styles.preview}>
+                {template.preview.kind === 'kpi' ? (
+                  <span className={styles.kpiValue}>{template.preview.value}</span>
+                ) : null}
+                {template.preview.kind === 'line' ||
+                template.preview.kind === 'bar' ||
+                template.preview.kind === 'area' ||
+                template.preview.kind === 'donut' ? (
+                  <ChartVisual chart={template.preview} showCenter={false} />
+                ) : null}
+              </span>
               <span className={styles.label}>{template.label}</span>
-              <Tag className={styles.presetTag}>Pré-definido</Tag>
+              <Tag>Pré-definido</Tag>
             </button>
           ))}
 
@@ -74,12 +69,6 @@ export function NewChartDialog({
             <span className={styles.budCopy}>Descreva no chat e ele monta o gráfico com você.</span>
           </button>
         </div>
-
-        <DialogFooter className={styles.footer}>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={creating}>
-            Cancelar
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

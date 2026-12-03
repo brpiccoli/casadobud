@@ -1,6 +1,6 @@
 export const chartComplianceJanelaStyles = {
-  root: 'flex h-full min-h-0 items-center gap-4',
-  donutWrap: 'relative size-[120px] shrink-0',
+  root: 'flex h-full min-h-0 items-center justify-center gap-4 [container-type:size]',
+  donutWrap: 'relative size-[clamp(72px,min(100cqh,46cqw),168px)] shrink-0',
   donutSvg: 'size-full -rotate-90',
   donutCenter:
     'pointer-events-none absolute inset-0 flex items-center justify-center font-heading text-[28px] tracking-tight text-foreground',

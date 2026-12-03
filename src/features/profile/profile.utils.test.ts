@@ -1,4 +1,9 @@
-import { getInitials, resolveDisplayName, resolveRoleLabel } from './profile.utils';
+import {
+  buildLinkedCountLabel,
+  getInitials,
+  resolveDisplayName,
+  resolveRoleLabel,
+} from './profile.utils';
 
 const EMPTY_PROFILE = {
   name: null,
@@ -51,5 +56,15 @@ describe('getInitials', () => {
 
   it('usa uma letra para nome único', () => {
     expect(getInitials('bruno')).toBe('B');
+  });
+});
+
+describe('buildLinkedCountLabel', () => {
+  it('flexiona singular e plural', () => {
+    expect(buildLinkedCountLabel(1, 'atleta', 'atletas')).toBe('1 atleta vinculado');
+    expect(buildLinkedCountLabel(23, 'atleta', 'atletas')).toBe('23 atletas vinculados');
+    expect(buildLinkedCountLabel(0, 'participante', 'participantes')).toBe(
+      '0 participantes vinculados',
+    );
   });
 });

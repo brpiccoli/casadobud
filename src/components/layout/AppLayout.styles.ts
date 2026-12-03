@@ -7,8 +7,6 @@ export const appLayoutStyles = {
   srOnly: 'sr-only',
   testDataBadge:
     'pointer-events-none absolute bottom-3 right-3 z-50 rounded-full border border-border bg-muted/90 px-2.5 py-1 text-[11px] font-medium tracking-wide text-muted-foreground shadow-sm backdrop-blur-sm',
-  nonSelectionBanner:
-    'border-b border-border bg-muted/40 px-4 py-2 text-center text-ui text-muted-foreground',
 } as const;
 
 export const topBarStyles = {

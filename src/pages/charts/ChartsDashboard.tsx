@@ -3,16 +3,17 @@ import { Pencil, Plus, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
-import { Banner } from '@/components/feedback/Banner';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ChartEditToolbar } from '@/components/charts/ChartEditToolbar';
 import { ChartGrid } from '@/components/charts/ChartGrid';
+import { DashboardCategorySelect } from '@/components/charts/DashboardCategorySelect';
 import { DashboardPeriodSelect } from '@/components/charts/DashboardPeriodSelect';
 import { DeleteChartDialog } from '@/components/charts/DeleteChartDialog';
-import { ExpandChartDialog } from '@/components/charts/ExpandChartDialog';
 import { NewChartDialog } from '@/components/charts/NewChartDialog';
+import { OverdueSurveysPanel } from '@/components/charts/OverdueSurveysPanel';
 import { RenameChartDialog } from '@/components/charts/RenameChartDialog';
 import type { ChartCardAction } from '@/components/charts/ChartCard.types';
+import { PrescribeCheckinDialog } from '@/components/club/PrescribeCheckinDialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
@@ -20,17 +21,19 @@ import { athletePath, participantPath, ROUTES } from '@/constants/routes';
 import { MediaQuery } from '@/constants/styles';
 import { useVocabulary } from '@/contexts/VocabularyContext';
 import {
+  fetchOverdueSurveys,
+  sendAllSurveyReminders,
+  sendSurveyReminder,
+  wasRemindedToday,
+} from '@/features/alerts/alerts.reminders';
+import type { OverdueSurveyAthlete, OverdueSurveysSnapshot } from '@/features/alerts/alerts.types';
+import {
   DEFAULT_CHART_LAYOUTS,
   DEFAULT_DASHBOARD_PERIOD,
   NEW_CHART_HIGHLIGHT_MS,
   SAVED_CHART_TOAST_DURATION_MS,
 } from '@/features/charts/charts.constants';
-import {
-  applyLayoutChange,
-  chartGridStyle,
-  expandLayout,
-  shrinkLayout,
-} from '@/features/charts/charts.layout';
+import { chartGridStyle } from '@/features/charts/charts.layout';
 import type {
   AlertQueueItem,
   ChartLayout,
@@ -38,21 +41,27 @@ import type {
   DashboardPeriod,
 } from '@/features/charts/charts.types';
 import {
+  applyVinculoRevogadoEffects,
   clearNewFlag,
+  countAthletesInGroups,
   duplicateChart,
   insertAfter,
   removeChart,
   renameChart,
   restoreChart,
 } from '@/features/charts/charts.utils';
+import { COMPANION_APP_CONNECTED, getRecentDepartures } from '@/features/integration';
 import type { GraphType } from '@/features/bud/bud.types';
 import {
   useDashboardChartsQuery,
+  useDashboardGroupsState,
   useDashboardPeriodState,
+  usePersistDashboardGroups,
   usePersistDashboardPeriod,
   useUpdateDashboardCharts,
 } from '@/hooks/useDashboardChartsQuery';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useRosterQuery } from '@/hooks/useRoster';
 import type { ChartsLocationState } from '@/types/navigation.types';
 
 import { chartsDashboardStyles as styles } from './ChartsDashboard.styles';
@@ -65,10 +74,12 @@ const SKELETON_LAYOUTS = [
   DEFAULT_CHART_LAYOUTS.semaforo_bemestar,
 ];
 
+const NO_GROUPS: string[] = [];
+
 export function ChartsDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t, nonSelectionBanner, papel, trilha } = useVocabulary();
+  const { t, papel, trilha } = useVocabulary();
   const isDesktop = useMediaQuery(MediaQuery.desktop);
   const { data: storedPeriod } = useDashboardPeriodState();
   const persistPeriod = usePersistDashboardPeriod();
@@ -79,19 +90,36 @@ export function ChartsDashboard() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [chartPendingDelete, setChartPendingDelete] = useState<DashboardChart | null>(null);
   const [chartPendingRename, setChartPendingRename] = useState<DashboardChart | null>(null);
-  const [chartPendingExpand, setChartPendingExpand] = useState<DashboardChart | null>(null);
   const [newChartOpen, setNewChartOpen] = useState(false);
-  const { data: charts = [], isPending } = useDashboardChartsQuery(period);
+  const [prescribeOpen, setPrescribeOpen] = useState(false);
+  const [overdueOpen, setOverdueOpen] = useState(false);
+  const [overdueData, setOverdueData] = useState<OverdueSurveysSnapshot | null>(null);
+  const [remindedTick, setRemindedTick] = useState(0);
+  const { data: storedGroups } = useDashboardGroupsState();
+  const persistGroups = usePersistDashboardGroups();
+  const { data: roster } = useRosterQuery();
+  const [groupsOverride, setGroupsOverride] = useState<string[] | null>(null);
+  const [groupsDraft, setGroupsDraft] = useState<string[] | null>(null);
+  const committedGroups = groupsOverride ?? storedGroups ?? NO_GROUPS;
+  const groups = groupsDraft ?? committedGroups;
+  const { data: charts = [], isPending } = useDashboardChartsQuery(period, groups);
   const updateCharts = useUpdateDashboardCharts();
   const savedToastRef = useRef<string | null>(null);
 
-  const displayed = useMemo(
-    () =>
-      charts.map((chart) =>
-        layoutDraft?.[chart.id] ? { ...chart, layout: layoutDraft[chart.id] } : chart,
-      ),
-    [charts, layoutDraft],
+  const activeCountInScope = useMemo(
+    () => countAthletesInGroups(roster?.athletes ?? [], groups),
+    [roster?.athletes, groups],
   );
+
+  const displayed = useMemo(() => {
+    const withLayout = charts.map((chart) =>
+      layoutDraft?.[chart.id] ? { ...chart, layout: layoutDraft[chart.id] } : chart,
+    );
+    return applyVinculoRevogadoEffects(withLayout, {
+      departedCount: getRecentDepartures(),
+      activeCount: activeCountInScope,
+    });
+  }, [charts, layoutDraft, activeCountInScope]);
 
   const selected = displayed.find((chart) => chart.id === selectedId) ?? null;
   const stacked = !isDesktop;
@@ -134,15 +162,21 @@ export function ChartsDashboard() {
   const enterEdit = () => {
     setLayoutDraft(Object.fromEntries(displayed.map((chart) => [chart.id, chart.layout])));
     setSelectedId(displayed[0]?.id ?? null);
+    setGroupsDraft(committedGroups);
     setEditing(true);
   };
 
   const cancelEdit = () => {
     setEditing(false);
     setLayoutDraft(null);
+    setGroupsDraft(null);
   };
 
   const finishEdit = () => {
+    if (groupsDraft) {
+      setGroupsOverride(groupsDraft);
+      persistGroups(groupsDraft);
+    }
     if (layoutDraft) {
       updateCharts((current) =>
         current.map((chart) => ({ ...chart, layout: layoutDraft[chart.id] ?? chart.layout })),
@@ -150,6 +184,7 @@ export function ChartsDashboard() {
     }
     setEditing(false);
     setLayoutDraft(null);
+    setGroupsDraft(null);
   };
 
   const handlePeriodChange = (next: DashboardPeriod) => {
@@ -214,16 +249,6 @@ export function ChartsDashboard() {
     }
     if (action === 'rename') {
       setChartPendingRename(chart);
-      return;
-    }
-    if (action === 'expand') {
-      if (editing) {
-        captureLayouts(
-          applyLayoutChange(displayed, chart.id, expandLayout(chart.layout, chart.kind)),
-        );
-        return;
-      }
-      setChartPendingExpand(chart);
     }
   };
 
@@ -232,8 +257,66 @@ export function ChartsDashboard() {
     navigate(ROUTES.chartBuilder, { state: template ? { template } : undefined });
   };
 
+  const remindedTodayIds = useMemo(() => {
+    void remindedTick;
+    const ids = new Set<string>();
+    for (const athlete of overdueData?.athletes ?? fetchOverdueSurveys().athletes) {
+      if (wasRemindedToday(athlete.participanteId, athlete.janelaId)) {
+        ids.add(athlete.participanteId);
+      }
+    }
+    return ids;
+  }, [overdueData, remindedTick]);
+
+  const openOverduePanel = () => {
+    setOverdueData(fetchOverdueSurveys());
+    setOverdueOpen(true);
+  };
+
+  const handleRemindAthlete = (athlete: OverdueSurveyAthlete) => {
+    const result = sendSurveyReminder(
+      athlete.participanteId,
+      athlete.janelaId,
+      new Date(),
+      COMPANION_APP_CONNECTED,
+    );
+    if (!result.ok && result.reason === 'already_today') {
+      toast.message('Já enviamos um lembrete hoje para este atleta.');
+      setRemindedTick((value) => value + 1);
+      return;
+    }
+    if (!result.ok) return;
+    setRemindedTick((value) => value + 1);
+    toast.success('Lembrete enviado no app.');
+  };
+
+  const handleRemindAll = () => {
+    if (!overdueData) return;
+    const result = sendAllSurveyReminders(
+      overdueData.janelaId,
+      overdueData.athletes.map((athlete) => athlete.participanteId),
+      new Date(),
+      COMPANION_APP_CONNECTED,
+    );
+    setRemindedTick((value) => value + 1);
+    if (result.reason === 'app_offline') return;
+    if (result.sent === 0) {
+      toast.message('Todos já receberam lembrete hoje.');
+      return;
+    }
+    toast.success(
+      result.sent === 1
+        ? '1 lembrete enviado no app.'
+        : `${result.sent} lembretes enviados no app.`,
+    );
+  };
+
   const handleAlertOpen = (item: AlertQueueItem) => {
     if (!item.participanteId) {
+      if (item.actionLabel === 'ver') {
+        openOverduePanel();
+        return;
+      }
       toast.message(item.titulo, { description: item.detalhe });
       return;
     }
@@ -242,19 +325,6 @@ export function ChartsDashboard() {
     navigate(path, {
       state: { origem: 'fila', alertaId: item.id },
     });
-  };
-
-  const handlePrescribeCheckin = () => {
-    navigate(ROUTES.prescribeCheckin, { state: { origem: 'dashboard' } });
-  };
-
-  const handleToolbarLayout = (mode: 'expand' | 'shrink') => {
-    if (!selected) return;
-    const nextLayout =
-      mode === 'expand'
-        ? expandLayout(selected.layout, selected.kind)
-        : shrinkLayout(selected.layout, selected.kind);
-    captureLayouts(applyLayoutChange(displayed, selected.id, nextLayout));
   };
 
   return (
@@ -266,10 +336,17 @@ export function ChartsDashboard() {
         </div>
 
         {editing ? (
-          <Button variant="ghost" onClick={cancelEdit}>
-            <X />
-            Cancelar
-          </Button>
+          <div className={styles.actions}>
+            <DashboardCategorySelect
+              options={roster?.categorias ?? NO_GROUPS}
+              value={groups}
+              onChange={setGroupsDraft}
+            />
+            <Button variant="ghost" onClick={cancelEdit}>
+              <X />
+              Cancelar
+            </Button>
+          </div>
         ) : (
           <div className={styles.actions}>
             <DashboardPeriodSelect
@@ -277,6 +354,13 @@ export function ChartsDashboard() {
               onChange={handlePeriodChange}
               cicloLabel={t('ciclo')}
             />
+            {committedGroups.length > 0 ? (
+              <DashboardCategorySelect
+                options={roster?.categorias ?? NO_GROUPS}
+                value={committedGroups}
+                readOnly
+              />
+            ) : null}
             <Button variant="ghost" onClick={enterEdit} disabled={charts.length === 0}>
               <Pencil />
               Editar layout
@@ -289,16 +373,14 @@ export function ChartsDashboard() {
         )}
       </header>
 
-      {!editing ? (
-        <Banner className={styles.policyBanner}>{nonSelectionBanner}</Banner>
-      ) : (
+      {editing ? (
         <div className={styles.banner}>
           <Tag tone="accent">Modo edição</Tag>
           <p className={styles.bannerText}>
-            Arraste os cards para reorganizar. Redimensione pelos cantos (largura e altura).
+            Arraste os cards para reorganizar. Redimensione pelas bordas.
           </p>
         </div>
-      )}
+      ) : null}
 
       {isPending ? (
         <div className={styles.grid} aria-busy="true">
@@ -336,7 +418,7 @@ export function ChartsDashboard() {
           onAction={handleAction}
           onLayoutsChange={captureLayouts}
           onAlertOpen={handleAlertOpen}
-          onPrescribeCheckin={handlePrescribeCheckin}
+          onPrescribeCheckin={() => setPrescribeOpen(true)}
           showNewChartSlot={trilha === 'clube' && papel === 'psicologo'}
           onNewChartSlot={() => setNewChartOpen(true)}
         />
@@ -345,8 +427,6 @@ export function ChartsDashboard() {
       {editing ? (
         <ChartEditToolbar
           disabled={!selected}
-          onExpand={() => handleToolbarLayout('expand')}
-          onShrink={() => handleToolbarLayout('shrink')}
           onDelete={() => selected && setChartPendingDelete(selected)}
           onFinish={finishEdit}
         />
@@ -366,17 +446,21 @@ export function ChartsDashboard() {
           setChartPendingRename(null);
         }}
       />
-      <ExpandChartDialog
-        chart={chartPendingExpand}
-        onClose={() => setChartPendingExpand(null)}
-        onAction={handleAction}
-        papel={papel}
-      />
       <NewChartDialog
         open={newChartOpen}
         onOpenChange={setNewChartOpen}
         onSelectTemplate={openBuilder}
         onCreateWithBud={() => openBuilder()}
+      />
+      <PrescribeCheckinDialog open={prescribeOpen} onOpenChange={setPrescribeOpen} />
+      <OverdueSurveysPanel
+        open={overdueOpen}
+        data={overdueData}
+        appConnected={COMPANION_APP_CONNECTED}
+        remindedTodayIds={remindedTodayIds}
+        onOpenChange={setOverdueOpen}
+        onRemind={handleRemindAthlete}
+        onRemindAll={handleRemindAll}
       />
     </div>
   );

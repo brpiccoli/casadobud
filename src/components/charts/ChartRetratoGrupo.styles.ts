@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 
 export const chartRetratoGrupoStyles = {
-  root: 'flex flex-col gap-2.5',
+  root: 'flex min-h-0 flex-1 flex-col justify-center gap-2.5',
   row: 'grid grid-cols-[92px_1fr_56px_14px] items-center gap-2',
   label: 'truncate text-ui-sm text-foreground',
   track: 'h-2.5 overflow-hidden rounded-sm bg-muted',

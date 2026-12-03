@@ -1,7 +1,9 @@
 import { runBudTurn } from '@/features/bud/bud.engine';
-import type { BudChatMessage, BudTurnResult } from '@/features/bud/bud.engine.types';
+import type { BudBrain, BudChatMessage, BudTurnResult } from '@/features/bud/bud.engine.types';
+import { RemoteBudChatError } from '@/features/bud/bud.remoteBrain';
 import type { SessionContext } from '@/features/bud/bud.types';
 
+import { ChatAttachmentUploadError, uploadChatAttachments } from './chat.attachments';
 import { CHAT_ERROR_REPLY } from './chat.constants';
 import type { ChatSession } from './chat.session';
 import type { ChatAttachment } from './chat.types';
@@ -14,6 +16,7 @@ export interface RunChatTurnInput {
   baseContext: SessionContext;
   attachments?: ChatAttachment[];
   streamDelayMs?: number;
+  brain?: BudBrain;
 }
 
 function buildMessage(
@@ -33,6 +36,12 @@ function buildMessage(
   };
 }
 
+function describeTurnError(error: unknown): string {
+  if (error instanceof RemoteBudChatError) return error.userMessage;
+  if (error instanceof ChatAttachmentUploadError) return error.message;
+  return CHAT_ERROR_REPLY;
+}
+
 export async function runChatTurn({
   session,
   threadKey,
@@ -40,8 +49,10 @@ export async function runChatTurn({
   baseContext,
   attachments = [],
   streamDelayMs = 0,
+  brain: brainOverride,
 }: RunChatTurnInput): Promise<BudTurnResult | null> {
-  const { store, brain, roster, createId } = session;
+  const { store, roster, createId } = session;
+  const brain = brainOverride ?? session.brain;
   const executor = session.executorFor(threadKey);
   const thread = store.getThread(threadKey);
 
@@ -64,6 +75,11 @@ export async function runChatTurn({
 
   let streamed = '';
   try {
+    const brainAttachments = await uploadChatAttachments(
+      session.userId,
+      attachments,
+      session.uploadAttachment,
+    );
     let result: BudTurnResult | null = null;
     for await (const event of runBudTurn({
       message: buildEngineMessage(text, attachments),
@@ -73,6 +89,9 @@ export async function runChatTurn({
       roster,
       transcript: thread.transcript,
       streamDelayMs,
+      attachments: brainAttachments,
+      turnId: createId(),
+      conversationId: threadKey,
     })) {
       if (event.type === 'text_delta') {
         streamed += event.delta;
@@ -90,6 +109,7 @@ export async function runChatTurn({
       // Spec: o chat nunca redireciona sozinho; "Abrir nos Gráficos" é botão do card inline.
       redirectGraphId: null,
       confirmationGraphId: result.pendingConfirmation?.grafico_id ?? null,
+      alternatives: result.alternatives,
       graphVersionIndexes: Object.fromEntries(
         result.graphIds.flatMap((graphId) =>
           drafts[graphId] ? [[graphId, drafts[graphId].activeIndex]] : [],
@@ -101,9 +121,9 @@ export async function runChatTurn({
       pendingConfirmation: result.pendingConfirmation,
     });
     return result;
-  } catch {
+  } catch (error) {
     store.updateMessage(threadKey, budMessageId, {
-      text: streamed || CHAT_ERROR_REPLY,
+      text: streamed || describeTurnError(error),
       status: 'done',
     });
     return null;
@@ -132,7 +152,13 @@ export async function seedChatThread({
   seedingThreads.add(threadKey);
   try {
     for (const prompt of prompts) {
-      await runChatTurn({ session, threadKey, text: prompt, baseContext });
+      await runChatTurn({
+        session,
+        threadKey,
+        text: prompt,
+        baseContext,
+        brain: session.localBrain,
+      });
     }
   } finally {
     seedingThreads.delete(threadKey);

@@ -15,9 +15,18 @@ Credenciais e senhas vivem no **user personal store** (fora do git):
 
 `AgentStores/.../u153154990/files/casadobud-acessos.md`
 
-- Ler essa ficha antes de login em Hostinger / Google / GitHub / Netlify quando a sessão do browser falhar.
+- Ler essa ficha antes de login em Hostinger / Google / GitHub / Netlify / **Supabase CLI** quando a sessão falhar.
 - **Nunca** commit, Notion, PR ou chat com senhas/tokens.
 - Se o campo estiver `TODO`, parar e pedir ao usuário (não inventar).
+
+### Supabase (casadobud ↔ budmobile)
+
+- **Projeto único:** `cwruzarryygypeoncbre` (Bud - MVP). Publishable/URL no budmobile `.env` (`EXPO_PUBLIC_SUPABASE_*`) espelham o casadobud `.env.local`.
+- **CLI / migrations / functions:** `SUPABASE_ACCESS_TOKEN` + DB password na ficha de acessos (não estão no budmobile `.env` — só anon/publishable).
+- **Browser:** dashboard Supabase no Cursor costuma já estar logado na org Bud; se token expirar, gerar legacy token em Account → Access Tokens e atualizar a ficha.
+- **Deploy típico:** `npx supabase link --project-ref cwruzarryygypeoncbre` → `db push` → `functions deploy casadobud-chat`. `OPENAI_API_KEY` já vive nos secrets do projeto.
+- **API:** schema `casadobud` deve estar em PostgREST (`public,graphql_public,casadobud`).
+- History remota do Companion/budmobile: stubs `*_remote_shared_history_stub.sql` no repo casadobud para reconciliar `migration list`.
 
 ## Platforms
 
@@ -25,7 +34,7 @@ Credenciais e senhas vivem no **user personal store** (fora do git):
 | --- | --- |
 | Notion MCP (`plugin-notion-workspace-notion`) | Query board, fetch/update pages, comments (`Message from AI:`), Status |
 | Figma MCP (`user-Figma`) | `create_session`, `get_design_context`, `get_screenshot`, assets |
-| Supabase | Org Bud / projeto `cwruzarryygypeoncbre` — types em `src/integrations/supabase/` |
+| Supabase | Org Bud / projeto `cwruzarryygypeoncbre` (**mesmo do budmobile**) — types em `src/integrations/supabase/` |
 | GitHub | Repo `brpiccoli/casadobud` — PRs com conta **`brpiccoli`** (`bpiccoli98@gmail.com`); SSH `id_ed25519_personal` |
 | Netlify | Site `casadobud` · team Bud Free · token `~/.netlify/config.json` · produção = `main` |
 | Hostinger | DNS `casadobud.com.br` / `falecombud.com.br` via hPanel (login Google Rodrigo) |

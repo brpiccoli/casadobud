@@ -7,12 +7,16 @@ import { useStaffProfileQuery } from '@/hooks/useStaffProfileQuery';
 import type { LoginLocationState } from '@/types/navigation.types';
 
 export function RequireAuth() {
-  const { session, loading } = useAuth();
+  const { session, loading, sessionOffline } = useAuth();
   const { isPending: profilePending } = useStaffProfileQuery();
   const location = useLocation();
 
   if (loading) {
-    return <SplashScreen />;
+    return sessionOffline ? (
+      <SplashScreen title="Sem conexão" subtitle="Tentando de novo…" />
+    ) : (
+      <SplashScreen />
+    );
   }
 
   if (!session) {

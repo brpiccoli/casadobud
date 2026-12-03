@@ -1,9 +1,5 @@
-import type { BudChatMessage } from '@/features/bud/bud.engine.types';
-import {
-  CATEGORY_LABELS,
-  GRAPH_TYPE_LABELS,
-  SQUAD_CATEGORIES,
-} from '@/features/bud/bud.constants';
+import type { BudChatMessage, BudThread } from '@/features/bud/bud.engine.types';
+import { CATEGORY_LABELS, GRAPH_TYPE_LABELS, SQUAD_CATEGORIES } from '@/features/bud/bud.constants';
 import type {
   Athlete,
   BudCategory,
@@ -107,9 +103,7 @@ export function visibleRoster(
   query: string,
 ): Athlete[] {
   const comparing = categoria.length > 1 || categoria.includes('elenco_todo');
-  const inCategory = roster.filter(
-    (athlete) => comparing || categoria.includes(athlete.categoria),
-  );
+  const inCategory = roster.filter((athlete) => comparing || categoria.includes(athlete.categoria));
   const needle = normalizeSearchText(query);
   if (!needle) return inCategory;
   return inCategory.filter((athlete) => normalizeSearchText(athlete.nome).includes(needle));
@@ -132,8 +126,17 @@ export function toggleGroupIds(ids: string[], groupIds: string[], selected: bool
   return ids.filter((id) => !drop.has(id));
 }
 
-export function builderThreadKey(graphId: string): string {
-  return `builder:${graphId}`;
+/** Conversa (a mesma do chat) em que o rascunho foi criado; serve para reabrir o construtor. */
+export function threadKeyForGraph(
+  threads: Record<string, BudThread>,
+  graphId: string,
+): string | null {
+  const entry = Object.entries(threads).find(([, thread]) =>
+    thread.messages.some(
+      (message) => message.graphIds.includes(graphId) || message.redirectGraphId === graphId,
+    ),
+  );
+  return entry?.[0] ?? null;
 }
 
 export function lastExchangeForGraph(

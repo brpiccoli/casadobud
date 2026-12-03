@@ -1,6 +1,9 @@
-import { buildDashboardChartsMock } from './charts.mocks';
+import { buildDashboardChartsMock, buildDefaultDashboard } from './charts.mocks';
 import {
+  acceptsGroupFilter,
+  applyGroupsToCharts,
   applyPeriodToChart,
+  categoryFilterLabel,
   duplicateChart,
   insertAfter,
   insertChart,
@@ -69,5 +72,43 @@ describe('charts.utils', () => {
     const next = insertChart(charts, incoming);
     expect(next[0].id).toBe('new-id');
     expect(next[0].layout.y).toBeGreaterThanOrEqual(4);
+  });
+
+  describe('filtro por categoria', () => {
+    it('sem categorias escolhidas devolve os cards como estão', () => {
+      expect(applyGroupsToCharts(charts, [])).toEqual(charts);
+    });
+
+    it('marca o escopo dos cards compatíveis e mostra "todos" nos que não aceitam o filtro', () => {
+      const withUso = [
+        ...buildDefaultDashboard({ trilha: 'instituicao', papel: 'gestao' }),
+        ...charts,
+      ];
+      const filtered = applyGroupsToCharts(withUso, ['Sub-17', 'Sub-20']);
+
+      const usoBud = filtered.find((chart) => chart.presetId === 'uso_bud');
+      const fila = filtered.find((chart) => chart.presetId === 'fila_alertas');
+
+      expect(acceptsGroupFilter(usoBud!)).toBe(false);
+      expect(usoBud?.groupScope).toBe('todos');
+      expect(fila?.groupScope).toBe('Sub-17, Sub-20');
+    });
+
+    it('reconsulta a série dos cards compatíveis com a mesma seleção sempre igual', () => {
+      const line = buildDefaultDashboard({ trilha: 'instituicao', papel: 'psicologo' }).find(
+        (chart) => chart.kind === 'line',
+      )!;
+      const [first] = applyGroupsToCharts([line], ['Sub-17']);
+      const [again] = applyGroupsToCharts([line], ['Sub-17']);
+
+      expect(first).toEqual(again);
+      expect(first.groupScope).toBe('Sub-17');
+    });
+
+    it('resume a seleção no chip', () => {
+      expect(categoryFilterLabel([])).toBe('Todas');
+      expect(categoryFilterLabel(['Sub-17'])).toBe('Sub-17');
+      expect(categoryFilterLabel(['Sub-17', 'Sub-20'])).toBe('2 categorias');
+    });
   });
 });

@@ -21,6 +21,8 @@ export const resetPasswordSchema = z
     path: ['confirmPassword'],
   });
 
+export const firstAccessSchema = resetPasswordSchema;
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Informe a senha atual'),
   newPassword: z.string().min(PASSWORD_MIN_LENGTH, `Mínimo de ${PASSWORD_MIN_LENGTH} caracteres`),
@@ -35,3 +37,4 @@ export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
 export type ProfileNameFormValues = z.infer<typeof profileNameSchema>;
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+export type FirstAccessFormValues = z.infer<typeof firstAccessSchema>;

@@ -1,19 +1,9 @@
 export type ChartOrigin = 'preset' | 'custom' | 'padrao';
 
-export type DashboardPeriod =
-  | 'last7Days'
-  | 'last30Days'
-  | 'last90Days'
-  | 'season'
-  | 'custom';
+export type DashboardPeriod = 'last7Days' | 'last30Days' | 'last90Days' | 'season' | 'custom';
 
 export type ChartCardStatus =
-  | 'ok'
-  | 'SEM_DADOS'
-  | 'N_INSUFICIENTE'
-  | 'K_ANONIMATO'
-  | 'TRILHA_INDISPONIVEL'
-  | 'ERRO';
+  'ok' | 'SEM_DADOS' | 'N_INSUFICIENTE' | 'K_ANONIMATO' | 'TRILHA_INDISPONIVEL' | 'ERRO';
 
 export type KpiTrend = 'up' | 'down' | 'flat';
 
@@ -28,14 +18,8 @@ export interface ChartPoint {
   label: string;
   value: number;
   comparison?: number;
-  /** k efetivo do ponto; < 5 → suprimido no Expandir (gestão) */
+  /** k efetivo do ponto; < 5 → suprimido */
   k?: number;
-}
-
-export interface ChartPointPerson {
-  id: string;
-  nome: string;
-  valor?: number | string;
 }
 
 export interface ChartFooterMeta {
@@ -56,6 +40,8 @@ interface DashboardChartBase {
   footerMeta?: ChartFooterMeta;
   usaPeriodoGlobal?: boolean;
   presetId?: string;
+  /** Escopo do filtro de categoria na leitura: categorias escolhidas ou "todos". Nunca gravado. */
+  groupScope?: string;
 }
 
 export interface ChartLegend {
@@ -65,6 +51,9 @@ export interface ChartLegend {
 
 export interface SeriesChart extends DashboardChartBase {
   kind: 'line' | 'bar' | 'area';
+  /** Rótulos dos eixos (GraphSpec `eixo_x` / `eixo_y`). */
+  eixoX?: string;
+  eixoY?: string;
   points: ChartPoint[];
   highlightIndex?: number;
   legend?: ChartLegend;
@@ -179,6 +168,8 @@ export interface StoredDashboard {
   items: DashboardChart[];
   periodoGlobal?: DashboardPeriod;
   customRangeDays?: number;
+  /** `dashboard.filtro_grupos[]` · vazio = todas as categorias. */
+  filtroGrupos?: string[];
 }
 
 export interface DashboardSeedContext {

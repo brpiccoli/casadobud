@@ -1,8 +1,43 @@
 -- Seed [INSTITUIÇÃO] Empresa Demo · só desenvolvimento · idempotente
 -- Card: Modelo de dados, RLS e seeds · Contrato §8 (nomes harmonizados)
--- TODO(Bruno): auth.users insert depende do schema Auth local; validar em `supabase start`.
+-- Sem rastreio / evento-gatilho (removidos 03/12). Volumes 42+ ciclos: TODO Bruno / simulador.
 
 begin;
+
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at, confirmation_token, recovery_token,
+  email_change_token_new, email_change
+) values
+  (
+    '00000000-0000-0000-0000-000000000000',
+    '00000000-0000-0000-0000-0000000000a1',
+    'authenticated', 'authenticated',
+    'marina.aurora@demo.falecombud.com.br',
+    crypt('demo-seed', gen_salt('bf')),
+    now(), '{"provider":"email","providers":["email"]}', '{"nome":"Marina Aurora"}',
+    now(), now(), '', '', '', ''
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    '00000000-0000-0000-0000-0000000000b1',
+    'authenticated', 'authenticated',
+    'gestao@demo.falecombud.com.br',
+    crypt('demo-seed', gen_salt('bf')),
+    now(), '{"provider":"email","providers":["email"]}', '{"nome":"Gestão Demo"}',
+    now(), now(), '', '', '', ''
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    '00000000-0000-0000-0000-0000000000c1',
+    'authenticated', 'authenticated',
+    'admin@demo.falecombud.com.br',
+    crypt('demo-seed', gen_salt('bf')),
+    now(), '{"provider":"email","providers":["email"]}', '{"nome":"Admin Demo"}',
+    now(), now(), '', '', '', ''
+  )
+on conflict (id) do nothing;
 
 insert into casadobud.instituicao (id, nome, tipo, modulos, termo_versao, clausula_pesquisa_ok, estado, contrato_inicio)
 values (

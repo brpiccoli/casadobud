@@ -1,4 +1,4 @@
-import { Copy, Ellipsis, Maximize2, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Ellipsis, Pencil, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -30,7 +30,7 @@ export function ChartCardMenu({
           <Ellipsis />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
+      <DropdownMenuContent align="end" className="w-[210px]">
         <DropdownMenuItem onSelect={() => onAction('rename')}>
           <Pencil />
           Renomear
@@ -41,10 +41,6 @@ export function ChartCardMenu({
             Duplicar
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem onSelect={() => onAction('expand')}>
-          <Maximize2 />
-          Expandir
-        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={() => onAction('delete')}>
           <Trash2 />

@@ -1,4 +1,6 @@
+import type { CheckinCategoria } from '@/features/checkins/checkins.types';
 import type { ChartKind, DashboardPeriod } from '@/features/charts/charts.types';
+import type { InstituicaoTipo } from '@/features/vocabulary/vocabulary.types';
 
 export type BudMetric = 'check_ins' | 'sono' | 'humor' | 'engajamento' | 'ritmo';
 
@@ -35,6 +37,29 @@ export interface Serie {
   resumo: SerieSummary;
 }
 
+export interface GraphAxis {
+  rotulo: string;
+}
+
+export type GraphSource = 'metrica' | 'checkin_prescrito';
+
+export type GraphCheckinTarget =
+  { tipo: 'atletas'; ids: string[] } | { tipo: 'categoria'; categoria: CheckinCategoria };
+
+export type GraphCheckinWindow = 'prescricao' | 7 | 30;
+
+/** Fonte "Check-in prescrito": o check-in pelo nome, o item ou o composto, e para quem. */
+export interface GraphCheckinSource {
+  modeloId: string;
+  modeloNome: string;
+  /** `composto` ou o id de um item do modelo. */
+  medida: string;
+  medidaRotulo: string;
+  alvo: GraphCheckinTarget;
+  alvoRotulo: string;
+  janela: GraphCheckinWindow;
+}
+
 export interface GraphSpec {
   id: string;
   titulo: string;
@@ -47,6 +72,12 @@ export interface GraphSpec {
   atletas: GraphAthletes;
   agrupamento: GraphGrouping;
   series: Serie[];
+  /** Obrigatórios em linha, barras e área (comparação inclusa). */
+  eixo_x?: GraphAxis;
+  eixo_y?: GraphAxis;
+  /** Ausente = métricas do app. */
+  fonte?: GraphSource;
+  checkin?: GraphCheckinSource;
 }
 
 export type GraphSpecInput = Omit<GraphSpec, 'id' | 'versao' | 'series' | 'titulo'> & {
@@ -56,7 +87,17 @@ export type GraphSpecInput = Omit<GraphSpec, 'id' | 'versao' | 'series' | 'titul
 export type GraphSpecPatch = Partial<
   Pick<
     GraphSpec,
-    'titulo' | 'tipo' | 'metrica' | 'periodo' | 'categoria' | 'atletas' | 'agrupamento'
+    | 'titulo'
+    | 'tipo'
+    | 'metrica'
+    | 'periodo'
+    | 'categoria'
+    | 'atletas'
+    | 'agrupamento'
+    | 'eixo_x'
+    | 'eixo_y'
+    | 'fonte'
+    | 'checkin'
   >
 >;
 
@@ -83,6 +124,7 @@ export interface BudUser {
   nome: string;
   papel: BudRole;
   clube: string;
+  instituicao_tipo: InstituicaoTipo;
   categorias_permitidas: BudCategory[];
 }
 
@@ -131,7 +173,29 @@ export type BudToolName =
   | 'salvar_grafico'
   | 'descartar_grafico'
   | 'abrir_no_builder'
-  | 'confirmar_por_voz';
+  | 'confirmar_por_voz'
+  | 'explicar_recusa'
+  | 'ferramenta_indisponivel';
+
+export type BudRefusalRule =
+  | 'ranking'
+  | 'media_escore_clinico'
+  | 'item9'
+  | 'conteudo_conversa'
+  | 'fora_rbac'
+  | 'fora_dicionario'
+  | 'fora_trilha'
+  | 'diagnostico'
+  | 'acao_fora_das_tools'
+  | 'decisao_selecao';
+
+export interface BudRefusalAlternative {
+  rotulo: string;
+  pedido: string;
+}
+
+export type BudUnavailableReason =
+  'trilha_indisponivel' | 'integracao_pendente' | 'parametro_invalido';
 
 export type VoiceConfirmationAnswer = 'salvar' | 'ajustar';
 
@@ -143,6 +207,12 @@ export interface BudToolArgsMap {
   descartar_grafico: { id: string };
   abrir_no_builder: { id: string };
   confirmar_por_voz: { id: string; resposta: VoiceConfirmationAnswer };
+  explicar_recusa: { pedido: string; regra: BudRefusalRule };
+  ferramenta_indisponivel: {
+    ferramenta: string;
+    motivo: BudUnavailableReason;
+    argumentos: unknown;
+  };
 }
 
 export interface BudToolResultMap {
@@ -153,6 +223,8 @@ export interface BudToolResultMap {
   descartar_grafico: { id: string; status: 'descartado' };
   abrir_no_builder: { id: string; rota: string };
   confirmar_por_voz: { id: string; status: 'salvo' | 'ajustando' };
+  explicar_recusa: { mensagem: string; alternativas: BudRefusalAlternative[] };
+  ferramenta_indisponivel: { ferramenta: string };
 }
 
 export type BudToolCall = {
@@ -167,7 +239,9 @@ export type BudToolErrorCode =
   | 'spec_invalido'
   | 'grafico_nao_encontrado'
   | 'sem_dados'
-  | 'fora_do_modo_voz';
+  | 'fora_do_modo_voz'
+  | 'trilha_indisponivel'
+  | 'integracao_pendente';
 
 export interface BudToolError {
   ok: false;

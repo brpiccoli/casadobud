@@ -51,6 +51,11 @@ function isPeriod(value: unknown): value is DashboardPeriod {
   );
 }
 
+function readGroups(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((item): item is string => typeof item === 'string' && item.length > 0);
+}
+
 function isStoredDashboard(value: unknown): value is StoredDashboard {
   if (typeof value !== 'object' || value === null) return false;
   const candidate = value as Partial<StoredDashboard>;
@@ -80,6 +85,7 @@ export function readStoredDashboard(
         typeof parsed.customRangeDays === 'number'
           ? parsed.customRangeDays
           : DEFAULT_CUSTOM_RANGE_DAYS,
+      ...(readGroups(parsed.filtroGrupos) ? { filtroGrupos: readGroups(parsed.filtroGrupos) } : {}),
     };
   } catch {
     return emptyStoredDashboard();

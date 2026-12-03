@@ -8,6 +8,7 @@ export const chatThreadStyles = {
   bud: 'flex max-w-[640px] flex-col items-start',
   budLead: 'font-heading text-subhead text-foreground',
   budBody: 'mt-2.5 text-message text-muted-foreground',
+  alternatives: 'mt-3 flex flex-wrap gap-2',
   charts: 'mt-3.5 flex w-full flex-col gap-3.5',
   caret: 'ml-0.5 inline-block h-[1em] w-px translate-y-px bg-foreground align-middle animate-caret',
   jump: 'absolute bottom-3 left-1/2 z-10 -translate-x-1/2 shadow-overlay',

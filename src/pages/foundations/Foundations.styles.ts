@@ -7,6 +7,7 @@ export const foundationsStyles = {
   themeSwitch: 'flex items-center gap-2',
   grid: 'mt-5.5 grid grid-cols-1 gap-4 @3xl/main:grid-cols-2 @6xl/main:grid-cols-3',
   panel: 'flex min-w-0 flex-col gap-3.5 rounded-panel border border-border bg-card p-5',
+  panelWide: 'col-span-full',
   panelTitle: 'text-overline text-foreground-subtle uppercase',
 
   swatches: 'grid grid-cols-3 gap-2.5',
@@ -40,5 +41,11 @@ export const foundationsStyles = {
 
   feedbackStack: 'flex flex-col gap-3',
   chartDemoCard: 'h-[200px]',
+  axisGroup: 'flex flex-col gap-2',
+  axisGroupTitle: 'text-caption text-foreground',
+  axisRow: 'flex flex-wrap items-start gap-4',
+  axisCell: 'flex max-w-full min-w-0 flex-col gap-1.5',
+  axisWidthLabel: 'text-meta text-foreground-subtle',
+  axisCard: 'h-[280px] max-w-full',
   skeletonRow: 'flex flex-col gap-2',
 } as const;

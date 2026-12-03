@@ -1,52 +1,60 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 
-import { Banner } from '@/components/feedback/Banner';
-import { IntegrationSyncPanel } from '@/components/integration/IntegrationSyncPanel';
-import { ROUTES } from '@/constants/routes';
+import { AthleteRevokedPanel } from '@/components/athletes/AthleteRevokedPanel';
+import { BackBreadcrumb } from '@/components/layout/BackBreadcrumb';
+import { ROUTES, rosterPath } from '@/constants/routes';
 import { useVocabulary } from '@/contexts/VocabularyContext';
+import type { AlertaSeed } from '@/features/alerts/alerts.types';
+import type { AthleteIntervention } from '@/features/athletes/athletes.types';
 import {
-  fetchIntegrationFlowStatuses,
   fetchParticipantIntegrationSync,
+  fetchParticipantRevokedView,
   fetchUsoAgregadoMock,
-  formatVinculoRevogadoBanner,
-  type IntegrationFlowStatus,
   type IntegrationParticipantSync,
+  type ParticipantRevokedViewModel,
 } from '@/features/integration';
+import { rosterTitle } from '@/features/roster/roster.utils';
+import type { AthleteViewLocationState } from '@/pages/athletes/AthleteView.types';
 
 import { participantViewStyles as styles } from './ParticipantView.styles';
 
-/** Visão do participante · trilha Instituição (Figma 147:381 / card P1). */
+interface ParticipantRevokedState {
+  view: ParticipantRevokedViewModel;
+  alertas: AlertaSeed[];
+  intervencoes: AthleteIntervention[];
+}
+
+/** Visão do participante · trilha Instituição (Figma 147:381 / 168:2). */
 export function ParticipantView() {
   const { participanteId = 'part-01' } = useParams();
-  const { nonSelectionBanner, t } = useVocabulary();
+  const location = useLocation();
+  const { trilha, t } = useVocabulary();
   const [sync, setSync] = useState<IntegrationParticipantSync | null>(null);
-  const [flows, setFlows] = useState<IntegrationFlowStatus[]>([]);
+  const [revoked, setRevoked] = useState<ParticipantRevokedState | null>(null);
   const [usoResumo, setUsoResumo] = useState('Carregando uso agregado…');
+  const state = (location.state as AthleteViewLocationState | null) ?? {};
+  const cameFromRoster = state.origem === 'elenco';
+  const backTo = cameFromRoster ? rosterPath(trilha) : ROUTES.charts;
+  const backLabel = cameFromRoster ? rosterTitle(trilha, t) : 'Gráficos';
 
   useEffect(() => {
     let cancelled = false;
     void Promise.all([
       fetchParticipantIntegrationSync(participanteId),
-      fetchIntegrationFlowStatuses(),
+      fetchParticipantRevokedView(participanteId),
       fetchUsoAgregadoMock(6),
-    ]).then(([participantSync, allFlows, uso]) => {
+    ]).then(([participantSync, revokedView, uso]) => {
       if (cancelled) return;
       setSync(participantSync);
-      setFlows(
-        allFlows.filter((flow) =>
-          ['pesquisa_saude_instituicao', 'uso_agregado', 'desvinculo_revogacao', 'risco_chat'].includes(
-            flow.flowId,
-          ),
-        ),
-      );
+      setRevoked(revokedView);
       if (uso.kAnonimatoBloqueado) {
-        setUsoResumo('Grupo pequeno demais para mostrar (K_ANONIMATO).');
+        setUsoResumo('Grupo pequeno demais para mostrar, para proteger o anonimato.');
       } else {
         const day = uso.uso[0];
         setUsoResumo(
           day
-            ? `Ativo · ${day.atividadesConcluidas} atividades · ${day.minutosVoz} min de voz do app (agregado, sem conteúdo).`
+            ? `Ativo · ${day.atividadesConcluidas} atividades · ${day.minutosVoz} min de voz no app (agregado, sem conteúdo).`
             : 'Ainda sem uso registrado neste período.',
         );
       }
@@ -57,34 +65,38 @@ export function ParticipantView() {
   }, [participanteId]);
 
   const ultimaPesquisa = sync?.pesquisaSaude[0] ?? null;
+  const sinaisRisco = sync?.sinaisRisco.length ?? 0;
+
+  if (revoked) {
+    const { view, alertas, intervencoes } = revoked;
+    return (
+      <div className={styles.root}>
+        <BackBreadcrumb to={backTo} backLabel={backLabel} currentLabel={view.nome} />
+        <AthleteRevokedPanel
+          nome={view.nome}
+          categoriaLabel={view.grupoLabel}
+          vinculo={view.vinculo}
+          alertas={alertas}
+          intervencoes={intervencoes}
+          trilha="instituicao"
+          pendingLabels={view.pendingLabels}
+          groupBefore={view.groupBefore}
+          groupAfter={view.groupAfter}
+          groupLabel={view.grupoLabel}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.root}>
-      <p className={styles.breadcrumb}>
-        <Link to={ROUTES.charts} className="hover:text-foreground">
-          Gráficos
-        </Link>
-        {' › '}
-        {t('participante')} {participanteId}
-      </p>
-      <h1 className={styles.title}>Visão do {t('participante')}</h1>
-      <p className={styles.meta}>
-        Histórico de pesquisas de saúde, alertas e adesão · sync mock até RPCs Companion Onda 5.
-      </p>
-      <Banner>{nonSelectionBanner}</Banner>
-
-      {sync?.vinculoRevogado ? (
-        <Banner>
-          {formatVinculoRevogadoBanner(sync.vinculoRevogado.revogadoEm)} Novos dados não chegam.
-        </Banner>
-      ) : null}
-
-      <IntegrationSyncPanel
-        compact
-        title="Sync Instituição · Onda 5"
-        flows={flows}
-        sync={sync}
+      <BackBreadcrumb
+        to={backTo}
+        backLabel={backLabel}
+        currentLabel={t('participante', { maiuscula: true })}
       />
+      <h1 className={styles.title}>Visão do {t('participante')}</h1>
+      <p className={styles.meta}>Histórico de pesquisas de saúde, alertas e adesão.</p>
 
       <div className={styles.grid}>
         <section className={styles.card}>
@@ -93,32 +105,28 @@ export function ParticipantView() {
             {ultimaPesquisa
               ? `Última concluída · PHQ-2 ${ultimaPesquisa.phq2} · GAD-2 ${ultimaPesquisa.gad2}${
                   ultimaPesquisa.gad2Positivo || ultimaPesquisa.phq2Positivo
-                    ? ' · corte → âmbar (mock ingest)'
+                    ? ' · acima do ponto de atenção'
                     : ''
                 }`
-              : 'Primeira pesquisa pendente · aguarda Companion.'}
+              : 'Primeira pesquisa ainda não respondida.'}
           </p>
         </section>
         <section className={styles.card}>
           <h2 className={styles.cardTitle}>Alertas</h2>
           <p className={styles.meta}>
-            Sinais de risco (sem conteúdo): {sync?.sinaisRisco.length ?? 0} · fila em Alertas e
-            cuidado.
+            {sinaisRisco === 0
+              ? 'Nenhum sinal de risco recente.'
+              : `${sinaisRisco} ${sinaisRisco === 1 ? 'sinal de risco recente' : 'sinais de risco recentes'}.`}{' '}
+            A fila fica em Alertas e cuidado.
           </p>
         </section>
         <section className={styles.card}>
-          <h2 className={styles.cardTitle}>Uso do Companion</h2>
+          <h2 className={styles.cardTitle}>Uso do app</h2>
           <p className={styles.meta}>{usoResumo}</p>
         </section>
         <section className={styles.card}>
           <h2 className={styles.cardTitle}>Notas</h2>
-          <p className={styles.meta}>
-            Sem Passo 3 na trilha Instituição. Ver console em{' '}
-            <Link to={ROUTES.integration} className="underline">
-              /integracao
-            </Link>
-            .
-          </p>
+          <p className={styles.meta}>Sem avaliação clínica individual nesta visão.</p>
         </section>
       </div>
     </div>

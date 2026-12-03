@@ -1,12 +1,15 @@
 import { ArrowDown, ArrowUp, ChartColumn } from 'lucide-react';
 
 import { ChartCardFrame } from '@/components/charts/ChartCardFrame';
-import { ChartCardMenu } from '@/components/charts/ChartCardMenu';
 import { chartCardStyles, kpiTrendVariants } from '@/components/charts/ChartCard.styles';
 import { ChartVisual } from '@/components/charts/ChartVisual';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/ui/tag';
-import { CHAT_GRAPH_TAG, CHAT_OPEN_IN_CHARTS, CHAT_SAVE_GRAPH } from '@/features/chat/chat.constants';
+import {
+  CHAT_GRAPH_TAG,
+  CHAT_OPEN_IN_CHARTS,
+  CHAT_SAVE_GRAPH,
+} from '@/features/chat/chat.constants';
 import { cn } from '@/lib/utils';
 
 import { chatInlineChartStyles as styles } from './ChatInlineChart.styles';
@@ -17,11 +20,7 @@ export function ChatInlineChart({
   versionLabel = 'v1',
   onOpen,
   onSave,
-  onAction,
 }: ChatInlineChartProps) {
-  const menu = (
-    <ChartCardMenu chartTitle={chart.title} onAction={onAction} allowDuplicate={false} />
-  );
   const footer = (
     <>
       <div className={styles.actions}>
@@ -54,7 +53,6 @@ export function ChatInlineChart({
         className={styles.kpiCard}
         title={chart.title}
         tag={tag}
-        menu={menu}
         footer={footer}
         footerClassName={styles.footer}
       >
@@ -79,11 +77,12 @@ export function ChatInlineChart({
         bodyClassName={styles.body}
         title={chart.title}
         tag={tag}
-        menu={menu}
         footer={footer}
         footerClassName={styles.footer}
       >
-        <p className="text-ui-sm text-muted-foreground">Prévia indisponível neste tipo de card.</p>
+        <p className="text-ui-sm text-muted-foreground">
+          Prévia indisponível neste tipo de gráfico.
+        </p>
       </ChartCardFrame>
     );
   }
@@ -94,7 +93,6 @@ export function ChatInlineChart({
       bodyClassName={styles.body}
       title={chart.title}
       tag={tag}
-      menu={menu}
       footer={footer}
       footerClassName={styles.footer}
     >

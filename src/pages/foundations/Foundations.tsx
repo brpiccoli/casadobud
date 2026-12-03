@@ -4,12 +4,16 @@ import { toast } from 'sonner';
 
 import { AuthField } from '@/components/auth/AuthField';
 import { BudWordmark } from '@/components/brand/BudWordmark';
+import { ChartArea } from '@/components/charts/ChartArea';
+import { ChartBarras } from '@/components/charts/ChartBarras';
 import { ChartBarrasH } from '@/components/charts/ChartBarrasH';
+import { ChartBarrasPareadas } from '@/components/charts/ChartBarrasPareadas';
 import { ChartCardFrame } from '@/components/charts/ChartCardFrame';
+import { ChartLinha } from '@/components/charts/ChartLinha';
 import { ChartMatrizAlertas } from '@/components/charts/ChartMatrizAlertas';
 import { ChartVisual } from '@/components/charts/ChartVisual';
 import { ChatComposer } from '@/components/chat/ChatComposer';
-import { Banner, EmptyState, ErrorState } from '@/components/feedback';
+import { EmptyState, ErrorState } from '@/components/feedback';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -39,6 +43,8 @@ import { useTheme, type ThemeMode } from '@/contexts/ThemeContext';
 import {
   ALERT_MATRIX_CELLS,
   ANATOMY_CHART,
+  AXIS_SAMPLE_WIDTHS,
+  AXIS_SAMPLES,
   COLOR_SWATCHES,
   HORIZONTAL_BARS_CHART,
   TYPE_SCALE,
@@ -47,7 +53,7 @@ import { useCssVariable } from '@/hooks/useCssVariable';
 import { cn } from '@/lib/utils';
 
 import { foundationsStyles as styles } from './Foundations.styles';
-import type { FoundationsPanelProps, SwatchProps } from './Foundations.types';
+import type { AxisSampleChartProps, FoundationsPanelProps, SwatchProps } from './Foundations.types';
 
 const THEME_OPTIONS: { mode: ThemeMode; label: string }[] = [
   { mode: 'dark', label: 'Escuro' },
@@ -56,9 +62,9 @@ const THEME_OPTIONS: { mode: ThemeMode; label: string }[] = [
 
 const ICON_NAMES = Object.keys(APP_ICONS) as AppIconName[];
 
-function Panel({ title, children }: FoundationsPanelProps) {
+function Panel({ title, children, wide = false }: FoundationsPanelProps) {
   return (
-    <section className={styles.panel}>
+    <section className={cn(styles.panel, wide && styles.panelWide)}>
       <h2 className={styles.panelTitle}>{title}</h2>
       {children}
     </section>
@@ -72,7 +78,7 @@ function Swatch({ swatch }: SwatchProps) {
     <li className={styles.swatch}>
       <span className={cn(styles.swatchColor, swatch.className)} aria-hidden />
       <span className={styles.swatchLabel}>{swatch.label}</span>
-      <code className={styles.swatchValue}>{value || swatch.cssVar}</code>
+      <span className={styles.swatchValue}>{value}</span>
     </li>
   );
 }
@@ -105,7 +111,7 @@ function TypographyPanel() {
       <ul className={styles.typeScale}>
         {TYPE_SCALE.map((item) => (
           <li key={item.token} className={styles.typeRow}>
-            <code className={styles.typeToken}>text-{item.token}</code>
+            <span className={styles.typeToken}>{item.token}</span>
             <span className={cn(styles.typeSample, item.className)}>{item.sample}</span>
           </li>
         ))}
@@ -147,12 +153,12 @@ function ButtonsPanel() {
         <Switch
           checked={primarySwitch}
           onCheckedChange={setPrimarySwitch}
-          aria-label="Exemplo de toggle ligado"
+          aria-label="Exemplo de interruptor ligado"
         />
         <Switch
           checked={secondarySwitch}
           onCheckedChange={setSecondarySwitch}
-          aria-label="Exemplo de toggle desligado"
+          aria-label="Exemplo de interruptor desligado"
         />
         <Chip size="sm" selected>
           v2 · barras
@@ -166,7 +172,7 @@ function InputsPanel() {
   const [draft, setDraft] = useState('');
 
   return (
-    <Panel title="Inputs">
+    <Panel title="Campos">
       <div className={styles.inputs}>
         <AuthField label="Email" icon={Mail} type="email" placeholder="bruno@clube.com.br" />
         <div className={styles.composer}>
@@ -185,7 +191,7 @@ function InputsPanel() {
 
 function IconsPanel() {
   return (
-    <Panel title="Ícones · Lucide">
+    <Panel title="Ícones">
       <ul className={styles.icons}>
         {ICON_NAMES.map((name) => {
           const Icon = APP_ICONS[name];
@@ -203,11 +209,15 @@ function IconsPanel() {
 
 function ChartAnatomyPanel() {
   return (
-    <Panel title="Anatomia do chart-card">
+    <Panel title="Anatomia do cartão de gráfico">
       <ChartCardFrame
         className={styles.anatomyCard}
         title={ANATOMY_CHART.title}
-        footerMeta={{ n: 128, period: 'Últimos 30 dias', notices: 'k-anonimato: 2 ocultos' }}
+        footerMeta={{
+          n: 128,
+          period: 'Últimos 30 dias',
+          notices: '2 pontos ocultos para proteger o anonimato',
+        }}
         tag={<Tag>Pré-definido</Tag>}
         menu={
           <Button
@@ -233,9 +243,8 @@ function ChartAnatomyPanel() {
 
 function FeedbackPanel() {
   return (
-    <Panel title="Feedback · Banner, empty, error, skeleton">
+    <Panel title="Estados vazio, erro e carregamento">
       <div className={styles.feedbackStack}>
-        <Banner>Nenhum atleta selecionado. Escolha um grupo para ver os gráficos.</Banner>
         <EmptyState
           title="Seu dashboard está vazio"
           description="Crie um gráfico ou peça para o Bud montar um no chat."
@@ -259,7 +268,7 @@ function FeedbackPanel() {
 
 function ChartSpecsPanel() {
   return (
-    <Panel title="Charts · BarrasH e MatrizAlertas">
+    <Panel title="Barras horizontais e matriz de alertas">
       <ChartCardFrame
         className={styles.chartDemoCard}
         title={HORIZONTAL_BARS_CHART.title}
@@ -286,6 +295,48 @@ function ChartSpecsPanel() {
       >
         <ChartMatrizAlertas cells={ALERT_MATRIX_CELLS} columns={7} />
       </ChartCardFrame>
+    </Panel>
+  );
+}
+
+function AxisSampleChart({ sample }: AxisSampleChartProps) {
+  switch (sample.kind) {
+    case 'linha':
+      return <ChartLinha chart={sample.chart} showAxis />;
+    case 'barras':
+      return <ChartBarras chart={sample.chart} showAxis />;
+    case 'barrasH':
+      return <ChartBarrasH chart={sample.chart} showAxis />;
+    case 'pareadas':
+      return <ChartBarrasPareadas chart={sample.chart} showAxis />;
+    case 'area':
+      return <ChartArea chart={sample.chart} showAxis />;
+  }
+}
+
+function AxisLabelsPanel() {
+  return (
+    <Panel title="Rótulos dos eixos" wide>
+      {AXIS_SAMPLES.map((sample) => (
+        <div key={sample.id} className={styles.axisGroup}>
+          <p className={styles.axisGroupTitle}>{sample.title}</p>
+          <div className={styles.axisRow}>
+            {AXIS_SAMPLE_WIDTHS.map((width) => (
+              <div key={width.id} className={styles.axisCell}>
+                <span className={styles.axisWidthLabel}>{width.label}</span>
+                <ChartCardFrame
+                  className={cn(styles.axisCard, width.className)}
+                  title={sample.chart.title}
+                  tag={<Tag tone="accent">Personalizado</Tag>}
+                  footerMeta={{ n: 128, period: 'Últimos 7 dias' }}
+                >
+                  <AxisSampleChart sample={sample} />
+                </ChartCardFrame>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </Panel>
   );
 }
@@ -361,7 +412,7 @@ export function Foundations() {
         <div className={styles.heading}>
           <BudWordmark size="md" />
           <h1 className={styles.title}>Fundações</h1>
-          <p className={styles.subtitle}>Tokens, componentes e ícones das telas.</p>
+          <p className={styles.subtitle}>Cores, tipos, componentes e ícones das telas.</p>
         </div>
         <div className={styles.themeSwitch} role="group" aria-label="Tema">
           {THEME_OPTIONS.map((option) => (
@@ -387,6 +438,7 @@ export function Foundations() {
         <ChartAnatomyPanel />
         <FeedbackPanel />
         <ChartSpecsPanel />
+        <AxisLabelsPanel />
         <OverlaysPanel />
       </div>
     </main>

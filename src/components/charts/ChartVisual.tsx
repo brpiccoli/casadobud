@@ -12,13 +12,12 @@ import {
   PieChart,
   ResponsiveContainer,
   Tooltip,
-  XAxis,
-  YAxis,
 } from 'recharts';
 
 import { CHART_COLORS } from '@/features/charts/charts.constants';
 import type { DonutChart, SeriesChart } from '@/features/charts/charts.types';
 
+import { CategoryAxis, ValueAxis } from './ChartAxes';
 import { chartCardStyles as styles } from './ChartCard.styles';
 import { ChartTooltipContent } from './ChartTooltip';
 import type { ChartVisualProps, HighlightDotProps } from './ChartVisual.types';
@@ -28,11 +27,6 @@ const GRID_PROPS = {
   vertical: false,
 } as const;
 
-const AXIS_TICK = {
-  fill: CHART_COLORS.axis,
-  fontSize: 12,
-} as const;
-
 function HighlightDot({ cx, cy, index, highlightIndex }: HighlightDotProps) {
   if (index !== highlightIndex || cx === undefined || cy === undefined) {
     return <g key={`dot-${index}`} />;
@@ -40,20 +34,18 @@ function HighlightDot({ cx, cy, index, highlightIndex }: HighlightDotProps) {
   return <circle key={`dot-${index}`} cx={cx} cy={cy} r={4} fill={CHART_COLORS.primary} />;
 }
 
-function Axis({ show }: { show?: boolean }) {
-  if (!show) return null;
-  return <XAxis dataKey="label" axisLine={false} tickLine={false} tick={AXIS_TICK} interval={0} />;
-}
-
 function LineVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolean }) {
   const hasComparison = chart.points.some((point) => point.comparison !== undefined);
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={chart.points} margin={{ top: 12, right: 8, bottom: showAxis ? 8 : 4, left: 8 }}>
+      <LineChart
+        data={chart.points}
+        margin={{ top: 12, right: showAxis ? 16 : 8, bottom: showAxis ? 8 : 4, left: 8 }}
+      >
         <CartesianGrid {...GRID_PROPS} />
-        <Axis show={showAxis} />
-        <YAxis hide domain={['dataMin - 12', 'dataMax + 12']} />
+        <CategoryAxis show={showAxis} label={chart.eixoX} />
+        <ValueAxis show={showAxis} label={chart.eixoY} domain={['dataMin - 12', 'dataMax + 12']} />
         <Tooltip
           cursor={{ stroke: CHART_COLORS.grid }}
           content={<ChartTooltipContent />}
@@ -102,8 +94,8 @@ function BarVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolean
         barGap={4}
       >
         <CartesianGrid {...GRID_PROPS} />
-        <Axis show={showAxis} />
-        <YAxis hide />
+        <CategoryAxis show={showAxis} label={chart.eixoX} />
+        <ValueAxis show={showAxis} label={chart.eixoY} />
         <Tooltip
           cursor={{ fill: 'var(--muted)' }}
           content={<ChartTooltipContent />}
@@ -147,15 +139,18 @@ function AreaVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolea
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <AreaChart data={chart.points} margin={{ top: 12, right: 8, bottom: showAxis ? 8 : 0, left: 8 }}>
+      <AreaChart
+        data={chart.points}
+        margin={{ top: 12, right: showAxis ? 16 : 8, bottom: showAxis ? 8 : 0, left: 8 }}
+      >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={CHART_COLORS.primary} stopOpacity={0.28} />
             <stop offset="100%" stopColor={CHART_COLORS.primary} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <Axis show={showAxis} />
-        <YAxis hide domain={[0, 'dataMax + 10']} />
+        <CategoryAxis show={showAxis} label={chart.eixoX} />
+        <ValueAxis show={showAxis} label={chart.eixoY} domain={[0, 'dataMax + 10']} />
         <Tooltip
           cursor={{ stroke: CHART_COLORS.grid }}
           content={<ChartTooltipContent />}
@@ -184,7 +179,7 @@ function AreaVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolea
   );
 }
 
-function DonutVisual({ chart }: { chart: DonutChart }) {
+function DonutVisual({ chart, showCenter }: { chart: DonutChart; showCenter: boolean }) {
   const data = [
     { name: 'value', value: chart.percentage, fill: CHART_COLORS.primary },
     { name: 'rest', value: 100 - chart.percentage, fill: CHART_COLORS.tertiary },
@@ -212,20 +207,22 @@ function DonutVisual({ chart }: { chart: DonutChart }) {
           </Pie>
         </PieChart>
       </ResponsiveContainer>
-      <span className={styles.donutCenter}>{chart.percentage}%</span>
+      {showCenter ? <span className={styles.donutCenter}>{chart.percentage}%</span> : null}
     </>
   );
 }
 
-export function ChartVisual({ chart, showAxis = false }: ChartVisualProps) {
-  if (chart.kind === 'donut') return <DonutVisual chart={chart} />;
+export function ChartVisual({ chart, showAxis, showCenter = true }: ChartVisualProps) {
+  if (chart.kind === 'donut') return <DonutVisual chart={chart} showCenter={showCenter} />;
+
+  const axisVisible = showAxis ?? Boolean(chart.eixoX || chart.eixoY);
 
   switch (chart.kind) {
     case 'line':
-      return <LineVisual chart={chart} showAxis={showAxis} />;
+      return <LineVisual chart={chart} showAxis={axisVisible} />;
     case 'bar':
-      return <BarVisual chart={chart} showAxis={showAxis} />;
+      return <BarVisual chart={chart} showAxis={axisVisible} />;
     case 'area':
-      return <AreaVisual chart={chart} showAxis={showAxis} />;
+      return <AreaVisual chart={chart} showAxis={axisVisible} />;
   }
 }

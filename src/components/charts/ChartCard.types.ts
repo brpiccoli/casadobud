@@ -6,7 +6,9 @@ import type {
   DashboardPeriod,
 } from '@/features/charts/charts.types';
 
-export type ChartCardAction = 'rename' | 'duplicate' | 'expand' | 'delete';
+export type ChartCardAction = 'rename' | 'duplicate' | 'delete';
+
+export type ChartResizeAxis = 'x' | 'y' | 'xy';
 
 export interface ChartCardProps {
   chart: DashboardChart;
@@ -18,7 +20,7 @@ export interface ChartCardProps {
   dragging?: boolean;
   onSelect?: () => void;
   onMovePointerDown?: (event: PointerEvent<HTMLButtonElement>) => void;
-  onResizePointerDown?: (event: PointerEvent<HTMLButtonElement>) => void;
+  onResizePointerDown?: (event: PointerEvent<HTMLButtonElement>, axis: ChartResizeAxis) => void;
   showAxis?: boolean;
   onRetry?: () => void;
   /** Builder preview: sem menu ⋯ (Spec Novo gráfico). */
@@ -56,6 +58,8 @@ export interface ChartCardFrameProps {
   className?: string;
   bodyClassName?: string;
   footerClassName?: string;
+  /** Escopo do filtro de categoria do dashboard (ex.: "Sub-17, Sub-20" ou "todos"). */
+  scopeLabel?: string;
   editing?: boolean;
   highlighted?: boolean;
   selected?: boolean;
@@ -77,19 +81,21 @@ export interface RenameChartDialogProps {
   onConfirm: (title: string) => void;
 }
 
-export interface ExpandChartDialogProps {
-  chart: DashboardChart | null;
-  onClose: () => void;
-  onAction: (action: ChartCardAction, chart: DashboardChart) => void;
-  /** psicologo vê nomes; gestão só agregado */
-  papel?: 'psicologo' | 'gestao' | 'admin_instituicao';
-}
-
 export interface DashboardPeriodSelectProps {
   value: DashboardPeriod;
   onChange: (value: DashboardPeriod) => void;
   disabled?: boolean;
   cicloLabel?: string;
+}
+
+export interface DashboardCategorySelectProps {
+  /** Categorias do Elenco (grupos do psicólogo). */
+  options: string[];
+  /** Vazio = todas. */
+  value: string[];
+  onChange?: (value: string[]) => void;
+  /** Fora do modo edição o chip só informa o filtro ativo. */
+  readOnly?: boolean;
 }
 
 export interface ChartGridProps {
@@ -108,8 +114,6 @@ export interface ChartGridProps {
 
 export interface ChartEditToolbarProps {
   disabled?: boolean;
-  onExpand: () => void;
-  onShrink: () => void;
   onDelete: () => void;
   onFinish: () => void;
 }

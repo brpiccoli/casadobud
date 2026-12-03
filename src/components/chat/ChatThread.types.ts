@@ -1,4 +1,3 @@
-import type { ChartCardAction } from '@/components/charts/ChartCard.types';
 import type { BudChatMessage, GraphDraft } from '@/features/bud/bud.engine.types';
 
 export interface ChatThreadProps {
@@ -6,8 +5,8 @@ export interface ChatThreadProps {
   drafts: Record<string, GraphDraft>;
   onOpenGraph: (graphId: string) => void;
   onSaveGraph?: (graphId: string) => void;
-  onChartAction: (action: ChartCardAction, graphId: string) => void;
   onRetry?: () => void;
+  onPickAlternative?: (request: string) => void;
 }
 
 export interface ChatThreadMessageProps {
@@ -15,6 +14,6 @@ export interface ChatThreadMessageProps {
   drafts: Record<string, GraphDraft>;
   onOpenGraph: (graphId: string) => void;
   onSaveGraph?: (graphId: string) => void;
-  onChartAction: (action: ChartCardAction, graphId: string) => void;
   onRetry?: () => void;
+  onPickAlternative?: (request: string) => void;
 }

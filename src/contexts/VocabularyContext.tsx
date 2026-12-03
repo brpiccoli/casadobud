@@ -6,10 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import {
-  DEFAULT_MEMBER_TIPO,
-  NON_SELECTION_BANNER_BY_TIPO,
-} from '@/features/vocabulary/vocabulary.constants';
+import { DEFAULT_MEMBER_TIPO } from '@/features/vocabulary/vocabulary.constants';
 import type {
   InstituicaoTipo,
   MemberContext,
@@ -31,7 +28,6 @@ interface VocabularyContextValue {
   papel: MemberContext['papel'];
   vocabulario: VocabularyMap;
   t: (key: VocabularyKey, options?: TranslateOptions) => string;
-  nonSelectionBanner: string;
 }
 
 const VocabularyContext = createContext<VocabularyContextValue | undefined>(undefined);
@@ -70,7 +66,6 @@ export function VocabularyProvider({
       papel,
       vocabulario,
       t,
-      nonSelectionBanner: NON_SELECTION_BANNER_BY_TIPO[tipo],
     }),
     [tipo, instituicaoNome, papel, vocabulario, t],
   );

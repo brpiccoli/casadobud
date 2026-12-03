@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { ROUTES } from '@/constants/routes';
 import { MediaQuery } from '@/constants/styles';
-import { useVocabulary } from '@/contexts/VocabularyContext';
 import { shouldShowTestDataBadge } from '@/features/dataMode/dataMode.constants';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
@@ -21,16 +19,11 @@ function readCollapsed(): boolean {
 export function AppLayout() {
   const { pathname } = useLocation();
   const isDesktop = useMediaQuery(MediaQuery.desktop);
-  const { nonSelectionBanner } = useVocabulary();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerPathname, setDrawerPathname] = useState<string | null>(null);
 
   const drawerOpen = !isDesktop && drawerPathname === pathname;
   const showDockedSidebar = isDesktop && !collapsed;
-  const showBanner =
-    pathname.startsWith(ROUTES.chat) ||
-    pathname.startsWith(ROUTES.charts) ||
-    pathname.startsWith(ROUTES.profile);
   const showTestDataBadge = shouldShowTestDataBadge();
 
   useEffect(() => {
@@ -80,11 +73,6 @@ export function AppLayout() {
             onOpenMenu={handleOpenMenu}
           />
         )}
-        {showBanner ? (
-          <p className={styles.nonSelectionBanner} role="note">
-            {nonSelectionBanner}
-          </p>
-        ) : null}
         <Outlet />
       </main>
       {showTestDataBadge ? (

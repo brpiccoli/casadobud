@@ -37,7 +37,7 @@ function RenameChartForm({
     >
       <DialogHeader>
         <DialogTitle>Renomear gráfico</DialogTitle>
-        <DialogDescription>O nome aparece no card e no menu do dashboard.</DialogDescription>
+        <DialogDescription>O nome aparece no gráfico e no menu do dashboard.</DialogDescription>
       </DialogHeader>
       <div className="grid gap-2 py-1">
         <Label htmlFor="chart-title">Nome</Label>

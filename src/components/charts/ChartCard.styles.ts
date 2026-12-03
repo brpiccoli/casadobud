@@ -3,7 +3,8 @@ import { cva } from 'class-variance-authority';
 export const chartCardStyles = {
   header: 'flex items-center gap-2.5 px-4.5 pt-4 pb-1.5',
   title: 'min-w-0 flex-1 truncate text-body-lg font-medium text-foreground',
-  body: 'relative min-h-0 flex-1 px-4.5 pt-2.5 pb-2',
+  body: 'relative flex min-h-0 flex-1 flex-col overflow-hidden px-4.5 pt-2.5 pb-2',
+  plot: 'relative flex min-h-0 min-w-0 flex-1 items-center justify-center',
   footer: 'truncate px-4.5 pt-2 pb-3.5 text-meta text-foreground-subtle',
   footerMeta: 'flex flex-wrap items-center gap-x-2 gap-y-0.5 px-4.5 pt-2 pb-3.5 text-meta text-foreground-subtle',
   footerMetaSep: 'text-border-strong',
@@ -17,7 +18,10 @@ export const chartCardStyles = {
   legendDot: 'size-1.5 rounded-full',
   dragHandle: '-ml-1 touch-none text-muted-foreground hover:text-foreground',
   resizeHandle:
-    'absolute right-1.5 bottom-1.5 size-3.5 cursor-se-resize touch-none rounded-br border-r-[2.5px] border-b-[2.5px] border-foreground-subtle',
+    'absolute right-1.5 bottom-1.5 z-10 size-3.5 cursor-se-resize touch-none rounded-br border-r-[2.5px] border-b-[2.5px] border-foreground-subtle',
+  resizeEdgeX: 'absolute top-10 right-0 bottom-6 z-10 w-2 cursor-ew-resize touch-none',
+  resizeEdgeY: 'absolute right-6 bottom-0 left-6 z-10 h-2 cursor-ns-resize touch-none',
+  scope: 'px-4.5 pb-3 text-meta text-foreground-subtle',
 } as const;
 
 export const chartCardFrameVariants = cva(

@@ -1,12 +1,14 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
-import { ChartColumn, MessageCircle, PanelLeft, Plus, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { ChartColumn, MessageCircle, PanelLeft, Plus, Search, Users, X } from 'lucide-react';
 import { NavLink, useNavigate, useParams } from 'react-router';
 
 import { BudWordmark } from '@/components/brand/BudWordmark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { ROUTES } from '@/constants/routes';
+import { ROUTES, rosterPath } from '@/constants/routes';
+import { useVocabulary } from '@/contexts/VocabularyContext';
+import { rosterTitle } from '@/features/roster/roster.utils';
 import { useStaffConversationsQuery } from '@/hooks/useStaffConversationsQuery';
 import { cn } from '@/lib/utils';
 
@@ -17,7 +19,7 @@ import type { SidebarNavItem, SidebarProps } from './Sidebar.types';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
-const NAV_ITEMS: SidebarNavItem[] = [
+const BASE_NAV_ITEMS: SidebarNavItem[] = [
   { to: ROUTES.chat, label: 'Chat', icon: MessageCircle },
   { to: ROUTES.charts, label: 'Gráficos', icon: ChartColumn },
 ];
@@ -30,6 +32,7 @@ export function Sidebar({
 }: SidebarProps) {
   const navigate = useNavigate();
   const { conversationId } = useParams();
+  const { trilha, t } = useVocabulary();
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const { data: conversations = [], isPending, isError, refetch } = useStaffConversationsQuery();
@@ -43,6 +46,14 @@ export function Sidebar({
     setSearchInput('');
     setSearchQuery('');
   };
+
+  const navItems = useMemo<SidebarNavItem[]>(
+    () => [
+      ...BASE_NAV_ITEMS,
+      { to: rosterPath(trilha), label: rosterTitle(trilha, t), icon: Users },
+    ],
+    [trilha, t],
+  );
 
   // TODO(Bruno): /graficos → layout padrão por trilha/papel (99:5 clube · 147:3 instituição · 4:7 gestão).
   const chartsPath = ROUTES.charts;
@@ -104,7 +115,7 @@ export function Sidebar({
       </Button>
 
       <nav className={styles.nav}>
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to === ROUTES.charts ? chartsPath : to}

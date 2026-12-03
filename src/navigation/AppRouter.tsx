@@ -28,15 +28,23 @@ const lazyFoundations = async () => ({
   Component: (await import('@/pages/foundations/Foundations')).Foundations,
 });
 
+const lazyIntegration = async () => ({
+  Component: (await import('@/pages/integration/IntegrationStatus')).IntegrationStatus,
+});
+
 const devOnlyRoutes = import.meta.env.DEV
   ? [
       { path: ROUTES.foundations, lazy: lazyFoundations },
       { path: `${ROUTES.foundations}/voz`, lazy: lazyVoicePreview },
+      { path: ROUTES.integration, lazy: lazyIntegration },
     ]
   : [];
 
 const lazyFirstAccess = async () => ({
   Component: (await import('@/pages/auth/FirstAccess')).FirstAccess,
+});
+const lazyInviteLanding = async () => ({
+  Component: (await import('@/pages/invite/InviteLanding')).InviteLanding,
 });
 const lazyAthlete = async () => ({
   Component: (await import('@/pages/athletes/AthleteView')).AthleteView,
@@ -44,17 +52,14 @@ const lazyAthlete = async () => ({
 const lazyParticipant = async () => ({
   Component: (await import('@/pages/participants/ParticipantView')).ParticipantView,
 });
-const lazyPrescribeCheckin = async () => ({
-  Component: (await import('@/pages/club/PrescribeCheckin')).PrescribeCheckin,
+const lazyRoster = async () => ({
+  Component: (await import('@/pages/roster/Roster')).Roster,
 });
 const lazyRastreio = async () => ({
   Component: (await import('@/pages/club/RastreioOpcional')).RastreioOpcional,
 });
 const lazyAlertsCare = async () => ({
   Component: (await import('@/pages/alerts/AlertsCare')).AlertsCare,
-});
-const lazyIntegration = async () => ({
-  Component: (await import('@/pages/integration/IntegrationStatus')).IntegrationStatus,
 });
 
 const router = createBrowserRouter([
@@ -72,6 +77,7 @@ const router = createBrowserRouter([
   },
   { path: ROUTES.resetPassword, element: <ResetPassword /> },
   { path: ROUTES.firstAccess, lazy: lazyFirstAccess },
+  { path: `${ROUTES.invite}/:slug`, lazy: lazyInviteLanding },
   {
     element: <RequireAuth />,
     children: [
@@ -85,12 +91,12 @@ const router = createBrowserRouter([
           { path: ROUTES.charts, lazy: lazyCharts },
           { path: ROUTES.chartBuilder, lazy: lazyChartBuilder },
           { path: `${ROUTES.chartBuilder}/:graphId`, lazy: lazyChartBuilder },
+          { path: ROUTES.roster, lazy: lazyRoster },
+          { path: ROUTES.participant, lazy: lazyRoster },
           { path: `${ROUTES.athlete}/:participanteId`, lazy: lazyAthlete },
           { path: `${ROUTES.participant}/:participanteId`, lazy: lazyParticipant },
-          { path: ROUTES.prescribeCheckin, lazy: lazyPrescribeCheckin },
           { path: ROUTES.rastreioOpcional, lazy: lazyRastreio },
           { path: ROUTES.alertsCare, lazy: lazyAlertsCare },
-          { path: ROUTES.integration, lazy: lazyIntegration },
           { path: ROUTES.profile, lazy: lazyProfile },
           { path: ROUTES.profileNotifications, lazy: lazyProfileNotifications },
         ],

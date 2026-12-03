@@ -18,13 +18,14 @@ import { cn } from '@/lib/utils';
 
 import { ChartCard } from './ChartCard';
 import { chartGridStyles as styles } from './ChartGrid.styles';
-import type { ChartGridProps } from './ChartCard.types';
+import type { ChartGridProps, ChartResizeAxis } from './ChartCard.types';
 
 const GRID_GAP = 16;
 
 interface DragState {
   id: string;
   mode: 'move' | 'resize';
+  axis: ChartResizeAxis;
   origin: ChartLayout;
   proposed: ChartLayout;
   startX: number;
@@ -93,7 +94,11 @@ export function ChartGrid({
       const proposed =
         current.mode === 'resize'
           ? clampLayout(
-              { ...current.origin, w: current.origin.w + deltaX, h: current.origin.h + deltaY },
+              {
+                ...current.origin,
+                w: current.origin.w + (current.axis === 'y' ? 0 : deltaX),
+                h: current.origin.h + (current.axis === 'x' ? 0 : deltaY),
+              },
               chart.kind,
             )
           : clampLayout(
@@ -138,6 +143,7 @@ export function ChartGrid({
     event: ReactPointerEvent<HTMLButtonElement>,
     chart: DashboardChart,
     mode: DragState['mode'],
+    axis: ChartResizeAxis = 'xy',
   ) => {
     if (!editing || stacked || event.button !== 0) return;
     event.preventDefault();
@@ -147,6 +153,7 @@ export function ChartGrid({
     const next: DragState = {
       id: chart.id,
       mode,
+      axis,
       origin: chart.layout,
       proposed: chart.layout,
       startX: event.clientX,
@@ -183,7 +190,7 @@ export function ChartGrid({
               onSelect={() => onSelect(chart.id)}
               onAction={onAction}
               onMovePointerDown={(event) => beginDrag(event, chart, 'move')}
-              onResizePointerDown={(event) => beginDrag(event, chart, 'resize')}
+              onResizePointerDown={(event, axis) => beginDrag(event, chart, 'resize', axis)}
               onAlertOpen={onAlertOpen}
               onPrescribeCheckin={onPrescribeCheckin}
             />

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { CATEGORY_LABELS, SQUAD_CATEGORIES } from '@/features/bud/bud.constants';
 import {
   athletesPatch,
@@ -28,6 +29,14 @@ export function ChartAthletesPopover({
   onApply,
   trigger,
 }: ChartAthletesPopoverProps) {
+  const { t } = useVocabulary();
+  const participante = t('participante');
+  const participantes = t('participante', { plural: true });
+  const conjunto = t('conjunto');
+  const allLabel =
+    conjunto === 'elenco'
+      ? 'Todo o elenco'
+      : `${conjunto.charAt(0).toUpperCase()}${conjunto.slice(1)}`;
   const [query, setQuery] = useState('');
   const [draftIds, setDraftIds] = useState<string[]>(atletas.modo === 'selecao' ? atletas.ids : []);
   const allMode = draftIds.length === 0;
@@ -59,9 +68,9 @@ export function ChartAthletesPopover({
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar atleta"
+              placeholder={`Buscar ${participante}`}
               className={styles.input}
-              aria-label="Buscar atleta"
+              aria-label={`Buscar ${participante}`}
             />
           </div>
         </div>
@@ -73,9 +82,9 @@ export function ChartAthletesPopover({
               onCheckedChange={(checked) => {
                 if (checked) setDraftIds([]);
               }}
-              aria-label="Todo o elenco"
+              aria-label={allLabel}
             />
-            Todo o elenco
+            {allLabel}
           </label>
 
           <p className={styles.section}>Grupos</p>
@@ -98,12 +107,14 @@ export function ChartAthletesPopover({
                   aria-label={CATEGORY_LABELS[category]}
                 />
                 {CATEGORY_LABELS[category]}
-                <span className={styles.groupMeta}>{counts[category]} atletas</span>
+                <span className={styles.groupMeta}>
+                  {counts[category]} {participantes}
+                </span>
               </label>
             );
           })}
 
-          <p className={styles.section}>Atletas</p>
+          <p className={styles.section}>{t('participante', { plural: true, maiuscula: true })}</p>
           {filtered.map((athlete) => {
             const checked = !allMode && draftIds.includes(athlete.id);
             return (

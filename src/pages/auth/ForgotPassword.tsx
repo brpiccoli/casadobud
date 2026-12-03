@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, MailCheck, Mail } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
 import { AuthField } from '@/components/auth/AuthField';
@@ -18,12 +18,24 @@ import { authPageStyles as styles } from './auth.styles';
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
+type ForgotPasswordLocationState = {
+  forgotPasswordEmail?: string;
+};
+
 export function ForgotPassword() {
   const { requestPasswordReset } = useAuth();
   const { t } = useVocabulary();
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const locationEmail = (location.state as ForgotPasswordLocationState | null)?.forgotPasswordEmail;
+  const isSentRoute = location.pathname === ROUTES.forgotPasswordSent;
+  const [sentTo, setSentTo] = useState<string | null>(
+    isSentRoute && locationEmail ? locationEmail : null,
+  );
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
+  const [cooldown, setCooldown] = useState(
+    isSentRoute && locationEmail ? RESEND_COOLDOWN_SECONDS : 0,
+  );
 
   const {
     register,
@@ -33,6 +45,12 @@ export function ForgotPassword() {
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: { email: '' },
   });
+
+  useEffect(() => {
+    if (isSentRoute && !locationEmail) {
+      navigate(ROUTES.forgotPassword, { replace: true });
+    }
+  }, [isSentRoute, locationEmail, navigate]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -46,6 +64,10 @@ export function ForgotPassword() {
     await requestPasswordReset(email);
     setSentTo(email);
     setCooldown(RESEND_COOLDOWN_SECONDS);
+    navigate(ROUTES.forgotPasswordSent, {
+      replace: true,
+      state: { forgotPasswordEmail: email } satisfies ForgotPasswordLocationState,
+    });
   });
 
   const handleResend = async () => {

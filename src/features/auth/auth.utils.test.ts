@@ -1,4 +1,4 @@
-import { isEmailAllowed, parseEmailList } from './auth.utils';
+import { buildFirstAccessSubtitle, isEmailAllowed, parseEmailList } from './auth.utils';
 
 describe('parseEmailList', () => {
   it('returns an empty list when the value is missing or blank', () => {
@@ -28,5 +28,16 @@ describe('isEmailAllowed', () => {
   it('blocks unlisted or missing emails', () => {
     expect(isEmailAllowed('atleta@gmail.com', allowed)).toBe(false);
     expect(isEmailAllowed(undefined, allowed)).toBe(false);
+  });
+});
+
+describe('buildFirstAccessSubtitle', () => {
+  it('inclui a instituição quando houver', () => {
+    expect(buildFirstAccessSubtitle('Aurora Logística')).toContain('para a Aurora Logística');
+    expect(buildFirstAccessSubtitle('Aurora Logística')).toContain('O link vale por 7 dias');
+  });
+
+  it('omite a instituição quando ausente', () => {
+    expect(buildFirstAccessSubtitle(null)).not.toContain('para a');
   });
 });

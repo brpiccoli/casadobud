@@ -9,4 +9,6 @@ export interface ChartBuilderFiltersProps {
   grupoLabel?: string;
   participantesLabel?: string;
   conjuntoLabel?: string;
+  /** Abre o painel de fonte (ex.: check-in prescrito). */
+  onOpenSource?: () => void;
 }

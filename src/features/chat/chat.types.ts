@@ -9,7 +9,7 @@ export interface ChatSuggestion {
   icon: LucideIcon;
 }
 
-export type ChatAttachment = BudMessageAttachment & { metric?: BudMetric };
+export type ChatAttachment = BudMessageAttachment & { metric?: BudMetric; file?: File };
 
 export type ChatFileAttachmentKind = Extract<ChatAttachment['kind'], 'image' | 'file'>;
 

@@ -2,10 +2,8 @@ import { DEFAULT_CHART_LAYOUTS } from './charts.constants';
 import {
   applyLayoutChange,
   clampLayout,
-  expandLayout,
   findPlacement,
   layoutsOverlap,
-  shrinkLayout,
 } from './charts.layout';
 import { buildDashboardChartsMock } from './charts.mocks';
 
@@ -42,17 +40,18 @@ describe('charts.layout', () => {
     expect(layoutsOverlap(moved!.layout, fila!.layout)).toBe(false);
   });
 
-  it('expande e compacta respeitando o tamanho mínimo do tipo', () => {
-    const compact = DEFAULT_CHART_LAYOUTS.semaforo_bemestar;
-    const expanded = expandLayout(compact, 'semaforo');
-    expect(expanded.w).toBeGreaterThan(compact.w);
-    expect(shrinkLayout(expanded, 'semaforo')).toEqual({
-      ...compact,
-      ...DEFAULT_CHART_LAYOUTS.semaforo_bemestar,
-      w: 5,
-      h: 2,
-      x: compact.x,
-      y: compact.y,
+  it('mantém o card entre 3 e 12 colunas e entre 2 e 8 linhas ao redimensionar', () => {
+    expect(clampLayout({ x: 0, y: 0, w: 1, h: 1 }, 'bar')).toEqual({ x: 0, y: 0, w: 3, h: 2 });
+    expect(clampLayout({ x: 0, y: 0, w: 20, h: 20 }, 'line')).toEqual({
+      x: 0,
+      y: 0,
+      w: 12,
+      h: 8,
     });
+  });
+
+  it('deixa o KPI ficar mais baixo que os demais tipos', () => {
+    expect(clampLayout({ x: 0, y: 0, w: 4, h: 1 }, 'kpi').h).toBe(1);
+    expect(clampLayout({ x: 0, y: 0, w: 4, h: 1 }, 'line').h).toBe(2);
   });
 });

@@ -19,3 +19,12 @@ export function maskEmail(email: string): string {
   if (local.length <= 2) return `${local[0] ?? ''}***@${domain}`;
   return `${local[0]}***${local[local.length - 1]}@${domain}`;
 }
+
+/** Copy humana do primeiro acesso (152:486) — sem jargão técnico. */
+export function buildFirstAccessSubtitle(institutionName: string | null | undefined): string {
+  const institution = institutionName?.trim();
+  if (institution) {
+    return `Sua conta na casadobud já foi criada pelo time do Bud para a ${institution}. Defina uma senha para o primeiro acesso. O link vale por 7 dias.`;
+  }
+  return 'Sua conta na casadobud já foi criada pelo time do Bud. Defina uma senha para o primeiro acesso. O link vale por 7 dias.';
+}

@@ -2,7 +2,10 @@ import { ROUTES } from '@/constants/routes';
 
 import type { BudToolExecutor, GraphDraftSource } from './bud.engine.types';
 import { isIllustrativeData } from './bud.guardrails';
+import { UNAVAILABLE_MESSAGES, buildRefusal } from './bud.refusal';
 import { buildPendingConfirmation, getActiveSpec, type BudStore } from './bud.store';
+import type { CheckinGraphPort } from '@/features/checkins/checkins.graph';
+
 import type {
   BudCategory,
   BudToolArgsMap,
@@ -17,6 +20,7 @@ import type {
   Serie,
   SessionContext,
 } from './bud.types';
+import { axisVocabularyFor, isCheckinSource, withDefaultAxes } from './graphSpec.axes';
 import {
   applyGraphPatch,
   buildGraphTitle,
@@ -30,6 +34,8 @@ export interface BudToolExecutorDeps {
   threadKey: string;
   source: GraphDraftSource;
   fetchSeries: (query: MetricQuery) => Promise<Serie[]>;
+  /** Fonte "Check-in prescrito": nomes e séries do check-in escolhido (checkins.service). */
+  checkin?: CheckinGraphPort;
   saveToDashboard: (spec: GraphSpec) => Promise<string>;
   createId: () => string;
 }
@@ -75,15 +81,18 @@ function noData(nome: BudToolName): BudToolOutcome {
 }
 
 function buildQueryProbe(query: MetricQuery): GraphSpec {
-  return {
-    ...query,
-    id: 'consulta',
-    titulo: '',
-    versao: 1,
-    origem: 'chat',
-    tipo: 'barras',
-    series: [],
-  };
+  return withDefaultAxes(
+    {
+      ...query,
+      id: 'consulta',
+      titulo: '',
+      versao: 1,
+      origem: 'chat',
+      tipo: 'barras',
+      series: [],
+    },
+    axisVocabularyFor('clube'),
+  );
 }
 
 export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphActions {
@@ -106,9 +115,31 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
     const validation = validateGraphSpec(spec, allowedCategories(context));
     if (!validation.ok) return { ok: false, outcome: failure(nome, validation) };
 
+    if (isCheckinSource(validation.spec) && validation.spec.checkin) {
+      if (!deps.checkin) {
+        return {
+          ok: false,
+          outcome: failure(nome, {
+            ok: false,
+            erro: 'integracao_pendente',
+            mensagem: 'Os check-ins ficam disponíveis quando o app estiver conectado.',
+          }),
+        };
+      }
+      const series = await deps.checkin.fetchSeries(validation.spec.checkin);
+      return { ok: true, spec: { ...validation.spec, series } };
+    }
+
     const series = await deps.fetchSeries(toMetricQuery(validation.spec));
     if (!hasSeriesData(series)) return { ok: false, outcome: noData(nome) };
     return { ok: true, spec: { ...validation.spec, series } };
+  };
+
+  const resolveCheckin = async <T extends { checkin?: GraphSpec['checkin'] }>(
+    input: T,
+  ): Promise<T> => {
+    if (!input.checkin || !deps.checkin) return input;
+    return { ...input, checkin: await deps.checkin.resolve(input.checkin) };
   };
 
   const save = async (nome: BudToolName, graphId: string): Promise<BudToolOutcome | null> => {
@@ -135,14 +166,18 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
         ilustrativo: isIllustrativeData(context.dados_modo),
       });
     },
-    criar_grafico: async ({ spec }, context) => {
-      const draftSpec: GraphSpec = {
-        ...spec,
-        id: deps.createId(),
-        versao: 1,
-        titulo: spec.titulo?.trim() || buildGraphTitle(spec),
-        series: [],
-      };
+    criar_grafico: async ({ spec: input }, context) => {
+      const spec = await resolveCheckin(input);
+      const draftSpec: GraphSpec = withDefaultAxes(
+        {
+          ...spec,
+          id: deps.createId(),
+          versao: 1,
+          titulo: spec.titulo?.trim() || buildGraphTitle(spec),
+          series: [],
+        },
+        axisVocabularyFor(context.usuario.instituicao_tipo),
+      );
       const prepared = await withSeries('criar_grafico', draftSpec, context);
       if (!prepared.ok) return prepared.outcome;
 
@@ -151,7 +186,8 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
       store.updateThread(deps.threadKey, { focusGraphId: prepared.spec.id });
       return success('criar_grafico', { id: prepared.spec.id, versao: 1 });
     },
-    ajustar_grafico: async ({ id, patch }, context) => {
+    ajustar_grafico: async ({ id, patch: rawPatch }, context) => {
+      const patch = await resolveCheckin(rawPatch);
       const draft = findDraft(id);
       const current = getActiveSpec(draft ?? undefined);
       if (!draft || !current) return notFound('ajustar_grafico', id);
@@ -159,6 +195,7 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
       const latestVersion = Math.max(...draft.versions.map((version) => version.versao));
       const next = applyGraphPatch({ ...current, versao: latestVersion }, patch, {
         keepTitle: draft.titleLocked,
+        vocabulary: axisVocabularyFor(context.usuario.instituicao_tipo),
       });
       const prepared = await withSeries('ajustar_grafico', next, context);
       if (!prepared.ok) return prepared.outcome;
@@ -207,6 +244,14 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
       const error = await save('confirmar_por_voz', id);
       return error ?? success('confirmar_por_voz', { id, status: 'salvo' });
     },
+    explicar_recusa: async ({ regra }, context) =>
+      success('explicar_recusa', buildRefusal({ regra, tipo: context.usuario.instituicao_tipo })),
+    ferramenta_indisponivel: async ({ motivo }) =>
+      failure('ferramenta_indisponivel', {
+        ok: false,
+        erro: motivo === 'parametro_invalido' ? 'spec_invalido' : motivo,
+        mensagem: UNAVAILABLE_MESSAGES[motivo],
+      }),
   };
 
   const execute = (call: BudToolCall, context: SessionContext): Promise<BudToolOutcome> => {
@@ -221,12 +266,16 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
     execute,
     getActiveSpec: (graphId) => getActiveSpec(findDraft(graphId) ?? undefined),
     createGraph: (spec, context) => handlers.criar_grafico({ spec }, context),
-    updateActiveVersion: async (graphId, patch, context) => {
+    updateActiveVersion: async (graphId, rawPatch, context) => {
+      const patch = await resolveCheckin(rawPatch);
       const draft = findDraft(graphId);
       const current = getActiveSpec(draft ?? undefined);
       if (!draft || !current) return notFound('ajustar_grafico', graphId);
 
-      const next = applyGraphPatch(current, patch, { keepTitle: draft.titleLocked });
+      const next = applyGraphPatch(current, patch, {
+        keepTitle: draft.titleLocked,
+        vocabulary: axisVocabularyFor(context.usuario.instituicao_tipo),
+      });
       const prepared = await withSeries(
         'ajustar_grafico',
         { ...next, versao: current.versao },

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useAuth } from '@/contexts/AuthContext';
+import { useVocabulary } from '@/contexts/VocabularyContext';
 import { toDashboardChart } from '@/features/bud/graphSpec.utils';
 import { NEW_CHART_FOOTER } from '@/features/charts/charts.constants';
 import { readDashboardCharts } from '@/features/charts/charts.service';
@@ -18,23 +19,25 @@ export function useVoiceSession(threadKey: string) {
   const chat = useChatSession();
   const { user } = useAuth();
   const { displayName } = useCurrentStaff();
+  const { tipo } = useVocabulary();
   const addDashboardChart = useAddDashboardChart();
   const userId = user?.id ?? '';
-  const latest = useRef({ displayName, addDashboardChart, chat, userId });
+  const latest = useRef({ displayName, tipo, addDashboardChart, chat, userId });
   const [session, setSession] = useState<VoiceSession | null>(null);
 
   useEffect(() => {
-    latest.current = { displayName, addDashboardChart, chat, userId };
-  }, [addDashboardChart, chat, displayName, userId]);
+    latest.current = { displayName, tipo, addDashboardChart, chat, userId };
+  }, [addDashboardChart, chat, displayName, tipo, userId]);
 
   useEffect(() => {
     const created = createVoiceSession({
       io: createBrowserVoiceIO(),
       store: latest.current.chat.store,
-      brain: latest.current.chat.brain,
+      brain: latest.current.chat.localBrain,
       roster: latest.current.chat.roster,
       threadKey,
       getUserName: () => latest.current.displayName,
+      getInstitutionTipo: () => latest.current.tipo,
       createId: () => latest.current.chat.createId(),
       getDashboardCharts: () =>
         latest.current.userId ? readDashboardCharts(latest.current.userId) : [],

@@ -1,4 +1,4 @@
-import { applyPeriodToCharts, insertChart } from './charts.utils';
+import { applyGroupsToCharts, applyPeriodToCharts, insertChart } from './charts.utils';
 import { buildDefaultDashboard } from './charts.mocks';
 import { readStoredDashboard, writeStoredDashboard } from './charts.storage';
 import type {
@@ -63,10 +63,28 @@ export function persistDashboardCharts(
       items: charts,
       periodoGlobal: current.periodoGlobal ?? DEFAULT_DASHBOARD_PERIOD,
       customRangeDays: current.customRangeDays ?? DEFAULT_CUSTOM_RANGE_DAYS,
+      ...(current.filtroGrupos ? { filtroGrupos: current.filtroGrupos } : {}),
     },
     storage,
   );
   return charts;
+}
+
+export function readDashboardGroups(
+  userId: string,
+  seed: DashboardSeedContext = { trilha: 'clube', papel: 'psicologo' },
+  storage: Storage = window.localStorage,
+): string[] {
+  return canonicalStore(userId, seed, storage).filtroGrupos ?? [];
+}
+
+export function persistDashboardGroups(
+  userId: string,
+  groups: string[],
+  storage: Storage = window.localStorage,
+): void {
+  const current = readStoredDashboard(userId, storage);
+  writeStoredDashboard(userId, { ...current, version: 2, filtroGrupos: groups }, storage);
 }
 
 export function persistDashboardPeriod(
@@ -93,8 +111,9 @@ export async function fetchDashboardCharts(
   userId: string,
   period: DashboardPeriod,
   seed: DashboardSeedContext = { trilha: 'clube', papel: 'psicologo' },
+  groups: string[] = [],
 ): Promise<DashboardChart[]> {
-  return applyPeriodToCharts(readDashboardCharts(userId, seed), period);
+  return applyGroupsToCharts(applyPeriodToCharts(readDashboardCharts(userId, seed), period), groups);
 }
 
 export async function saveDashboardCharts(

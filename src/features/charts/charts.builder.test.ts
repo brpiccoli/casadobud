@@ -1,6 +1,7 @@
 import { PLACEHOLDER_ALLOWED_CATEGORIES } from '@/features/bud/bud.constants';
 import { buildAthleteRosterMock } from '@/features/bud/bud.mocks';
 import { buildTestSpec } from '@/features/bud/bud.testUtils';
+import { axisVocabularyFor, withDefaultAxes } from '@/features/bud/graphSpec.axes';
 import { isComparison, validateGraphSpec } from '@/features/bud/graphSpec.utils';
 
 import {
@@ -35,7 +36,13 @@ describe('templates do modal', () => {
       const spec = buildTemplateSpec(template.tipo);
       expect(spec.origem).toBe('predefinido');
       const result = validateGraphSpec(
-        { ...spec, id: template.tipo, versao: 1, titulo: '', series: [] },
+        {
+          ...withDefaultAxes(spec, axisVocabularyFor('clube')),
+          id: template.tipo,
+          versao: 1,
+          titulo: '',
+          series: [],
+        },
         PLACEHOLDER_ALLOWED_CATEGORIES,
       );
       expect(result.ok).toBe(true);

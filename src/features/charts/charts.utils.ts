@@ -1,4 +1,11 @@
-import { COPY_SUFFIX } from './charts.constants';
+import { formatPessoasSairamNotice, K_ANONIMATO } from '@/features/integration';
+
+import {
+  CATEGORY_FILTER_ALL_LABEL,
+  CATEGORY_FILTER_SCOPE_ALL,
+  COPY_SUFFIX,
+  PRESETS_WITHOUT_GROUP_FILTER,
+} from './charts.constants';
 import { findPlacement, sizeForKind } from './charts.layout';
 import type { DashboardChart, DashboardPeriod, KpiTrend } from './charts.types';
 
@@ -105,19 +112,18 @@ function trendFromCaption(caption: string): KpiTrend {
   return 'flat';
 }
 
-export function applyPeriodToChart(chart: DashboardChart, period: DashboardPeriod): DashboardChart {
-  const scale = PERIOD_VALUE_SCALE[period];
-  if (scale === 1) return chart;
-
-  if (
+function isScaleOnlyKind(chart: DashboardChart): boolean {
+  return (
     chart.kind === 'alert_queue' ||
     chart.kind === 'compliance' ||
     chart.kind === 'retrato' ||
     chart.kind === 'semaforo' ||
     chart.kind === 'engagement'
-  ) {
-    return chart;
-  }
+  );
+}
+
+function scaleChartValues(chart: DashboardChart, scale: number): DashboardChart {
+  if (scale === 1 || isScaleOnlyKind(chart)) return chart;
 
   if (chart.kind === 'kpi') {
     const caption = scaleLabeledValue(chart.caption, scale);
@@ -136,12 +142,11 @@ export function applyPeriodToChart(chart: DashboardChart, period: DashboardPerio
     };
   }
 
-  const points =
-    period === 'last7Days' ? chart.points.slice(0, 7) : chart.points.map((point) => ({ ...point }));
+  if (chart.kind !== 'line' && chart.kind !== 'bar' && chart.kind !== 'area') return chart;
 
   return {
     ...chart,
-    points: points.map((point) => ({
+    points: chart.points.map((point) => ({
       ...point,
       value: scaleNumber(point.value, scale),
       comparison: point.comparison === undefined ? undefined : scaleNumber(point.comparison, scale),
@@ -149,9 +154,83 @@ export function applyPeriodToChart(chart: DashboardChart, period: DashboardPerio
   };
 }
 
+export function applyPeriodToChart(chart: DashboardChart, period: DashboardPeriod): DashboardChart {
+  const scaled = scaleChartValues(chart, PERIOD_VALUE_SCALE[period]);
+  if (period !== 'last7Days') return scaled;
+  if (scaled.kind !== 'line' && scaled.kind !== 'bar' && scaled.kind !== 'area') return scaled;
+  return { ...scaled, points: scaled.points.slice(0, 7) };
+}
+
 export function applyPeriodToCharts(
   charts: DashboardChart[],
   period: DashboardPeriod,
 ): DashboardChart[] {
   return charts.map((chart) => applyPeriodToChart(chart, period));
+}
+
+export function acceptsGroupFilter(chart: DashboardChart): boolean {
+  if (!chart.presetId) return true;
+  return !PRESETS_WITHOUT_GROUP_FILTER.includes(chart.presetId);
+}
+
+function groupScale(groups: string[]): number {
+  const seed = [...groups].sort().join('|');
+  const hash = [...seed].reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) % 997, 7);
+  return 0.72 + (hash % 40) / 100;
+}
+
+export function applyGroupsToChart(chart: DashboardChart, groups: string[]): DashboardChart {
+  if (groups.length === 0) return chart.groupScope ? { ...chart, groupScope: undefined } : chart;
+  if (!acceptsGroupFilter(chart)) return { ...chart, groupScope: CATEGORY_FILTER_SCOPE_ALL };
+  return { ...scaleChartValues(chart, groupScale(groups)), groupScope: groups.join(', ') };
+}
+
+export function applyGroupsToCharts(charts: DashboardChart[], groups: string[]): DashboardChart[] {
+  return charts.map((chart) => applyGroupsToChart(chart, groups));
+}
+
+/** Conta atletas no recorte do filtro de categorias (vazio = elenco todo). */
+export function countAthletesInGroups(
+  athletes: ReadonlyArray<{ categoria: string }>,
+  groups: readonly string[],
+): number {
+  if (groups.length === 0) return athletes.length;
+  const selected = new Set(groups);
+  return athletes.filter((athlete) => selected.has(athlete.categoria)).length;
+}
+
+/**
+ * Após vinculo.revogado: aviso “N pessoa(s) saiu/saíram do grupo” e vazio k&lt;5 nos agregados.
+ */
+export function applyVinculoRevogadoEffects(
+  charts: DashboardChart[],
+  options: { departedCount: number; activeCount: number },
+): DashboardChart[] {
+  const notice = formatPessoasSairamNotice(options.departedCount);
+  const belowK = options.activeCount > 0 && options.activeCount < K_ANONIMATO;
+
+  return charts.map((chart) => {
+    if (!acceptsGroupFilter(chart) || chart.kind === 'alert_queue') {
+      return chart;
+    }
+
+    const footerMeta = {
+      ...chart.footerMeta,
+      n: options.activeCount,
+      notices: [notice, chart.footerMeta?.notices].filter(Boolean).join(' · ') || undefined,
+    };
+
+    if (belowK) {
+      return { ...chart, status: 'K_ANONIMATO', footerMeta };
+    }
+
+    if (!notice) return chart.footerMeta?.n === options.activeCount ? chart : { ...chart, footerMeta };
+    return { ...chart, footerMeta };
+  });
+}
+
+export function categoryFilterLabel(groups: string[]): string {
+  if (groups.length === 0) return CATEGORY_FILTER_ALL_LABEL;
+  if (groups.length === 1) return groups[0];
+  return `${groups.length} categorias`;
 }

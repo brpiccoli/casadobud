@@ -1,62 +1,140 @@
-import { fetchParticipanteById } from '@/features/alerts/alerts.service';
-import type { ParticipanteSeed } from '@/features/alerts/alerts.types';
+import {
+  fecharAlerta,
+  fetchAlertasAbertos,
+  fetchParticipanteById,
+  resetAlertasFechados,
+} from '@/features/alerts/alerts.service';
+import { CADENCIA_SHORT_LABELS } from '@/features/checkins/checkins.constants';
+import {
+  listAthleteCheckins,
+  resetCheckinsStore,
+  type AthleteCheckinPrescricao,
+} from '@/features/checkins/checkins.service';
+import { daysRemaining, isStandardModelo, scheduledDays } from '@/features/checkins/checkins.utils';
+import { fetchParticipantIntegrationSync } from '@/features/integration';
 
-import type { AthleteClinicalSnapshot } from './athletes.types';
+import { buildAthleteSeed } from './athletes.mocks';
+import type {
+  AthleteCheckinSeries,
+  AthleteClinicalSnapshot,
+  AthleteIntervention,
+  AthletePrescricao,
+  RegisterInterventionInput,
+} from './athletes.types';
+import { formatDayMonth, sortInterventions } from './athletes.utils';
 
-/** Mock até RPCs `obter_participante` / `obter_escores_janela` / `obter_baseline`. */
+interface AthletesStore {
+  intervencoes: Map<string, AthleteIntervention[]>;
+}
+
+let store: AthletesStore = { intervencoes: new Map() };
+
+export function resetAthletesStore(): void {
+  store = { intervencoes: new Map() };
+  resetAlertasFechados();
+  resetCheckinsStore();
+}
+
+function toDate(dateKey: string): Date {
+  const [year = 0, month = 1, day = 1] = dateKey.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function buildPrescribedSeries({
+  prescricao,
+  modelo,
+  respostas,
+}: AthleteCheckinPrescricao): AthleteCheckinSeries {
+  const dates = [...new Set(respostas.map((item) => item.data))].sort();
+  return {
+    id: prescricao.id,
+    nome: modelo.nome,
+    status: prescricao.estado === 'ativa' ? 'ativo' : 'encerrado',
+    respondidos: dates.length,
+    total: scheduledDays(prescricao),
+    dias: dates.map((date) => formatDayMonth(toDate(date))),
+    itens: modelo.itens.map((item) => ({
+      id: item.id,
+      label: item.label,
+      valores: dates.map(
+        (date) =>
+          respostas.find((resposta) => resposta.data === date && resposta.itemId === item.id)
+            ?.valor ?? 0,
+      ),
+    })),
+  };
+}
+
+function buildPrescribedPrescricao(
+  { prescricao, respostas }: AthleteCheckinPrescricao,
+  now: Date,
+): AthletePrescricao {
+  const answered = new Set(respostas.map((item) => item.data)).size;
+  const due = scheduledDays(prescricao, now);
+  return {
+    cadencia: CADENCIA_SHORT_LABELS[prescricao.cadencia],
+    diasRestantes: daysRemaining(prescricao.fim, now),
+    adesaoPct: due === 0 ? 0 : Math.min(100, Math.round((answered / due) * 100)),
+  };
+}
+
+/**
+ * Mock em memória até as RPCs `obter_participante`, `obter_escores_janela`,
+ * `obter_baseline` e `registrar_intervencao`. A nota da intervenção fica só aqui:
+ * nunca é lida pelo chat, pelo modelo nem por integrações.
+ */
 export async function fetchAthleteClinical(
   participanteId: string,
 ): Promise<AthleteClinicalSnapshot | null> {
   const participante = await fetchParticipanteById(participanteId);
   if (!participante) return null;
-  return buildSnapshot(participante);
+
+  const [alertas, sync] = await Promise.all([
+    fetchAlertasAbertos(),
+    fetchParticipantIntegrationSync(participanteId),
+  ]);
+  const abertos = alertas.filter((alerta) => alerta.participanteId === participanteId);
+  const now = new Date();
+  const seed = buildAthleteSeed(participante, abertos, now);
+  const prescribed = listAthleteCheckins(participanteId);
+  const active = prescribed.find((item) => item.prescricao.estado === 'ativa');
+
+  return {
+    ...seed,
+    prescricao: active ? buildPrescribedPrescricao(active, now) : seed.prescricao,
+    checkins: [
+      ...prescribed.filter((item) => !isStandardModelo(item.modelo)).map(buildPrescribedSeries),
+      ...seed.checkins,
+    ],
+    intervencoes: sortInterventions([
+      ...seed.intervencoes,
+      ...(store.intervencoes.get(participanteId) ?? []),
+    ]),
+    vinculoRevogadoEm: sync.vinculoRevogado?.revogadoEm ?? null,
+    vinculoRevogado: sync.vinculoRevogado,
+  };
 }
 
-function buildSnapshot(participante: ParticipanteSeed): AthleteClinicalSnapshot {
-  const baselineReady = participante.checkinsCount >= 10;
-  return {
-    participante,
-    alertasAbertos: participante.id === 'atl-s17-01' ? 1 : participante.id === 'atl-s17-03' ? 1 : 0,
-    prescricao: participante.prescricaoAtiva
-      ? {
-          cadencia: 'diario',
-          diasRestantes: 18,
-          adesaoPct: Math.min(100, Math.round((participante.checkinsCount / 28) * 100)),
-        }
-      : null,
-    linhaTempo: [
-      { id: 'j1', label: 'Pré-temporada', phq9: 8, gad7: 6, marco: null },
-      { id: 'j2', label: 'Meio', phq9: 11, gad7: 9, marco: 'Lesão' },
-    ],
-    radar: [
-      { dominio: 'Ansiedade', atual: 62, anterior: 48 },
-      { dominio: 'Depressão', atual: 55, anterior: 40 },
-      { dominio: 'Álcool', atual: 40, anterior: 35 },
-      { dominio: 'Sono', atual: 70, anterior: 52 },
-      { dominio: 'Alimentação', atual: 30, anterior: 28 },
-      { dominio: 'TEPT', atual: 22, anterior: 18 },
-      { dominio: 'Bem-estar', atual: 45, anterior: 58 },
-    ],
-    baseline: baselineReady
-      ? {
-          ready: true,
-          checkinsCount: participante.checkinsCount,
-          diasAbaixo: participante.id === 'atl-s17-03' ? 5 : 0,
-          z: participante.id === 'atl-s17-03' ? -1.8 : -0.2,
-          serie: [22, 24, 21, 20, 18, 17, 16, 18, 19, 17, 15, 14, 16, 15],
-        }
-      : {
-          ready: false,
-          checkinsCount: participante.checkinsCount,
-          diasAbaixo: 0,
-          z: 0,
-          serie: [],
-        },
-    historico: [
-      { id: 'h1', tipo: 'janela', titulo: 'Janela pré-temporada', detalhe: 'Concluída', quando: 'há 21 dias' },
-      { id: 'h2', tipo: 'alerta', titulo: 'Alerta aberto', detalhe: 'Sem conteúdo clínico bruto', quando: 'recente' },
-      { id: 'h3', tipo: 'rastreio', titulo: 'Rastreio ASRS-6', detalhe: 'Pendente', quando: 'há 3 dias' },
-    ],
-    passo3: null,
+export async function registerIntervention(
+  input: RegisterInterventionInput,
+): Promise<AthleteIntervention> {
+  const alertas = input.fecharAlertaId ? await fetchAlertasAbertos() : [];
+  const alerta = alertas.find(
+    (item) => item.id === input.fecharAlertaId && item.participanteId === input.participanteId,
+  );
+
+  const intervention: AthleteIntervention = {
+    id: `int-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    tipo: input.tipo,
+    quando: input.quando,
+    nota: input.nota.trim(),
+    desfecho: input.desfecho,
+    alertaFechado: alerta ? { id: alerta.id, nivel: alerta.nivel } : null,
+    passo3: input.passo3,
   };
+
+  if (alerta) fecharAlerta(alerta.id);
+  const current = store.intervencoes.get(input.participanteId) ?? [];
+  store.intervencoes.set(input.participanteId, [intervention, ...current]);
+  return intervention;
 }

@@ -26,6 +26,35 @@ describe('buildBudSystemPrompt', () => {
     expect(prompt).toContain('ilustrativos (placeholder)');
   });
 
+  it('recusa apoio a seleção, escalação ou contrato e oferece alternativas', () => {
+    expect(prompt).toContain('nunca servem para decidir seleção, escalação ou contrato');
+    expect(prompt).toContain('recuse com naturalidade');
+    expect(prompt).toContain('ofereça alternativas: acompanhar a evolução do atleta');
+  });
+
+  it.each([
+    ['escola', 'avaliação, matrícula ou medidas disciplinares'],
+    ['empresa', 'contratação, promoção, desligamento ou avaliação de desempenho'],
+    ['clinica', 'decisões que afetem a pessoa fora do cuidado'],
+    ['outro', 'decisões que afetem a pessoa fora do cuidado'],
+  ] as const)('regra de não seleção de %s fica só no prompt', (tipo, rule) => {
+    const typed = buildBudSystemPrompt(buildTestContext({ institutionTipo: tipo }), roster);
+
+    expect(typed).toContain(`nunca servem para decidir ${rule}`);
+    expect(typed).not.toContain('escalação');
+    expect(typed).toContain('acompanhar a evolução do participante');
+    expect(typed).toContain('Fala com Bruno Perna, psicólogo do Juventus Mooca.');
+  });
+
+  it('injeta o vocabulário do tipo da instituição', () => {
+    expect(prompt).toContain('participante = atleta');
+    expect(prompt).toContain('conjunto = elenco');
+
+    const empresa = buildBudSystemPrompt(buildTestContext({ institutionTipo: 'empresa' }), roster);
+    expect(empresa).toContain('participante = participante');
+    expect(empresa).toContain('grupo = grupo');
+  });
+
   it('inclui o de-para como few-shot', () => {
     expect(prompt).toContain('- "em barras" → {"tipo":"barras"}');
     expect(prompt).toContain('- "salva isso" → chame salvar_grafico');

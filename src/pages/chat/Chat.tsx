@@ -3,8 +3,6 @@ import { SquarePen } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 
-import type { ChartCardAction } from '@/components/charts/ChartCard.types';
-import { Banner } from '@/components/feedback/Banner';
 import { ChatComposer } from '@/components/chat/ChatComposer';
 import { ChatConversationMenu } from '@/components/chat/ChatConversationMenu';
 import { ChatDictationBar } from '@/components/chat/ChatDictationBar';
@@ -22,6 +20,10 @@ import {
   DICTATION_MESSAGES,
   suggestionsForContext,
 } from '@/features/chat/chat.constants';
+import {
+  CHAT_ATTACHMENT_MAX_COUNT,
+  CHAT_ATTACHMENT_REJECTION_MESSAGES,
+} from '@/features/chat/chat.attachments';
 import { runChatTurn, seedChatThread } from '@/features/chat/chat.turn';
 import type { ChatAttachment } from '@/features/chat/chat.types';
 import {
@@ -53,7 +55,7 @@ export function Chat() {
   const chat = useChatSession();
   const budState = useBudState(chat.store);
   const baseContext = useBudSessionContext('chat');
-  const { tipo, papel, vocabulario, nonSelectionBanner } = useVocabulary();
+  const { tipo, papel, vocabulario } = useVocabulary();
   const { data: conversations = [] } = useStaffConversationsQuery();
   const saveConversation = useSaveStaffConversationMutation();
   const deleteConversation = useDeleteStaffConversationMutation();
@@ -139,7 +141,8 @@ export function Chat() {
       if (!result) return;
       setLastFailedPrompt(null);
       if (result.savedGraphId) {
-        const draft = budState.drafts[result.savedGraphId] ?? chat.store.getState().drafts[result.savedGraphId];
+        const draft =
+          budState.drafts[result.savedGraphId] ?? chat.store.getState().drafts[result.savedGraphId];
         const spec = draft?.versions[draft.activeIndex];
         if (spec) {
           void addDashboardChart(
@@ -155,6 +158,14 @@ export function Chat() {
         }
       }
     });
+  };
+
+  const handleAddAttachments = (added: ChatAttachment[]) => {
+    if (attachments.length + added.length > CHAT_ATTACHMENT_MAX_COUNT) {
+      toast.error(CHAT_ATTACHMENT_REJECTION_MESSAGES.quantidade);
+      return;
+    }
+    setAttachments((current) => [...current, ...added]);
   };
 
   const handleDictate = async () => {
@@ -194,14 +205,6 @@ export function Chat() {
     chat.store.removeThread(conversationId);
     deleteConversation.mutate(conversationId);
     navigate(ROUTES.chat);
-  };
-
-  const handleChartAction = (action: ChartCardAction, graphId: string) => {
-    if (action === 'expand' && conversationId) {
-      goToBuilder(graphId, conversationId);
-      return;
-    }
-    toast.info(COMING_SOON_MESSAGE);
   };
 
   const handleOpenGraph = (graphId: string) => {
@@ -244,7 +247,8 @@ export function Chat() {
       onChange={setDraft}
       onSubmit={handleSubmit}
       attachments={attachments}
-      onAddAttachments={(added) => setAttachments((current) => [...current, ...added])}
+      onAddAttachments={handleAddAttachments}
+      onRejectAttachment={(rejection) => toast.error(CHAT_ATTACHMENT_REJECTION_MESSAGES[rejection])}
       onRemoveAttachment={(attachmentId) =>
         setAttachments((current) => current.filter((attachment) => attachment.id !== attachmentId))
       }
@@ -285,7 +289,6 @@ export function Chat() {
       {showHero ? (
         <section className={styles.hero}>
           <div className={styles.heroContent}>
-            <Banner className={styles.policyBanner}>{nonSelectionBanner}</Banner>
             <p className={styles.date}>{todayLabel}</p>
             <h2 className={styles.title}>{CHAT_EMPTY_TITLE}</h2>
             {composer}
@@ -313,7 +316,7 @@ export function Chat() {
               drafts={budState.drafts}
               onOpenGraph={handleOpenGraph}
               onSaveGraph={handleSaveGraph}
-              onChartAction={handleChartAction}
+              onPickAlternative={handleSubmit}
               onRetry={
                 lastFailedPrompt
                   ? () => {

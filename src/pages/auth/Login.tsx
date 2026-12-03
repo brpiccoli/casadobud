@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/button';
+import { APP_VERSION_LABEL } from '@/config/appVersion';
 import { BUD_CONTACT_URL } from '@/constants/auth';
 import { DEFAULT_AUTHENTICATED_ROUTE, ROUTES } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
@@ -49,57 +50,63 @@ export function Login() {
   const emailPlaceholder = t('email_exemplo');
 
   return (
-    <AuthLayout
-      title="Bem-vindo"
-      subtitle={`Entre para acompanhar ${conjunto === 'elenco' ? 'o seu elenco' : conjunto}.`}
-      footer={
-        <>
-          Ainda não tem acesso?{' '}
-          <a href={BUD_CONTACT_URL} className={styles.footerLink}>
-            Fale com o Bud
-          </a>
-        </>
-      }
-    >
-      <form className={styles.form} onSubmit={onSubmit} noValidate>
-        {submitError ? (
-          <div className={styles.errorBanner} role="alert">
-            <AlertCircle className={styles.errorIcon} aria-hidden />
-            <span>{submitError}</span>
+    <>
+      <AuthLayout
+        title="Bem-vindo"
+        subtitle={`Entre para acompanhar ${conjunto === 'elenco' ? 'o seu elenco' : conjunto}.`}
+        footer={
+          <>
+            Ainda não tem acesso?{' '}
+            <a href={BUD_CONTACT_URL} className={styles.footerLink}>
+              Fale com o Bud
+            </a>
+          </>
+        }
+      >
+        <form className={styles.form} onSubmit={onSubmit} noValidate>
+          {submitError ? (
+            <div className={styles.errorBanner} role="alert">
+              <AlertCircle className={styles.errorIcon} aria-hidden />
+              <span>{submitError}</span>
+            </div>
+          ) : null}
+
+          <div className={styles.fields}>
+            <AuthField
+              label="Email"
+              type="email"
+              icon={Mail}
+              autoComplete="email"
+              placeholder={emailPlaceholder}
+              error={errors.email?.message}
+              {...register('email')}
+            />
+            <AuthField
+              label="Senha"
+              type="password"
+              icon={Lock}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              error={errors.password?.message}
+              invalid={Boolean(submitError) && !errors.password}
+              {...register('password')}
+            />
           </div>
-        ) : null}
 
-        <div className={styles.fields}>
-          <AuthField
-            label="Email"
-            type="email"
-            icon={Mail}
-            autoComplete="email"
-            placeholder={emailPlaceholder}
-            error={errors.email?.message}
-            {...register('email')}
-          />
-          <AuthField
-            label="Senha"
-            type="password"
-            icon={Lock}
-            autoComplete="current-password"
-            placeholder="••••••••"
-            error={errors.password?.message}
-            {...register('password')}
-          />
-        </div>
+          <div className={styles.forgotLinkRow}>
+            <Link to={ROUTES.forgotPassword} className={styles.link}>
+              Esqueci minha senha
+            </Link>
+          </div>
 
-        <div className={styles.forgotLinkRow}>
-          <Link to={ROUTES.forgotPassword} className={styles.link}>
-            Esqueci minha senha
-          </Link>
-        </div>
-
-        <Button type="submit" size="xl" className={styles.submit} disabled={isSubmitting}>
-          {isSubmitting ? 'Entrando…' : 'Entrar'}
-        </Button>
-      </form>
-    </AuthLayout>
+          <Button type="submit" size="xl" className={styles.submit} disabled={isSubmitting}>
+            {isSubmitting ? 'Entrando…' : 'Entrar'}
+          </Button>
+        </form>
+      </AuthLayout>
+      <p className={styles.appVersion} aria-label={`Versão publicada ${APP_VERSION_LABEL}`}>
+        {APP_VERSION_LABEL}
+      </p>
+    </>
   );
 }

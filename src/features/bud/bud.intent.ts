@@ -19,8 +19,10 @@ export type BudIntent =
   | { kind: 'save' }
   | { kind: 'discard' }
   | { kind: 'open_builder' }
+  | { kind: 'selection_request' }
   | { kind: 'clinical' }
   | { kind: 'out_of_scope_action' }
+  | { kind: 'removed_action'; request: string }
   | { kind: 'unknown_metric'; term: string | null }
   | { kind: 'forbidden_category'; category: BudCategory }
   | { kind: 'ambiguous_reference' }
@@ -98,10 +100,14 @@ const WHOLE_SQUAD_PATTERN =
 const COMPARE_PATTERN = /\b(compar\w*|vs|versus|contra)\b/;
 const ALL_ATHLETES_PATTERN = /\btodos os atletas\b/;
 
+const SELECTION_REQUEST_PATTERN =
+  /\bquem (eu |a gente |nos )?(escalo|escalamos|promovo|promovemos|contrato|contratamos|demito|demitimos|desligo|desligamos|matriculo|matriculamos|reprovo|convoco|convocamos|seleciono|selecionamos)\b|\bquem (deve|devo|vai|pode|merece) (ser )?(escalad\w+|promovid\w+|contratad\w+|demitid\w+|desligad\w+|matriculad\w+|convocad\w+)\b|\b(escalar|promover|demitir|contratar|convocar|matricular) (o|a|os|as) (atleta|jogador|colaborador|funcionario|aluno|participante|paciente)s?\b/;
 const CLINICAL_PATTERN =
   /\b(diagnostic\w*|depressao|depressivo|transtorno|medicacao|remedio|patologia|tdah|burnout clinico|laudo)\b/;
 const OUT_OF_SCOPE_PATTERN =
   /\b(whatsapp|whats|zap|e-?mail|sms|telegram|compartilh\w*|imprim\w*|export\w*|pdf|planilha|excel)\b/;
+const REMOVED_ACTION_PATTERN =
+  /\b(dispar\w*|lanc\w*|aplic\w*|envi\w*|mand\w*|agend\w*)\s+(a |o |uma |um |essa |esse |nova |novo )?(pesquisa|rastreio|smhat|questionario)\b|\bregistr\w*\s+(um |o |esse )?evento\b|\brastreio opcional\b/;
 const SAVE_PATTERN =
   /\b(salva|salvar|salve|guarda|guardar)\b|\b(manda|coloca|adiciona|joga|leva)\w* (pro|para o|no|ao) dashboard\b/;
 const DISCARD_PATTERN =
@@ -294,7 +300,9 @@ export function parseBudIntent(
     if (CONFIRM_YES_PATTERN.test(text)) return { kind: 'confirm_yes' };
   }
 
+  if (SELECTION_REQUEST_PATTERN.test(text)) return { kind: 'selection_request' };
   if (CLINICAL_PATTERN.test(text)) return { kind: 'clinical' };
+  if (REMOVED_ACTION_PATTERN.test(text)) return { kind: 'removed_action', request: message };
   if (OUT_OF_SCOPE_PATTERN.test(text)) return { kind: 'out_of_scope_action' };
   if (SAVE_PATTERN.test(text)) return { kind: 'save' };
   if (DISCARD_PATTERN.test(text)) return { kind: 'discard' };

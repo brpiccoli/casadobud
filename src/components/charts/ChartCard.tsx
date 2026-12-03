@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, GripVertical, Maximize2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -11,6 +11,7 @@ import {
   NEW_CHART_FOOTER,
   NEW_CHART_TAG,
 } from '@/features/charts/charts.constants';
+import { K_ANONIMATO } from '@/features/integration';
 import { cn } from '@/lib/utils';
 
 import { ChartCardFrame } from './ChartCardFrame';
@@ -26,7 +27,7 @@ import { ChartVisual } from './ChartVisual';
 
 function formatKNotice(kHidden?: number): string | undefined {
   if (!kHidden || kHidden <= 0) return undefined;
-  return `k-anonimato: ${kHidden} ponto${kHidden === 1 ? '' : 's'} oculto${kHidden === 1 ? '' : 's'}`;
+  return `${kHidden} ponto${kHidden === 1 ? '' : 's'} oculto${kHidden === 1 ? '' : 's'} para proteger o anonimato`;
 }
 
 export function ChartCard({
@@ -40,7 +41,7 @@ export function ChartCard({
   onSelect,
   onMovePointerDown,
   onResizePointerDown,
-  showAxis = false,
+  showAxis,
   onRetry,
   hideMenu = false,
   onAlertOpen,
@@ -61,38 +62,32 @@ export function ChartCard({
     chart.kind === 'semaforo' ||
     chart.kind === 'engagement';
 
-  const footerMeta =
-    isClinical || !chart.footerMeta
-      ? undefined
+  const sourceMeta = chart.footerMeta;
+  const activeN = typeof sourceMeta?.n === 'number' ? sourceMeta.n : undefined;
+  const humanNotice =
+    sourceMeta?.notices ??
+    (!isClinical ? formatKNotice(sourceMeta?.kHidden) : undefined);
+
+  // Clinical cards: human notices/period only — never expose technical n= in the footer.
+  const footerMeta = !sourceMeta
+    ? undefined
+    : isClinical
+      ? humanNotice || sourceMeta.period
+        ? { period: sourceMeta.period, notices: humanNotice }
+        : undefined
       : {
-          ...chart.footerMeta,
-          notices: chart.footerMeta.notices ?? formatKNotice(chart.footerMeta.kHidden),
+          ...sourceMeta,
+          notices: humanNotice,
         };
 
-  const menu = hideMenu
-    ? null
-    : editing
-      ? (
-          <Button
-            variant="quiet"
-            size="icon-xs"
-            className={styles.menuTrigger}
-            aria-label={`Expandir ${chart.title}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              onAction('expand', chart);
-            }}
-          >
-            <Maximize2 />
-          </Button>
-        )
-      : (
-          <ChartCardMenu
-            chartTitle={chart.title}
-            onAction={(action) => onAction(action, chart)}
-            showRemoveTrilha={status === 'TRILHA_INDISPONIVEL'}
-          />
-        );
+  const menu =
+    hideMenu || editing ? null : (
+      <ChartCardMenu
+        chartTitle={chart.title}
+        onAction={(action) => onAction(action, chart)}
+        showRemoveTrilha={status === 'TRILHA_INDISPONIVEL'}
+      />
+    );
 
   const dragHandle = editing ? (
     <Button
@@ -108,13 +103,29 @@ export function ChartCard({
   ) : null;
 
   const resizeHandle = editing ? (
-    <button
-      type="button"
-      className={styles.resizeHandle}
-      aria-label={`Redimensionar ${chart.title}`}
-      onPointerDown={onResizePointerDown}
-      onClick={(event) => event.stopPropagation()}
-    />
+    <>
+      <button
+        type="button"
+        className={styles.resizeEdgeX}
+        aria-label={`Ajustar largura de ${chart.title}`}
+        onPointerDown={(event) => onResizePointerDown?.(event, 'x')}
+        onClick={(event) => event.stopPropagation()}
+      />
+      <button
+        type="button"
+        className={styles.resizeEdgeY}
+        aria-label={`Ajustar altura de ${chart.title}`}
+        onPointerDown={(event) => onResizePointerDown?.(event, 'y')}
+        onClick={(event) => event.stopPropagation()}
+      />
+      <button
+        type="button"
+        className={styles.resizeHandle}
+        aria-label={`Redimensionar ${chart.title}`}
+        onPointerDown={(event) => onResizePointerDown?.(event, 'xy')}
+        onClick={(event) => event.stopPropagation()}
+      />
+    </>
   ) : null;
 
   const frameProps = {
@@ -129,6 +140,7 @@ export function ChartCard({
     dragHandle,
     resizeHandle,
     onSelect,
+    scopeLabel: chart.groupScope,
     footerMeta,
     footer: footerMeta ? undefined : footer,
   };
@@ -146,12 +158,20 @@ export function ChartCard({
     );
   }
 
-  if (statusCopy && status !== 'K_ANONIMATO') {
+  const kFullyBlocked =
+    status === 'K_ANONIMATO' &&
+    activeN !== undefined &&
+    activeN < K_ANONIMATO;
+
+  if (statusCopy && (status !== 'K_ANONIMATO' || kFullyBlocked)) {
+    const description = [statusCopy.description, kFullyBlocked ? humanNotice : null]
+      .filter(Boolean)
+      .join(' ');
     return (
       <ChartCardFrame {...frameProps} bodyClassName="flex items-center justify-center">
         <EmptyState
           title={statusCopy.title}
-          description={statusCopy.description}
+          description={description}
           className="border-0 bg-transparent py-4"
           action={
             status === 'TRILHA_INDISPONIVEL' ? (
@@ -239,8 +259,8 @@ export function ChartCard({
 
   return (
     <ChartCardFrame {...frameProps}>
-      {status === 'K_ANONIMATO' && statusCopy ? (
-        <p className="mb-2 text-meta text-muted-foreground">{statusCopy.description}</p>
+      {status === 'K_ANONIMATO' && footerMeta?.notices ? (
+        <p className="mb-2 text-meta text-muted-foreground">{footerMeta.notices}</p>
       ) : null}
       {chart.kind !== 'donut' && chart.legend ? (
         <div className={styles.legend}>
@@ -256,7 +276,9 @@ export function ChartCard({
           ) : null}
         </div>
       ) : null}
-      <ChartVisual chart={chart} showAxis={showAxis} />
+      <div className={styles.plot}>
+        <ChartVisual chart={chart} showAxis={showAxis} />
+      </div>
     </ChartCardFrame>
   );
 }

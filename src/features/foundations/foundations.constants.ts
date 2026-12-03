@@ -1,7 +1,7 @@
 import type { AlertMatrixCell } from '@/components/charts/ChartMatrizAlertas.types';
 import type { SeriesChart } from '@/features/charts/charts.types';
 
-import type { ColorSwatch, TypeSample } from './foundations.types';
+import type { AxisSample, AxisSampleWidth, ColorSwatch, TypeSample } from './foundations.types';
 
 export const COLOR_SWATCHES: ColorSwatch[] = [
   { label: 'bg', cssVar: '--background', className: 'bg-background' },
@@ -89,4 +89,73 @@ export const ALERT_MATRIX_CELLS: AlertMatrixCell[] = [
   { id: 'a12', severity: 'none', label: 'vazio' },
   { id: 'a13', severity: 'blue', label: 'info' },
   { id: 'a14', severity: 'red', label: 'risco' },
+];
+
+const WEEK_DAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const WEEK_VALUES = [22, 31, 18, 36, 27, 33, 20];
+const WEEK_COMPARISON = [17, 24, 26, 28, 19, 25, 15];
+
+const AXIS_LAYOUT = { x: 0, y: 0, w: 4, h: 2 } as const;
+
+function axisSeries(
+  id: string,
+  kind: SeriesChart['kind'],
+  title: string,
+  withComparison: boolean,
+): SeriesChart {
+  return {
+    id,
+    kind,
+    origin: 'custom',
+    title,
+    footer: '',
+    layout: AXIS_LAYOUT,
+    eixoX: 'Dia da semana',
+    eixoY: 'Check-ins',
+    highlightIndex: 3,
+    points: WEEK_DAYS.map((label, index) => ({
+      label,
+      value: WEEK_VALUES[index],
+      ...(withComparison ? { comparison: WEEK_COMPARISON[index] } : {}),
+    })),
+  };
+}
+
+export const AXIS_SAMPLES: AxisSample[] = [
+  {
+    id: 'linha',
+    kind: 'linha',
+    title: 'Linha',
+    chart: axisSeries('axis-linha', 'line', 'Check-ins por dia', false),
+  },
+  {
+    id: 'barras',
+    kind: 'barras',
+    title: 'Barras',
+    chart: axisSeries('axis-barras', 'bar', 'Check-ins por dia', false),
+  },
+  {
+    id: 'barras-h',
+    kind: 'barrasH',
+    title: 'Barras horizontais',
+    chart: axisSeries('axis-barras-h', 'bar', 'Check-ins por dia', false),
+  },
+  {
+    id: 'pareadas',
+    kind: 'pareadas',
+    title: 'Barras pareadas',
+    chart: axisSeries('axis-pareadas', 'bar', 'Sub-17 e Sub-15 por dia', true),
+  },
+  {
+    id: 'area',
+    kind: 'area',
+    title: 'Área',
+    chart: axisSeries('axis-area', 'area', 'Check-ins por dia', false),
+  },
+];
+
+export const AXIS_SAMPLE_WIDTHS: AxisSampleWidth[] = [
+  { id: 'estreito', label: 'Estreito', className: 'w-64' },
+  { id: 'medio', label: 'Médio', className: 'w-96' },
+  { id: 'largo', label: 'Largo', className: 'w-[34rem]' },
 ];

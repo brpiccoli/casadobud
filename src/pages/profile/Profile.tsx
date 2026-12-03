@@ -1,10 +1,10 @@
+import { useEffect } from 'react';
 import { LogOut } from 'lucide-react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/constants/routes';
 import { useAuth } from '@/contexts/AuthContext';
-import { useVocabulary } from '@/contexts/VocabularyContext';
 
 import { AccountSection } from './AccountSection';
 import { InviteLinkSection } from './InviteLinkSection';
@@ -15,7 +15,12 @@ import { SecuritySection } from './SecuritySection';
 export function Profile() {
   const navigate = useNavigate();
   const { signOut } = useAuth();
-  const { papel } = useVocabulary();
+
+  useEffect(() => {
+    if (window.location.hash === '#notificacoes') {
+      navigate(ROUTES.profileNotifications, { replace: true });
+    }
+  }, [navigate]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -34,19 +39,6 @@ export function Profile() {
         <SecuritySection />
         <PreferencesSection />
         <InviteLinkSection />
-        {papel === 'psicologo' ? (
-          <section className={styles.section} aria-labelledby="profile-emergency-link">
-            <h2 id="profile-emergency-link" className={styles.sectionTitle}>
-              Plano de emergência e notificações
-            </h2>
-            <p className={styles.planText}>
-              Configure o plano da instituição e o que chega por e-mail.
-            </p>
-            <Link to={ROUTES.profileNotifications} className={styles.planLink}>
-              Abrir plano e notificações
-            </Link>
-          </section>
-        ) : null}
       </div>
 
       <div className={styles.footer}>

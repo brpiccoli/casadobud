@@ -21,6 +21,15 @@ export const DASHBOARD_PERIOD_OPTIONS: { value: DashboardPeriod; label: string }
 ];
 
 export const DEFAULT_DASHBOARD_PERIOD: DashboardPeriod = 'last30Days';
+
+export const CATEGORY_FILTER_ALL_LABEL = 'Todas';
+export const CATEGORY_FILTER_SCOPE_ALL = 'todos';
+/** Cards de uso do app e adesão que não são recortados por grupo de atletas. */
+export const PRESETS_WITHOUT_GROUP_FILTER: readonly string[] = [
+  'uso_bud',
+  'companion_ativo',
+  'uso_atividades',
+];
 export const MAX_CUSTOM_RANGE_DAYS = 400;
 export const DEFAULT_CUSTOM_RANGE_DAYS = 45;
 
@@ -37,16 +46,17 @@ export const CHART_CARD_STATUS_COPY: Record<
     description: 'Precisamos de pelo menos 10 respostas para montar este gráfico.',
   },
   K_ANONIMATO: {
-    title: 'Pontos ocultos por k-anonimato',
-    description: 'Alguns valores foram suprimidos para proteger a identidade.',
+    title: 'Grupo pequeno demais para mostrar',
+    description:
+      'Precisamos de pelo menos 5 pessoas no recorte, para proteger o anonimato.',
   },
   TRILHA_INDISPONIVEL: {
-    title: 'Indisponível nesta trilha',
-    description: 'Este preset não se aplica ao tipo atual da instituição.',
+    title: 'Indisponível para este tipo de instituição',
+    description: 'Este gráfico não se aplica à sua instituição.',
   },
   ERRO: {
     title: 'Não consegui atualizar',
-    description: 'Falha ao buscar a série. Os outros cards seguem normalmente.',
+    description: 'Não deu para buscar os dados agora. Os outros gráficos seguem normalmente.',
   },
 };
 

@@ -2,9 +2,9 @@ import { buildSessionContext, type BuildSessionContextInput } from './bud.contex
 import { runBudTurn } from './bud.engine';
 import type { BudBrain, BudTurnEvent, BudTurnResult } from './bud.engine.types';
 import { buildAthleteRosterMock } from './bud.mocks';
-import { createBudStore } from './bud.store';
+import { createBudStore, type BudStore } from './bud.store';
 import { createBudToolExecutor } from './bud.tools';
-import type { GraphSpec, SessionContext } from './bud.types';
+import type { Athlete, GraphSpec, SessionContext } from './bud.types';
 import { createLocalBudBrain } from './localBrain';
 import { fetchMetricSeries } from './metrics.service';
 
@@ -31,11 +31,18 @@ export function buildTestSpec(overrides: Partial<GraphSpec> = {}): GraphSpec {
     atletas: { modo: 'todos' },
     agrupamento: 'dia_semana',
     series: [],
+    eixo_x: { rotulo: 'Dia da semana' },
+    eixo_y: { rotulo: 'Check-ins' },
     ...overrides,
   };
 }
 
-export function createBudHarness(options: { brain?: BudBrain } = {}) {
+export interface BudHarnessOptions {
+  brain?: BudBrain;
+  createBrain?: (deps: { store: BudStore; roster: Athlete[] }) => BudBrain;
+}
+
+export function createBudHarness(options: BudHarnessOptions = {}) {
   const roster = buildAthleteRosterMock();
   const store = createBudStore();
   const saved: GraphSpec[] = [];
@@ -57,7 +64,9 @@ export function createBudHarness(options: { brain?: BudBrain } = {}) {
   });
 
   const brain =
-    options.brain ?? createLocalBudBrain({ roster, referenceDate: () => REFERENCE_DATE });
+    options.brain ??
+    options.createBrain?.({ store, roster }) ??
+    createLocalBudBrain({ roster, referenceDate: () => REFERENCE_DATE });
 
   let transcript: BudTurnResult['transcript'] = [];
 

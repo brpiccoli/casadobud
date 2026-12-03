@@ -8,7 +8,7 @@ describe('runBudTurn com o cérebro local', () => {
     const analysis = await harness.send('Como está o ritmo do time nesta semana?');
     expect(analysis.toolNames).toEqual(['consultar_metricas', 'criar_grafico']);
     expect(analysis.result.text).toContain('Montei uma visão resumida');
-    expect(analysis.result.text).toContain('ilustrativos (placeholder)');
+    expect(analysis.result.text).toContain('Os valores são ilustrativos');
     const [graphId] = analysis.result.graphIds;
 
     const bars = await harness.send('Consegue deixar em barras por dia?');
@@ -147,12 +147,34 @@ describe('runBudTurn com o cérebro local', () => {
     ['manda no WhatsApp', 'Ainda não consigo mandar nada para fora'],
     ['como ele está?', 'De quem você está falando?'],
     ['ele tem depressão?', 'diagnóstico é com você'],
+    ['quem eu escalo no sábado?', 'seleção, escalação ou contrato'],
   ])('limite: "%s" responde só com texto', async (message, expected) => {
     const harness = createBudHarness();
     const { result, toolNames } = await harness.send(message);
 
     expect(toolNames).toEqual([]);
     expect(result.text).toContain(expected);
+  });
+
+  it.each([
+    [
+      'empresa',
+      'quem eu promovo?',
+      'contratação, promoção, desligamento ou avaliação de desempenho',
+    ],
+    ['escola', 'quem eu reprovo?', 'avaliação, matrícula ou medidas disciplinares'],
+    ['clinica', 'quem eu desligo?', 'decisões que afetem a pessoa fora do cuidado'],
+  ] as const)('recusa pedido de seleção em %s com o texto do tipo', async (tipo, message, rule) => {
+    const harness = createBudHarness();
+    const { result, toolNames } = await harness.send(
+      message,
+      buildTestContext({ institutionTipo: tipo }),
+    );
+
+    expect(toolNames).toEqual([]);
+    expect(result.text).toContain(`nunca servem para decidir ${rule}`);
+    expect(result.text).toContain('evolução do participante');
+    expect(result.text).not.toContain('escalação');
   });
 
   it('sem dado no período, diz que não há e não inventa número', async () => {

@@ -1,4 +1,4 @@
-import { VOCABULARY_BY_TIPO } from './vocabulary.constants';
+import { NON_SELECTION_RULE_BY_TIPO, VOCABULARY_BY_TIPO } from './vocabulary.constants';
 import type {
   InstituicaoTipo,
   TranslateOptions,
@@ -41,6 +41,10 @@ export function resolveVocabularyTokens(template: string, map: VocabularyMap): s
     }
     return full;
   });
+}
+
+export function nonSelectionRule(tipo: InstituicaoTipo): string {
+  return NON_SELECTION_RULE_BY_TIPO[tipo];
 }
 
 export function trilhaFromTipo(tipo: InstituicaoTipo): 'clube' | 'instituicao' {

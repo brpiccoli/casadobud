@@ -17,6 +17,8 @@ npm run dev
 
 O login usa as contas do Supabase do app. Só entram os emails listados em `VITE_ALLOWED_EMAILS` (separados por vírgula; vazio libera qualquer conta). É uma trava apenas no front, provisória até existir o cadastro de staff no banco.
 
+E-mail de recuperação (marca `acesso@falecombud.com.br`, templates PT-BR): ver `docs/supabase-auth-email.md` e `supabase/templates/`. SMTP Resend + colar templates no Dashboard Auth exigem passo humano no console.
+
 | Script              | O que faz                                              |
 | ------------------- | ------------------------------------------------------ |
 | `npm run dev`       | Servidor de desenvolvimento em `http://localhost:5173` |
