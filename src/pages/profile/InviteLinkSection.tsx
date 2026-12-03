@@ -3,21 +3,10 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { useVocabulary } from '@/contexts/VocabularyContext';
+import { buildInviteUrl } from '@/features/profile/profile.utils';
 import { useCurrentStaff } from '@/hooks/useCurrentStaff';
 
 import { profilePageStyles as styles } from './Profile.styles';
-
-const INVITE_BASE = 'https://falecombud.com.br/c';
-
-function slugFromName(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 40);
-}
 
 export function InviteLinkSection() {
   const { papel, t } = useVocabulary();
@@ -25,7 +14,7 @@ export function InviteLinkSection() {
 
   if (papel !== 'psicologo') return null;
 
-  const inviteUrl = `${INVITE_BASE}/${slugFromName(displayName) || 'voce'}`;
+  const inviteUrl = buildInviteUrl(displayName);
 
   const copy = async () => {
     try {

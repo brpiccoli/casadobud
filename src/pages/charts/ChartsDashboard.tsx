@@ -3,7 +3,6 @@ import { Pencil, Plus, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
-import { Banner } from '@/components/feedback/Banner';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ChartEditToolbar } from '@/components/charts/ChartEditToolbar';
 import { ChartGrid } from '@/components/charts/ChartGrid';
@@ -68,7 +67,7 @@ const SKELETON_LAYOUTS = [
 export function ChartsDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t, nonSelectionBanner, papel, trilha } = useVocabulary();
+  const { t, papel, trilha } = useVocabulary();
   const isDesktop = useMediaQuery(MediaQuery.desktop);
   const { data: storedPeriod } = useDashboardPeriodState();
   const persistPeriod = usePersistDashboardPeriod();
@@ -289,16 +288,14 @@ export function ChartsDashboard() {
         )}
       </header>
 
-      {!editing ? (
-        <Banner className={styles.policyBanner}>{nonSelectionBanner}</Banner>
-      ) : (
+      {editing ? (
         <div className={styles.banner}>
           <Tag tone="accent">Modo edição</Tag>
           <p className={styles.bannerText}>
             Arraste os cards para reorganizar. Redimensione pelos cantos (largura e altura).
           </p>
         </div>
-      )}
+      ) : null}
 
       {isPending ? (
         <div className={styles.grid} aria-busy="true">

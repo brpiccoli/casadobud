@@ -50,18 +50,4 @@ export const VOCABULARY_KEYS: readonly VocabularyKey[] = [
   'email_exemplo',
 ] as const;
 
-/** Banner de não-seleção (Spec §2) por tipo. */
-export const NON_SELECTION_BANNER_BY_TIPO: Record<InstituicaoTipo, string> = {
-  clube:
-    'Dados de saúde mental não podem ser usados para decisões de seleção, escalação ou contrato.',
-  escola:
-    'A casadobud não deve ser usada para decisões de avaliação, matrícula ou medidas disciplinares.',
-  empresa:
-    'A casadobud não deve ser usada para decisões de contratação, promoção, desligamento ou avaliação de desempenho.',
-  clinica:
-    'A casadobud não deve ser usada para decisões que afetem a pessoa fora do cuidado.',
-  outro:
-    'A casadobud não deve ser usada para decisões que afetem a pessoa fora do cuidado.',
-};
-
 export const DEFAULT_MEMBER_TIPO: InstituicaoTipo = 'clube';

@@ -1,24 +1,23 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 
 import { Banner } from '@/components/feedback/Banner';
 import { EmptyState } from '@/components/feedback/EmptyState';
-import { IntegrationSyncPanel } from '@/components/integration/IntegrationSyncPanel';
+import { BackBreadcrumb } from '@/components/layout/BackBreadcrumb';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
-import { ROUTES } from '@/constants/routes';
+import { ROUTES, rosterPath } from '@/constants/routes';
 import { useVocabulary } from '@/contexts/VocabularyContext';
 import { fetchAthleteClinical } from '@/features/athletes/athletes.service';
 import type { AthleteClinicalSnapshot, Passo3Desfecho } from '@/features/athletes/athletes.types';
 import {
-  fetchIntegrationFlowStatuses,
   fetchParticipantIntegrationSync,
   formatVinculoRevogadoBanner,
-  type IntegrationFlowStatus,
   type IntegrationParticipantSync,
 } from '@/features/integration';
+import { rosterTitle } from '@/features/roster/roster.utils';
 
 import { athleteViewStyles as styles } from './AthleteView.styles';
 import type { AthleteViewLocationState, Passo3Draft } from './AthleteView.types';
@@ -33,20 +32,19 @@ export function AthleteView() {
   const { participanteId = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { nonSelectionBanner, trilha } = useVocabulary();
+  const { trilha, t } = useVocabulary();
   const [data, setData] = useState<AthleteClinicalSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [denied, setDenied] = useState(false);
   const [passo3, setPasso3] = useState<Passo3Draft>(EMPTY_PASSO3);
   const [sync, setSync] = useState<IntegrationParticipantSync | null>(null);
-  const [clubFlows, setClubFlows] = useState<IntegrationFlowStatus[]>([]);
   const state = (location.state as AthleteViewLocationState | null) ?? {};
 
   useEffect(() => {
     if (trilha !== 'clube' && participanteId) {
-      navigate(`${ROUTES.participant}/${participanteId}`, { replace: true });
+      navigate(`${ROUTES.participant}/${participanteId}`, { replace: true, state: location.state });
     }
-  }, [trilha, navigate, participanteId]);
+  }, [trilha, navigate, participanteId, location.state]);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,8 +53,7 @@ export function AthleteView() {
     void Promise.all([
       fetchAthleteClinical(participanteId),
       fetchParticipantIntegrationSync(participanteId),
-      fetchIntegrationFlowStatuses(),
-    ]).then(([snapshot, participantSync, flows]) => {
+    ]).then(([snapshot, participantSync]) => {
       if (cancelled) return;
       if (!snapshot) {
         setDenied(true);
@@ -66,13 +63,6 @@ export function AthleteView() {
         setData(snapshot);
       }
       setSync(participantSync);
-      setClubFlows(
-        flows.filter((flow) =>
-          ['smhat2_clube', 'checkin_prescrito', 'rastreio_gatilho', 'desvinculo_revogacao'].includes(
-            flow.flowId,
-          ),
-        ),
-      );
       setLoading(false);
     });
     return () => {
@@ -85,7 +75,7 @@ export function AthleteView() {
       toast.error('Escolha um desfecho antes de salvar');
       return;
     }
-    toast.success('Registro do Passo 3 salvo (mock · auditado · só para você)');
+    toast.success('Registro salvo. Só você vê.');
     setPasso3(EMPTY_PASSO3);
   };
 
@@ -107,7 +97,7 @@ export function AthleteView() {
       <div className={styles.root}>
         <EmptyState
           title="Acesso negado"
-          description="RBAC_NEGADO · este atleta está fora dos seus grupos ou o papel não permite visão individual."
+          description="Este atleta está fora dos seus grupos ou o seu perfil não permite ver a ficha individual."
           action={
             <Button variant="ghost" onClick={() => navigate(ROUTES.charts)}>
               Voltar aos gráficos
@@ -119,16 +109,13 @@ export function AthleteView() {
   }
 
   const { participante, baseline, prescricao } = data;
+  const cameFromRoster = state.origem === 'elenco';
+  const backTo = cameFromRoster ? rosterPath(trilha) : ROUTES.charts;
+  const backLabel = cameFromRoster ? rosterTitle(trilha, t) : 'Gráficos';
 
   return (
     <div className={styles.root}>
-      <p className={styles.breadcrumb}>
-        <Link to={ROUTES.charts} className={styles.breadcrumbLink}>
-          Gráficos
-        </Link>
-        {' › '}
-        {participante.nome}
-      </p>
+      <BackBreadcrumb to={backTo} backLabel={backLabel} currentLabel={participante.nome} />
 
       <header className={styles.header}>
         <div className={styles.titleBlock}>
@@ -170,21 +157,12 @@ export function AthleteView() {
         </div>
       </header>
 
-      <Banner>{nonSelectionBanner}</Banner>
-
       {sync?.vinculoRevogado ? (
         <Banner>
           {formatVinculoRevogadoBanner(sync.vinculoRevogado.revogadoEm)} Pedidos pendentes
-          aparecem como Cancelados. Companion: Sair da instituição ainda bloqueado.
+          aparecem como cancelados.
         </Banner>
       ) : null}
-
-      <IntegrationSyncPanel
-        compact
-        title="Sync Clube · Onda 5"
-        flows={clubFlows}
-        sync={sync}
-      />
 
       <div className={styles.grid}>
         <section className={styles.card}>
@@ -227,7 +205,7 @@ export function AthleteView() {
                   ? `${baseline.diasAbaixo} dias abaixo da base · z ${baseline.z}`
                   : 'Composto dentro da banda ±1 DP (21 dias).'}
               </p>
-              <p className={styles.muted}>{baseline.checkinsCount} check-ins · série mock</p>
+              <p className={styles.muted}>{baseline.checkinsCount} check-ins</p>
             </>
           ) : (
             <p className={styles.muted}>
@@ -261,7 +239,7 @@ export function AthleteView() {
         </section>
 
         <section className={styles.cardWide}>
-          <h2 className={styles.cardTitle}>Ficha do Passo 3 · avaliação clínica</h2>
+          <h2 className={styles.cardTitle}>Ficha clínica</h2>
           <div className={styles.formGrid}>
             {(
               [
@@ -314,7 +292,7 @@ export function AthleteView() {
                 onChange={(event) =>
                   setPasso3((current) => ({ ...current, notaClinica: event.target.value }))
                 }
-                placeholder="Visível só para você · nunca vai ao chat, LLM ou Bud Lab"
+                placeholder="Visível só para você"
               />
             </label>
           </div>

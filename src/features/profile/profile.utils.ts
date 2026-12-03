@@ -29,3 +29,19 @@ export function getInitials(name: string): string {
   if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
   return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
 }
+
+const INVITE_BASE_URL = 'https://falecombud.com.br/c';
+
+function slugFromName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40);
+}
+
+export function buildInviteUrl(displayName: string): string {
+  return `${INVITE_BASE_URL}/${slugFromName(displayName) || 'voce'}`;
+}

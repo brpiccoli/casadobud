@@ -10,6 +10,7 @@ export const ROUTES = {
   chartBuilder: '/graficos/novo',
   athlete: '/atletas',
   participant: '/participantes',
+  roster: '/elenco',
   prescribeCheckin: '/prescrever-checkin',
   rastreioOpcional: '/rastreio-opcional',
   alertsCare: '/alertas',
@@ -32,6 +33,10 @@ export function chartBuilderPath(graphId: string): string {
 
 export function athletePath(participanteId: string): string {
   return `${ROUTES.athlete}/${participanteId}`;
+}
+
+export function rosterPath(trilha: 'clube' | 'instituicao'): string {
+  return trilha === 'clube' ? ROUTES.roster : ROUTES.participant;
 }
 
 export function participantPath(participanteId: string): string {

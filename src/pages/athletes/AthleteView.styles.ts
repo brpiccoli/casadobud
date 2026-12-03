@@ -1,7 +1,5 @@
 export const athleteViewStyles = {
   root: 'mx-auto flex min-h-full w-full max-w-[1180px] flex-col gap-5 px-4 pt-8 pb-10 @xl/main:px-6 @3xl/main:px-8 @3xl/main:pt-10',
-  breadcrumb: 'text-meta text-muted-foreground',
-  breadcrumbLink: 'hover:text-foreground',
   header: 'flex flex-wrap items-start justify-between gap-4',
   titleBlock: 'flex flex-col gap-2',
   title: 'font-heading text-title text-foreground',

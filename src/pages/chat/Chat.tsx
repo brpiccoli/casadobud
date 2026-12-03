@@ -4,7 +4,6 @@ import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 
 import type { ChartCardAction } from '@/components/charts/ChartCard.types';
-import { Banner } from '@/components/feedback/Banner';
 import { ChatComposer } from '@/components/chat/ChatComposer';
 import { ChatConversationMenu } from '@/components/chat/ChatConversationMenu';
 import { ChatDictationBar } from '@/components/chat/ChatDictationBar';
@@ -53,7 +52,7 @@ export function Chat() {
   const chat = useChatSession();
   const budState = useBudState(chat.store);
   const baseContext = useBudSessionContext('chat');
-  const { tipo, papel, vocabulario, nonSelectionBanner } = useVocabulary();
+  const { tipo, papel, vocabulario } = useVocabulary();
   const { data: conversations = [] } = useStaffConversationsQuery();
   const saveConversation = useSaveStaffConversationMutation();
   const deleteConversation = useDeleteStaffConversationMutation();
@@ -285,7 +284,6 @@ export function Chat() {
       {showHero ? (
         <section className={styles.hero}>
           <div className={styles.heroContent}>
-            <Banner className={styles.policyBanner}>{nonSelectionBanner}</Banner>
             <p className={styles.date}>{todayLabel}</p>
             <h2 className={styles.title}>{CHAT_EMPTY_TITLE}</h2>
             {composer}

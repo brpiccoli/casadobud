@@ -26,6 +26,11 @@ describe('buildBudSystemPrompt', () => {
     expect(prompt).toContain('ilustrativos (placeholder)');
   });
 
+  it('recusa apoio a seleção, escalação ou corte e oferece alternativas', () => {
+    expect(prompt).toContain('nunca servem para decidir seleção, escalação, corte ou contrato');
+    expect(prompt).toContain('recuse com naturalidade e ofereça alternativas');
+  });
+
   it('inclui o de-para como few-shot', () => {
     expect(prompt).toContain('- "em barras" → {"tipo":"barras"}');
     expect(prompt).toContain('- "salva isso" → chame salvar_grafico');
