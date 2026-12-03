@@ -118,7 +118,7 @@ function SendSmhatForm({
         <div className={styles.headerText}>
           <DialogTitle className={styles.title}>Enviar pesquisa SMHAT2</DialogTitle>
           <DialogDescription className={styles.description}>
-            Os atletas recebem um envelope no app. Só você vê as respostas.
+            Os atletas recebem a pesquisa no app. Só você vê as respostas.
           </DialogDescription>
         </div>
         <DialogClose className={styles.close} aria-label="Fechar">

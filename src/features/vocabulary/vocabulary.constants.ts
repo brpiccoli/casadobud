@@ -37,6 +37,18 @@ export const VOCABULARY_BY_TIPO: Record<InstituicaoTipo, VocabularyMap> = {
   outro: NEUTRAL,
 };
 
+/**
+ * Texto de `{regra_nao_selecao}`: vive só no prompt do modelo (e na recusa do Bud), nunca em banner.
+ * Completa a frase "Dados de saúde mental nunca servem para decidir …".
+ */
+export const NON_SELECTION_RULE_BY_TIPO: Record<InstituicaoTipo, string> = {
+  clube: 'seleção, escalação ou contrato',
+  escola: 'avaliação, matrícula ou medidas disciplinares',
+  empresa: 'contratação, promoção, desligamento ou avaliação de desempenho',
+  clinica: 'decisões que afetem a pessoa fora do cuidado',
+  outro: 'decisões que afetem a pessoa fora do cuidado',
+};
+
 export const VOCABULARY_KEYS: readonly VocabularyKey[] = [
   'participante',
   'grupo',

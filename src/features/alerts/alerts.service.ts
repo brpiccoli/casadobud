@@ -1,12 +1,23 @@
 import { CLUBE_DEMO_ALERTAS, CLUBE_DEMO_PARTICIPANTES, sortAlertas } from './alerts.mocks';
 import type { AlertaSeed, ParticipanteSeed } from './alerts.types';
 
+const alertasFechados = new Set<string>();
+
+export function resetAlertasFechados(): void {
+  alertasFechados.clear();
+}
+
+/** Mock até RPC de registrar intervenção fechar o alerta no banco. */
+export function fecharAlerta(alertaId: string): void {
+  alertasFechados.add(alertaId);
+}
+
 /** Mock até RPC `obter_alertas` + Realtime em `alerta`. */
-export async function fetchAlertasAbertos(
-  _instituicaoId = 'clube-demo',
-): Promise<AlertaSeed[]> {
+export async function fetchAlertasAbertos(_instituicaoId = 'clube-demo'): Promise<AlertaSeed[]> {
   void _instituicaoId;
-  return sortAlertas(CLUBE_DEMO_ALERTAS.filter((item) => item.aberto));
+  return sortAlertas(
+    CLUBE_DEMO_ALERTAS.filter((item) => item.aberto && !alertasFechados.has(item.id)),
+  );
 }
 
 export async function fetchParticipantesClube(

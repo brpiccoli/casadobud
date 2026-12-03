@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 
 import type { BudMessageAttachment } from '@/features/bud/bud.engine.types';
+import type { ChatAttachmentRejection } from '@/features/chat/chat.attachments';
 import type { ChatAttachment } from '@/features/chat/chat.types';
 
 export interface ChatComposerProps {
@@ -9,6 +10,7 @@ export interface ChatComposerProps {
   onSubmit: (message: string) => void;
   attachments?: ChatAttachment[];
   onAddAttachments?: (attachments: ChatAttachment[]) => void;
+  onRejectAttachment?: (rejection: ChatAttachmentRejection) => void;
   onRemoveAttachment?: (attachmentId: string) => void;
   onDictate?: () => void;
   placeholder?: string;
@@ -21,6 +23,7 @@ export interface ChatComposerProps {
 
 export interface ChatAttachmentMenuProps {
   onAdd: (attachments: ChatAttachment[]) => void;
+  onReject?: (rejection: ChatAttachmentRejection) => void;
   disabled?: boolean;
 }
 

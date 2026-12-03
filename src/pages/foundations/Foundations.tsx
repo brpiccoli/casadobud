@@ -207,7 +207,11 @@ function ChartAnatomyPanel() {
       <ChartCardFrame
         className={styles.anatomyCard}
         title={ANATOMY_CHART.title}
-        footerMeta={{ n: 128, period: 'Últimos 30 dias', notices: 'k-anonimato: 2 ocultos' }}
+        footerMeta={{
+          n: 128,
+          period: 'Últimos 30 dias',
+          notices: '2 pontos ocultos para proteger o anonimato',
+        }}
         tag={<Tag>Pré-definido</Tag>}
         menu={
           <Button

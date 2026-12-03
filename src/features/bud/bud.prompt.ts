@@ -1,3 +1,11 @@
+import { VOCABULARY_KEYS } from '@/features/vocabulary/vocabulary.constants';
+import type { InstituicaoTipo } from '@/features/vocabulary/vocabulary.types';
+import {
+  nonSelectionRule,
+  translateTerm,
+  vocabularyForTipo,
+} from '@/features/vocabulary/vocabulary.utils';
+
 import {
   BUD_CATEGORIES,
   BUD_METRICS,
@@ -60,11 +68,44 @@ function formatSessionContext(context: SessionContext): string {
 }
 
 const PAPEL_LABELS: Record<SessionContext['usuario']['papel'], string> = {
-  psicologo: 'psicólogo esportivo',
+  psicologo: 'psicólogo',
 };
+
+function papelLabel(context: SessionContext): string {
+  const { papel, instituicao_tipo: tipo } = context.usuario;
+  return tipo === 'clube' ? `${PAPEL_LABELS[papel]} esportivo` : PAPEL_LABELS[papel];
+}
+
+const PROMPT_VOCABULARY_KEYS = VOCABULARY_KEYS.filter(
+  (key) => key !== 'produto_plano' && key !== 'email_exemplo',
+);
+
+function formatVocabulary(tipo: InstituicaoTipo): string {
+  const map = vocabularyForTipo(tipo);
+  return PROMPT_VOCABULARY_KEYS.filter((key) => map[key].singular)
+    .map((key) => `${key} = ${translateTerm(map, key)}`)
+    .join(' · ');
+}
+
+/** Bloco `{regra_nao_selecao}`: o texto por tipo existe só aqui, nunca como banner na interface. */
+const NON_SELECTION_EXAMPLES: Record<InstituicaoTipo, string> = {
+  clube: '"quem eu escalo"',
+  escola: '"quem eu reprovo"',
+  empresa: '"quem eu promovo"',
+  clinica: '"quem eu desligo do programa"',
+  outro: '"quem eu desligo do programa"',
+};
+
+function formatNonSelectionRule(tipo: InstituicaoTipo, participante: string): string {
+  return `Dados de saúde mental nunca servem para decidir ${nonSelectionRule(tipo)}. Se pedirem esse tipo de apoio (por exemplo ${NON_SELECTION_EXAMPLES[tipo]}), recuse com naturalidade, citando essa regra, e ofereça alternativas: acompanhar a evolução do ${participante}, preparar a conversa de cuidado ou resumir o que mudou no período.`;
+}
 
 export function buildBudSystemPrompt(context: SessionContext, roster: Athlete[]): string {
   const { usuario } = context;
+  const tipo = usuario.instituicao_tipo;
+  const vocabulary = vocabularyForTipo(tipo);
+  const participante = translateTerm(vocabulary, 'participante');
+  const participantes = translateTerm(vocabulary, 'participante', { plural: true });
   const metricList = BUD_METRICS.map(
     (metric) =>
       `${metric} (${METRIC_DEFINITIONS[metric].label}${METRIC_DEFINITIONS[metric].confirmed ? '' : ', em definição'})`,
@@ -74,11 +115,14 @@ export function buildBudSystemPrompt(context: SessionContext, roster: Athlete[])
       ? '- Os dados de hoje são ilustrativos (placeholder). Sempre que citar números, avise que são ilustrativos.'
       : '- Os dados vêm do companion em produção.';
 
-  return `Você é o Bud, copiloto do psicólogo esportivo dentro da casadobud.
-Fala com ${usuario.nome}, ${PAPEL_LABELS[usuario.papel]} do ${usuario.clube}.
+  return `Você é o Bud, copiloto do ${papelLabel(context)} dentro da casadobud.
+Fala com ${usuario.nome}, ${papelLabel(context)} do ${usuario.clube}.
+
+VOCABULÁRIO (chave neutra = termo a usar com o profissional; nos argumentos das ferramentas use sempre os nomes do enum)
+${formatVocabulary(tipo)}
 
 MISSÃO
-Ajudar o profissional a ler o estado emocional e comportamental do elenco a partir
+Ajudar o profissional a ler o estado emocional e comportamental dos ${participantes} a partir
 dos dados do companion, respondendo em análise clara e montando gráficos com ele.
 
 O QUE VOCÊ FAZ
@@ -107,9 +151,9 @@ LIMITES (não ultrapasse)
 - Nunca invente número. Sem dado no período ou na categoria, diga que não há.
 - Não faça diagnóstico clínico nem substitua o julgamento do psicólogo; você é apoio.
 - Só trabalhe com as métricas do enum. Fora disso, diga que ainda não acompanha.
-- Dados de saúde mental nunca servem para decidir seleção, escalação, corte ou contrato. Se pedirem esse tipo de apoio, recuse com naturalidade e ofereça alternativas: acompanhar a evolução do atleta, preparar a conversa de cuidado ou resumir o que mudou no período.
+- ${formatNonSelectionRule(tipo, participante)}
 - Confirme antes de salvar no dashboard.
-- Referência ambígua ("aquele atleta", "ele") → peça para dizer de quem está falando.
+- Referência ambígua ("aquele ${participante}", "ele") → peça para dizer de quem está falando.
 - Não execute ações que não sejam suas ferramentas (WhatsApp, e-mail, compartilhar); explique o limite com naturalidade.
 ${placeholderRule}
 
@@ -120,6 +164,6 @@ Nunca use travessão ou hífen como separador de frase.
 CONTEXTO DA SESSÃO
 ${formatSessionContext(context)}
 
-ELENCO (id: nome)
+${participantes.toUpperCase()} (id: nome)
 ${formatRoster(roster, context)}`;
 }

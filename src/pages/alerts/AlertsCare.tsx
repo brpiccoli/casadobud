@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
-import { Banner } from '@/components/feedback/Banner';
+import { RegisterInterventionDialog } from '@/components/athletes/RegisterInterventionDialog';
+import type { RegisterInterventionSubmit } from '@/components/athletes/RegisterInterventionDialog.types';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tag } from '@/components/ui/tag';
-import { athletePath, ROUTES } from '@/constants/routes';
-import { fetchAlertasAbertos } from '@/features/alerts/alerts.service';
-import type { AlertaSeed } from '@/features/alerts/alerts.types';
-import {
-  COMPANION_BLOCKER_PREFIX,
-  ingestSinalRisco,
-  MOCK_SINAIS_RISCO,
-} from '@/features/integration';
+import { athletePath } from '@/constants/routes';
+import { alertLevelLabel } from '@/features/athletes/athletes.utils';
+import { useAlertasAbertosQuery } from '@/hooks/useAlertasAbertos';
+import { useRegisterInterventionMutation } from '@/hooks/useAthleteClinical';
 
 import { alertsCareStyles as styles } from './AlertsCare.styles';
 import type { AlertsCareLocationState } from './AlertsCare.types';
@@ -21,112 +22,142 @@ export function AlertsCare() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state as AlertsCareLocationState | null) ?? {};
-  const [alertas, setAlertas] = useState<AlertaSeed[]>([]);
-  const [nota, setNota] = useState('');
+  const query = useAlertasAbertosQuery();
   const [selectedId, setSelectedId] = useState(state.alertaId ?? '');
-  const [riscoNote, setRiscoNote] = useState(
-    'Risco no chat: ingest mock disponível · classificador Companion bloqueado.',
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  const alertas = useMemo(() => query.data ?? [], [query.data]);
+  const selected = alertas.find((item) => item.id === selectedId) ?? alertas[0] ?? null;
+  const participanteId = selected?.participanteId ?? '';
+  const registerIntervention = useRegisterInterventionMutation(participanteId);
+  const alertasDoAtleta = useMemo(
+    () => (participanteId ? alertas.filter((item) => item.participanteId === participanteId) : []),
+    [alertas, participanteId],
   );
 
-  useEffect(() => {
-    void fetchAlertasAbertos().then((items) => {
-      setAlertas(items);
-      if (!selectedId && items[0]) setSelectedId(items[0].id);
-    });
-  }, [selectedId]);
+  const submitIntervention = (input: RegisterInterventionSubmit) => {
+    if (!participanteId) return;
+    registerIntervention.mutate(
+      { ...input, participanteId },
+      {
+        onSuccess: () => {
+          setDialogOpen(false);
+          toast.success('Intervenção registrada. Só você vê.');
+        },
+        onError: () => toast.error('Não foi possível registrar. Tente de novo.'),
+      },
+    );
+  };
 
-  const selected = alertas.find((item) => item.id === selectedId) ?? null;
+  if (query.isPending) {
+    return (
+      <div className={styles.root}>
+        <Skeleton className="h-8 w-64 rounded-lg" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (query.isError) {
+    return (
+      <div className={styles.root}>
+        <ErrorState onRetry={() => void query.refetch()} />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.root}>
       <div>
         <h1 className={styles.title}>Alertas e cuidado</h1>
         <p className={styles.subtitle}>
-          Fila, Registrar contato, SLA e escalonamento · Figma 147:650 · motor mock até Realtime.
+          Acompanhe a fila de alertas, registre a intervenção e veja o prazo de cada um.
         </p>
       </div>
 
-      <Banner>{riscoNote}</Banner>
+      {alertas.length === 0 ? (
+        <EmptyState
+          title="Nenhum alerta aberto"
+          description="Quando algum alerta abrir, ele aparece aqui."
+        />
+      ) : (
+        <>
+          <ul className={styles.list}>
+            {alertas.map((alerta) => (
+              <li key={alerta.id}>
+                <button
+                  type="button"
+                  className={styles.row}
+                  aria-pressed={selected?.id === alerta.id}
+                  onClick={() => setSelectedId(alerta.id)}
+                >
+                  <div>
+                    <p className={styles.rowName}>{alerta.nome}</p>
+                    <p className={styles.muted}>
+                      {alerta.origemLabel} · {alerta.slaLabel}
+                    </p>
+                  </div>
+                  <Tag>{alertLevelLabel(alerta.nivel)}</Tag>
+                </button>
+              </li>
+            ))}
+          </ul>
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => {
-            const sinal = MOCK_SINAIS_RISCO[0];
-            if (!sinal) return;
-            const result = ingestSinalRisco(sinal);
-            setRiscoNote(
-              `${result.message} Origem ${sinal.origem} · categoria clínica só após login · nunca o texto.`,
-            );
-            toast.success(result.createdAlertaId ? 'Vermelho mock criado' : 'Ingest risco ok');
-          }}
-        >
-          Simular risco chat → vermelho
-        </Button>
-        <Button type="button" variant="ghost" onClick={() => navigate(ROUTES.integration)}>
-          Console integração
-        </Button>
-      </div>
-
-      <ul className={styles.list}>
-        {alertas.map((alerta) => (
-          <li key={alerta.id}>
-            <button
-              type="button"
-              className={styles.row}
-              onClick={() => setSelectedId(alerta.id)}
-            >
-              <div>
-                <p className="text-ui-sm font-medium text-foreground">{alerta.nome}</p>
+          {selected ? (
+            <section className={styles.detail} aria-label={`Alerta de ${selected.nome}`}>
+              <p className={styles.detailTitle}>{selected.nome}</p>
+              <p className={styles.muted}>
+                {selected.origemLabel} · {selected.slaLabel}
+              </p>
+              {participanteId ? (
                 <p className={styles.muted}>
-                  {alerta.origemLabel} · {alerta.slaLabel}
+                  Ao registrar a intervenção você pode fechar este alerta.
+                  {selected.nivel === 'vermelho' || selected.nivel === 'vermelho_urgente'
+                    ? ' Se o prazo vencer, a casadobud aciona o plano de emergência.'
+                    : ''}
                 </p>
+              ) : (
+                <p className={styles.muted}>
+                  Este alerta é do grupo. Registre a intervenção na ficha de cada atleta.
+                </p>
+              )}
+              <div className={styles.actions}>
+                {participanteId ? (
+                  <>
+                    <Button type="button" onClick={() => setDialogOpen(true)}>
+                      <Check aria-hidden />
+                      Registrar intervenção
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() =>
+                        navigate(athletePath(participanteId), {
+                          state: { origem: 'fila', alertaId: selected.id },
+                        })
+                      }
+                    >
+                      Abrir ficha do atleta
+                    </Button>
+                  </>
+                ) : null}
               </div>
-              <Tag>{alerta.nivel.replace('_', ' ')}</Tag>
-            </button>
-          </li>
-        ))}
-      </ul>
+            </section>
+          ) : null}
+        </>
+      )}
 
-      <form
-        className={styles.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!selected) return;
-          toast.success('Contato registrado · alerta fechado (mock)');
-          if (selected.participanteId) navigate(athletePath(selected.participanteId));
-          else navigate(-1);
-        }}
-      >
-        <p className="text-ui-sm text-foreground">
-          Registrar contato
-          {selected ? ` · ${selected.nome}` : ' · selecione um alerta'}
-        </p>
-        <label className={styles.label}>
-          Nota do contato
-          <textarea
-            className={styles.input}
-            rows={4}
-            value={nota}
-            onChange={(event) => setNota(event.target.value)}
-            placeholder="O que foi feito, com quem e próximo passo"
-            required
-          />
-        </label>
-        <p className={styles.muted}>
-          Plano de emergência do Clube Demo está preenchido · vermelho escala se SLA vencer.{' '}
-          {COMPANION_BLOCKER_PREFIX} Notificação push/e-mail e classificador no Companion.
-        </p>
-        <div className={styles.actions}>
-          <Button type="button" variant="ghost" onClick={() => navigate(-1)}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={!selected}>
-            Registrar e fechar alerta
-          </Button>
-        </div>
-      </form>
+      {selected && participanteId ? (
+        <RegisterInterventionDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          athleteName={selected.nome}
+          alertasAbertos={alertasDoAtleta}
+          preferredAlertaId={selected.id}
+          isSaving={registerIntervention.isPending}
+          onSubmit={submitIntervention}
+        />
+      ) : null}
     </div>
   );
 }

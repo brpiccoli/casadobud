@@ -1,6 +1,8 @@
 import { BUD_MAX_TOOL_ROUNDS } from './bud.constants';
 import type {
   BudBrain,
+  BudBrainAttachment,
+  BudBrainStep,
   BudToolExecutor,
   BudTranscriptItem,
   BudTurnEvent,
@@ -19,6 +21,9 @@ export interface RunBudTurnInput {
   roster: Athlete[];
   transcript?: BudTranscriptItem[];
   streamDelayMs?: number;
+  attachments?: BudBrainAttachment[];
+  turnId?: string;
+  conversationId?: string;
 }
 
 const WORD_CHUNK_PATTERN = /\S+\s*/g;
@@ -73,9 +78,58 @@ function applyOutcome(
         pendingConfirmation: null,
         context: { ...result.context, confirmacao_pendente: null },
       };
+    case 'explicar_recusa':
+      return { ...result, alternatives: outcome.dados.alternativas };
     case 'consultar_metricas':
+    case 'ferramenta_indisponivel':
       return result;
   }
+}
+
+interface StepPump {
+  deltas: string[];
+  finished: boolean;
+  wake: (() => void) | null;
+}
+
+async function* runBrainStep(
+  brain: BudBrain,
+  input: Parameters<BudBrain['step']>[0],
+  onDelta: () => string,
+): AsyncGenerator<string, BudBrainStep> {
+  const pump: StepPump = { deltas: [], finished: false, wake: null };
+  const stepPromise = brain.step({
+    ...input,
+    onTextDelta: (delta) => {
+      pump.deltas.push(delta);
+      pump.wake?.();
+    },
+  });
+  void stepPromise
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+    .then(() => {
+      pump.finished = true;
+      pump.wake?.();
+    });
+
+  let first = true;
+  while (true) {
+    while (pump.deltas.length > 0) {
+      const delta = pump.deltas.shift() as string;
+      yield first ? `${onDelta()}${delta}` : delta;
+      first = false;
+    }
+    if (pump.finished) break;
+    await new Promise<void>((resolve) => {
+      pump.wake = resolve;
+      if (pump.deltas.length > 0 || pump.finished) resolve();
+    });
+    pump.wake = null;
+  }
+  return stepPromise;
 }
 
 export async function* runBudTurn({
@@ -86,6 +140,9 @@ export async function* runBudTurn({
   roster,
   transcript = [],
   streamDelayMs = 0,
+  attachments,
+  turnId = crypto.randomUUID(),
+  conversationId,
 }: RunBudTurnInput): AsyncGenerator<BudTurnEvent, BudTurnResult> {
   const working: BudTranscriptItem[] = [...transcript, { type: 'user', text: message }];
   const texts: string[] = [];
@@ -97,6 +154,7 @@ export async function* runBudTurn({
     savedGraphId: null,
     discardedGraphId: null,
     voiceAnswer: null,
+    alternatives: [],
     context: {
       ...context,
       historico: [...context.historico, { papel: 'usuario', texto: message }],
@@ -104,21 +162,42 @@ export async function* runBudTurn({
     transcript: working,
   };
 
-  for (let round = 0; round < BUD_MAX_TOOL_ROUNDS; round += 1) {
-    const step = await brain.step({
+  const maxRounds = brain.finalRound ? BUD_MAX_TOOL_ROUNDS + 1 : BUD_MAX_TOOL_ROUNDS;
+
+  for (let round = 0; round < maxRounds; round += 1) {
+    const stepInput = {
       systemPrompt: buildBudSystemPrompt(result.context, roster),
       context: result.context,
       transcript: working,
-    });
+      attachments,
+      turnId,
+      conversationId,
+      round: round + 1,
+    };
+    const separator = () => (texts.length > 0 ? '\n\n' : '');
+    const stream = runBrainStep(brain, stepInput, separator);
+    let streamed = false;
+    let step: BudBrainStep;
+    while (true) {
+      const next = await stream.next();
+      if (next.done) {
+        step = next.value;
+        break;
+      }
+      streamed = true;
+      yield { type: 'text_delta', delta: next.value };
+    }
 
     const text = sanitizeBudCopy(step.text.trim());
     if (text) {
-      const separator = texts.length > 0 ? '\n\n' : '';
+      const textSeparator = texts.length > 0 ? '\n\n' : '';
       texts.push(text);
       working.push({ type: 'bud', text });
-      for (const chunk of `${separator}${text}`.match(WORD_CHUNK_PATTERN) ?? []) {
-        if (streamDelayMs > 0) await wait(streamDelayMs);
-        yield { type: 'text_delta', delta: chunk };
+      if (!streamed && !step.streamed) {
+        for (const chunk of `${textSeparator}${text}`.match(WORD_CHUNK_PATTERN) ?? []) {
+          if (streamDelayMs > 0) await wait(streamDelayMs);
+          yield { type: 'text_delta', delta: chunk };
+        }
       }
     }
 

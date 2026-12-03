@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, useRef } from 'react';
 import { ArrowDown } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
 import { PLACEHOLDER_DATA_NOTICE } from '@/features/bud/bud.constants';
 import { toDashboardChart } from '@/features/bud/graphSpec.utils';
 import {
@@ -20,8 +21,8 @@ function ChatThreadMessage({
   drafts,
   onOpenGraph,
   onSaveGraph,
-  onChartAction,
   onRetry,
+  onPickAlternative,
 }: ChatThreadMessageProps) {
   if (message.role === 'user') {
     const attachments = message.attachments ?? [];
@@ -59,6 +60,7 @@ function ChatThreadMessage({
 
   if (!message.text.trim() && charts.length === 0) return null;
 
+  const alternatives = message.alternatives ?? [];
   const [lead, ...rest] = paragraphs;
   const isError =
     message.text.includes('Não consegui buscar') || message.text.includes('Tive um problema');
@@ -90,10 +92,20 @@ function ChatThreadMessage({
               versionLabel={versionLabel}
               onOpen={() => onOpenGraph(chart.id)}
               onSave={onSaveGraph ? () => onSaveGraph(chart.id) : undefined}
-              onAction={(action) => onChartAction(action, chart.id)}
             />
           ))}
         </div>
+      ) : null}
+      {alternatives.length > 0 && onPickAlternative && message.status === 'done' ? (
+        <ul className={styles.alternatives} aria-label="Alternativas">
+          {alternatives.map(({ rotulo, pedido }) => (
+            <li key={rotulo}>
+              <Chip size="sm" onClick={() => onPickAlternative(pedido)}>
+                {rotulo}
+              </Chip>
+            </li>
+          ))}
+        </ul>
       ) : null}
       {isError && onRetry ? (
         <Button variant="ghost" size="sm" className="mt-2" onClick={onRetry}>
@@ -109,8 +121,8 @@ export function ChatThread({
   drafts,
   onOpenGraph,
   onSaveGraph,
-  onChartAction,
   onRetry,
+  onPickAlternative,
 }: ChatThreadProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
@@ -159,8 +171,8 @@ export function ChatThread({
               drafts={drafts}
               onOpenGraph={onOpenGraph}
               onSaveGraph={onSaveGraph}
-              onChartAction={onChartAction}
               onRetry={onRetry}
+              onPickAlternative={onPickAlternative}
             />
           ))}
         </ol>

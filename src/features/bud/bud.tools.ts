@@ -2,6 +2,7 @@ import { ROUTES } from '@/constants/routes';
 
 import type { BudToolExecutor, GraphDraftSource } from './bud.engine.types';
 import { isIllustrativeData } from './bud.guardrails';
+import { UNAVAILABLE_MESSAGES, buildRefusal } from './bud.refusal';
 import { buildPendingConfirmation, getActiveSpec, type BudStore } from './bud.store';
 import type {
   BudCategory,
@@ -207,6 +208,14 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
       const error = await save('confirmar_por_voz', id);
       return error ?? success('confirmar_por_voz', { id, status: 'salvo' });
     },
+    explicar_recusa: async ({ regra }, context) =>
+      success('explicar_recusa', buildRefusal({ regra, tipo: context.usuario.instituicao_tipo })),
+    ferramenta_indisponivel: async ({ motivo }) =>
+      failure('ferramenta_indisponivel', {
+        ok: false,
+        erro: motivo === 'parametro_invalido' ? 'spec_invalido' : motivo,
+        mensagem: UNAVAILABLE_MESSAGES[motivo],
+      }),
   };
 
   const execute = (call: BudToolCall, context: SessionContext): Promise<BudToolOutcome> => {

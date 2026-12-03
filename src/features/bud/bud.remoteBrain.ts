@@ -1,0 +1,219 @@
+import { readSseFrames } from './bud.sse';
+import type { BudBrain, BudBrainInput, BudBrainStep, BudTranscriptItem } from './bud.engine.types';
+import type { RemoteBudBrainOptions } from './bud.remoteBrain.types';
+import {
+  fromCanonicalCall,
+  toCanonicalCall,
+  toCanonicalResult,
+  type BudSeriesResolver,
+} from './bud.toolMap';
+import { isIllustrativeData } from './bud.guardrails';
+import type { BudToolCall, BudUnavailableReason, SessionContext } from './bud.types';
+
+const DEFAULT_TIMEOUT_MS = 60_000;
+
+const PERIOD_PRESETS: Record<string, string> = {
+  last7Days: '7d',
+  last30Days: '30d',
+  last90Days: '90d',
+  season: 'ciclo',
+  custom: 'custom',
+};
+
+export const REMOTE_CHAT_FALLBACK_MESSAGE =
+  'Não consegui buscar a resposta agora. Tenta de novo em instantes.';
+
+export class RemoteBudChatError extends Error {
+  readonly code: string;
+  readonly userMessage: string;
+
+  constructor(code: string, userMessage: string) {
+    super(`${code}: ${userMessage}`);
+    this.name = 'RemoteBudChatError';
+    this.code = code;
+    this.userMessage = userMessage;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseJson(raw: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function buildScreenContext(context: SessionContext, roster: RemoteBudBrainOptions['roster']) {
+  const focus = context.grafico_em_foco;
+  return {
+    tela: context.tela_atual,
+    participante_em_foco:
+      context.selecao_atual.atletas.length === 1 ? context.selecao_atual.atletas[0] : null,
+    grupo_ids_selecionados: context.selecao_atual.categoria,
+    rascunho_em_foco: focus
+      ? { rascunho_id: focus.id, versao: focus.versao, titulo: focus.titulo }
+      : null,
+    periodo_global: {
+      preset: PERIOD_PRESETS[context.dashboard.periodo_global] ?? context.dashboard.periodo_global,
+    },
+    dados_modo: context.dados_modo,
+    categorias_permitidas: context.usuario.categorias_permitidas,
+    roster: roster.map(({ id, nome, categoria }) => ({ id, nome, categoria })),
+  };
+}
+
+function buildHistory(transcript: BudTranscriptItem[], resolver: BudSeriesResolver) {
+  return transcript.map((item) => {
+    if (item.type === 'user') return { tipo: 'user', texto: item.text };
+    if (item.type === 'bud') return { tipo: 'bud', texto: item.text };
+    if (item.type === 'tool_call') {
+      const { nome, argumentos } = toCanonicalCall(item.call);
+      return { tipo: 'tool_call', id: item.call.id, nome, argumentos };
+    }
+    return {
+      tipo: 'tool_result',
+      id: item.callId,
+      resultado: toCanonicalResult(item.outcome, resolver),
+    };
+  });
+}
+
+function lastUserText(transcript: BudTranscriptItem[]): string {
+  const last = transcript.findLast((item) => item.type === 'user');
+  return last?.type === 'user' ? last.text : '';
+}
+
+function parseUnavailable(value: unknown): BudUnavailableReason | null {
+  return value === 'trilha_indisponivel' || value === 'integracao_pendente' ? value : null;
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
+  const conversations = new Map<string, string>();
+
+  const resolveConversationId = (input: BudBrainInput): string => {
+    const key = input.conversationId ?? input.turnId ?? '';
+    if (UUID_PATTERN.test(key)) return key;
+    const existing = conversations.get(key);
+    if (existing) return existing;
+    const created = crypto.randomUUID();
+    conversations.set(key, created);
+    return created;
+  };
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  const step = async (input: BudBrainInput): Promise<BudBrainStep> => {
+    const token = await options.getAccessToken();
+    if (!token) throw new RemoteBudChatError('NAO_AUTENTICADO', REMOTE_CHAT_FALLBACK_MESSAGE);
+
+    const resolver: BudSeriesResolver = {
+      getVersion: (graphId, version) => {
+        const spec = options.store
+          .getState()
+          .drafts[graphId]?.versions.find((candidate) => candidate.versao === version);
+        if (!spec) return null;
+        return {
+          series: spec.series,
+          ilustrativo: isIllustrativeData(input.context.dados_modo),
+        };
+      },
+    };
+
+    const body = {
+      acao: 'turno',
+      conversa_id: resolveConversationId(input),
+      cliente_turno_id: input.turnId ?? crypto.randomUUID(),
+      rodada: input.round ?? 1,
+      mensagem: lastUserText(input.transcript),
+      modo: input.context.modo === 'texto' ? 'texto' : 'ditado',
+      contexto_tela: buildScreenContext(input.context, options.roster),
+      historico: buildHistory(input.transcript, resolver),
+      anexos: (input.attachments ?? []).map(({ id, name, mime, storagePath }) => ({
+        id,
+        nome: name,
+        mime,
+        storage_path: storagePath,
+      })),
+    };
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetchImpl(options.endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+          ...(options.apiKey ? { apikey: options.apiKey } : {}),
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+
+      if (!response.ok || !response.body) {
+        const payload = await response.json().catch(() => null);
+        const code =
+          isRecord(payload) && typeof payload.codigo === 'string' ? payload.codigo : 'ERRO_HTTP';
+        throw new RemoteBudChatError(code, REMOTE_CHAT_FALLBACK_MESSAGE);
+      }
+
+      let text = '';
+      const toolCalls: BudToolCall[] = [];
+      let finished = false;
+
+      for await (const frame of readSseFrames(response.body)) {
+        const data = parseJson(frame.data);
+        if (!data) continue;
+
+        if (frame.event === 'texto.delta' && typeof data.t === 'string') {
+          text += data.t;
+          input.onTextDelta?.(data.t);
+        }
+        if (
+          frame.event === 'tool.inicio' &&
+          typeof data.tool_call_id === 'string' &&
+          typeof data.tool === 'string'
+        ) {
+          toolCalls.push(
+            fromCanonicalCall(
+              data.tool_call_id,
+              data.tool,
+              data.argumentos,
+              parseUnavailable(data.motivo_indisponivel),
+            ),
+          );
+        }
+        if (frame.event === 'erro') {
+          throw new RemoteBudChatError(
+            typeof data.codigo === 'string' ? data.codigo : 'ERRO',
+            typeof data.mensagem_usuario === 'string'
+              ? data.mensagem_usuario
+              : REMOTE_CHAT_FALLBACK_MESSAGE,
+          );
+        }
+        if (frame.event === 'turno.fim') finished = true;
+      }
+
+      if (!finished)
+        throw new RemoteBudChatError('STREAM_INTERROMPIDO', REMOTE_CHAT_FALLBACK_MESSAGE);
+      return { text, toolCalls, streamed: true };
+    } catch (error) {
+      if (error instanceof RemoteBudChatError) throw error;
+      throw new RemoteBudChatError('REDE', REMOTE_CHAT_FALLBACK_MESSAGE);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  return { step, finalRound: true };
+}

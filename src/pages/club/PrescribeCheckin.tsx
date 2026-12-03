@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
-import { Banner } from '@/components/feedback/Banner';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/constants/routes';
 import { CLUBE_DEMO_PARTICIPANTES } from '@/features/alerts/alerts.mocks';
-import { COMPANION_BLOCKER_PREFIX, enqueueOutboundPedido } from '@/features/integration';
+import {
+  COMPANION_APP_CONNECTED,
+  COMPANION_UNAVAILABLE_HINT,
+  enqueueOutboundPedido,
+} from '@/features/integration';
 
 import { prescribeCheckinStyles as styles } from './PrescribeCheckin.styles';
 import type {
@@ -28,13 +31,13 @@ export function PrescribeCheckin() {
   const [contexto, setContexto] = useState<CheckinContexto>('pos_lesao');
 
   const submit = () => {
-    const result = enqueueOutboundPedido('checkin.prescrito', {
+    enqueueOutboundPedido('checkin.prescrito', {
       participanteId,
       cadencia,
       duracaoSemanas: duracao,
       contexto,
     });
-    toast.success(result.message);
+    toast.success('Check-in prescrito');
     navigate(state.participanteId ? `${ROUTES.athlete}/${state.participanteId}` : ROUTES.charts);
   };
 
@@ -43,11 +46,9 @@ export function PrescribeCheckin() {
       <div>
         <h1 className={styles.title}>Prescrever check-in</h1>
         <p className={styles.subtitle}>
-          Modal 99:1068 · outbox mock `checkin.prescrito` · Companion ainda não consome.
+          Defina a frequência e a duração dos check-ins que o atleta responde no app.
         </p>
       </div>
-
-      <Banner>{COMPANION_BLOCKER_PREFIX} Card Atividades + app_checkin_responder.</Banner>
 
       <form
         className={styles.form}
@@ -107,14 +108,16 @@ export function PrescribeCheckin() {
             <option value="outro">Outro</option>
           </select>
         </label>
-        <p className={styles.hint}>
-          Origem: {state.origem ?? 'direto'} · nada é enviado ao app até Onda 5.
-        </p>
+        {COMPANION_APP_CONNECTED ? null : (
+          <p className={styles.hint}>{COMPANION_UNAVAILABLE_HINT}</p>
+        )}
         <div className={styles.actions}>
           <Button type="button" variant="ghost" onClick={() => navigate(-1)}>
             Cancelar
           </Button>
-          <Button type="submit">Prescrever</Button>
+          <Button type="submit" disabled={!COMPANION_APP_CONNECTED}>
+            Prescrever
+          </Button>
         </div>
       </form>
     </div>

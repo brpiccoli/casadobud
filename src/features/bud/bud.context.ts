@@ -1,5 +1,7 @@
 import { DEFAULT_DASHBOARD_PERIOD } from '@/features/charts/charts.constants';
 import type { DashboardChart, DashboardPeriod } from '@/features/charts/charts.types';
+import { DEFAULT_MEMBER_TIPO } from '@/features/vocabulary/vocabulary.constants';
+import type { InstituicaoTipo } from '@/features/vocabulary/vocabulary.types';
 
 import {
   BUD_DATA_MODE,
@@ -21,6 +23,7 @@ import type {
 export interface BuildSessionContextInput {
   userName: string;
   club?: string;
+  institutionTipo?: InstituicaoTipo;
   allowedCategories?: BudCategory[];
   screen: BudScreen;
   mode?: BudMode;
@@ -36,6 +39,7 @@ export interface BuildSessionContextInput {
 export function buildSessionContext({
   userName,
   club = PLACEHOLDER_CLUB_NAME,
+  institutionTipo = DEFAULT_MEMBER_TIPO,
   allowedCategories = PLACEHOLDER_ALLOWED_CATEGORIES,
   screen,
   mode = 'texto',
@@ -52,6 +56,7 @@ export function buildSessionContext({
       nome: userName,
       papel: 'psicologo',
       clube: club,
+      instituicao_tipo: institutionTipo,
       categorias_permitidas: allowedCategories,
     },
     tela_atual: screen,

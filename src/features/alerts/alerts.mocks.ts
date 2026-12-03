@@ -28,7 +28,8 @@ export const CLUBE_DEMO_PARTICIPANTES: ParticipanteSeed[] = [
 ];
 
 /**
- * Fila seed: vermelho (item 9 → só "item de segurança"), âmbar, azul, cinza.
+ * Fila seed: vermelho (item 9 → só "item de segurança"), âmbar (corte SMHAT2), azul,
+ * cinza (SMHAT2 sem resposta em D+7). Rastreio e evento não geram alerta.
  * Ordenação: vermelho_urgente → vermelho → âmbar → azul → cinza; SLA mais próximo primeiro.
  */
 export const CLUBE_DEMO_ALERTAS: AlertaSeed[] = [
@@ -48,7 +49,7 @@ export const CLUBE_DEMO_ALERTAS: AlertaSeed[] = [
     nome: 'Pedro L.',
     categoria: 'Sub-17',
     nivel: 'ambar',
-    origemLabel: 'AUDIT 14 · zona de perigo',
+    origemLabel: 'questionário de álcool · atenção',
     slaLabel: 'ontem',
     aberto: true,
   },
@@ -58,8 +59,8 @@ export const CLUBE_DEMO_ALERTAS: AlertaSeed[] = [
     nome: 'Rafael M.',
     categoria: 'Sub-17',
     nivel: 'azul',
-    origemLabel: 'sono z −1,8 · 6 dias seguidos',
-    slaLabel: 'SLA 18h',
+    origemLabel: 'sono bem abaixo do habitual · 6 dias seguidos',
+    slaLabel: 'prazo de 18h',
     aberto: true,
   },
   {
@@ -68,8 +69,8 @@ export const CLUBE_DEMO_ALERTAS: AlertaSeed[] = [
     nome: '3 pesquisas vencidas',
     categoria: 'Elenco',
     nivel: 'cinza',
-    origemLabel: 'janela de meio · D+7',
-    slaLabel: 'D+7',
+    origemLabel: 'pesquisa de meio sem resposta há 7 dias',
+    slaLabel: 'sem prazo',
     aberto: true,
   },
 ];

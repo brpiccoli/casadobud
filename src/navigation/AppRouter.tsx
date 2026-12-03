@@ -28,10 +28,15 @@ const lazyFoundations = async () => ({
   Component: (await import('@/pages/foundations/Foundations')).Foundations,
 });
 
+const lazyIntegration = async () => ({
+  Component: (await import('@/pages/integration/IntegrationStatus')).IntegrationStatus,
+});
+
 const devOnlyRoutes = import.meta.env.DEV
   ? [
       { path: ROUTES.foundations, lazy: lazyFoundations },
       { path: `${ROUTES.foundations}/voz`, lazy: lazyVoicePreview },
+      { path: ROUTES.integration, lazy: lazyIntegration },
     ]
   : [];
 
@@ -55,9 +60,6 @@ const lazyRastreio = async () => ({
 });
 const lazyAlertsCare = async () => ({
   Component: (await import('@/pages/alerts/AlertsCare')).AlertsCare,
-});
-const lazyIntegration = async () => ({
-  Component: (await import('@/pages/integration/IntegrationStatus')).IntegrationStatus,
 });
 
 const router = createBrowserRouter([
@@ -95,7 +97,6 @@ const router = createBrowserRouter([
           { path: ROUTES.prescribeCheckin, lazy: lazyPrescribeCheckin },
           { path: ROUTES.rastreioOpcional, lazy: lazyRastreio },
           { path: ROUTES.alertsCare, lazy: lazyAlertsCare },
-          { path: ROUTES.integration, lazy: lazyIntegration },
           { path: ROUTES.profile, lazy: lazyProfile },
           { path: ROUTES.profileNotifications, lazy: lazyProfileNotifications },
         ],

@@ -1,4 +1,5 @@
 import type { ChartKind, DashboardPeriod } from '@/features/charts/charts.types';
+import type { InstituicaoTipo } from '@/features/vocabulary/vocabulary.types';
 
 export type BudMetric = 'check_ins' | 'sono' | 'humor' | 'engajamento' | 'ritmo';
 
@@ -83,6 +84,7 @@ export interface BudUser {
   nome: string;
   papel: BudRole;
   clube: string;
+  instituicao_tipo: InstituicaoTipo;
   categorias_permitidas: BudCategory[];
 }
 
@@ -131,7 +133,29 @@ export type BudToolName =
   | 'salvar_grafico'
   | 'descartar_grafico'
   | 'abrir_no_builder'
-  | 'confirmar_por_voz';
+  | 'confirmar_por_voz'
+  | 'explicar_recusa'
+  | 'ferramenta_indisponivel';
+
+export type BudRefusalRule =
+  | 'ranking'
+  | 'media_escore_clinico'
+  | 'item9'
+  | 'conteudo_conversa'
+  | 'fora_rbac'
+  | 'fora_dicionario'
+  | 'fora_trilha'
+  | 'diagnostico'
+  | 'acao_fora_das_tools'
+  | 'decisao_selecao';
+
+export interface BudRefusalAlternative {
+  rotulo: string;
+  pedido: string;
+}
+
+export type BudUnavailableReason =
+  'trilha_indisponivel' | 'integracao_pendente' | 'parametro_invalido';
 
 export type VoiceConfirmationAnswer = 'salvar' | 'ajustar';
 
@@ -143,6 +167,12 @@ export interface BudToolArgsMap {
   descartar_grafico: { id: string };
   abrir_no_builder: { id: string };
   confirmar_por_voz: { id: string; resposta: VoiceConfirmationAnswer };
+  explicar_recusa: { pedido: string; regra: BudRefusalRule };
+  ferramenta_indisponivel: {
+    ferramenta: string;
+    motivo: BudUnavailableReason;
+    argumentos: unknown;
+  };
 }
 
 export interface BudToolResultMap {
@@ -153,6 +183,8 @@ export interface BudToolResultMap {
   descartar_grafico: { id: string; status: 'descartado' };
   abrir_no_builder: { id: string; rota: string };
   confirmar_por_voz: { id: string; status: 'salvo' | 'ajustando' };
+  explicar_recusa: { mensagem: string; alternativas: BudRefusalAlternative[] };
+  ferramenta_indisponivel: { ferramenta: string };
 }
 
 export type BudToolCall = {
@@ -167,7 +199,9 @@ export type BudToolErrorCode =
   | 'spec_invalido'
   | 'grafico_nao_encontrado'
   | 'sem_dados'
-  | 'fora_do_modo_voz';
+  | 'fora_do_modo_voz'
+  | 'trilha_indisponivel'
+  | 'integracao_pendente';
 
 export interface BudToolError {
   ok: false;

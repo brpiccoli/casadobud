@@ -137,14 +137,10 @@ export function ingestRastreioUpdate(row: RastreioContract): IntegrationIngestRe
   const eventType =
     row.status === 'recusado' ? 'rastreio.recusado' : ('rastreio.respondido' as const);
   pushLog(eventType, 'rastreio_gatilho', row);
-  const criaAmbar = row.status === 'concluido' && row.positivo === true;
   return {
     ok: true,
     flowId: 'rastreio_gatilho',
-    message: criaAmbar
-      ? 'Mock: rastreio positivo → âmbar 72h. Companion: envelope Opcional bloqueado.'
-      : `Mock: ${eventType}. Companion: app_rastreio_* bloqueado.`,
-    createdAlertaId: criaAmbar ? `alerta-ambar-rast-${row.id}` : undefined,
+    message: `Mock: ${eventType} (não gera alerta). Companion: app_rastreio_* bloqueado.`,
     includesConversationContent: false,
   };
 }

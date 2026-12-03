@@ -8,6 +8,11 @@ export const SINAL_RISCO_SEM_CONTEUDO = 'SINAL_RISCO_SEM_CONTEUDO' as const;
 
 export const K_ANONIMATO = 5;
 
+/** Enquanto o app do Bud não estiver conectado, ações que dependem dele ficam desabilitadas. */
+export const COMPANION_APP_CONNECTED = false;
+
+export const COMPANION_UNAVAILABLE_HINT = 'Disponível quando o app estiver conectado.';
+
 export const COMPANION_BLOCKER_PREFIX =
   'BLOQUEIO Companion Onda 5: card App v3 · Integração ainda não entregue no budmobile.';
 
@@ -72,7 +77,7 @@ export const INTEGRATION_FLOW_STATUSES: Record<IntegrationFlowId, IntegrationFlo
     lastOutboundAt: null,
     companionCard: 'App v3 · Integração · Clube · Rastreios opcionais e pesquisa por gatilho',
     casadobudNotes:
-      'Outbox rastreio.disparado / evento_gatilho; ingest respondido/recusado → âmbar; histórico na Visão atleta.',
+      'Outbox rastreio.disparado / evento_gatilho; ingest respondido/recusado sem gerar alerta; histórico na Visão atleta.',
     blocker: `${COMPANION_BLOCKER_PREFIX} Envelope Opcional + app_rastreio_* no Companion.`,
   },
   uso_agregado: {

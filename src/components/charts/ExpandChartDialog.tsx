@@ -54,7 +54,7 @@ export function ExpandChartDialog({
                   {t('participante', { plural: true })} neste ponto
                 </p>
                 <p className="mb-3 text-meta text-muted-foreground">
-                  Ordem alfabética · só dos seus grupos · acesso individual auditado (mock)
+                  Ordem alfabética · só dos seus grupos · o acesso individual fica registrado
                 </p>
                 <ul className="grid max-h-48 gap-1.5 overflow-y-auto sm:grid-cols-2">
                   {people.map((person) => (
@@ -74,7 +74,7 @@ export function ExpandChartDialog({
               <div className="rounded-xl border border-border bg-card/60 px-4 py-3 text-ui-sm text-muted-foreground">
                 Visão de gestão: somente agregados. Nenhum nome é exibido.
                 {suppressedPoints.length > 0
-                  ? ` ${suppressedPoints.length} ponto(s) com k < 5 permanecem ocultos.`
+                  ? ` ${suppressedPoints.length} ponto(s) com poucos participantes permanecem ocultos para proteger o anonimato.`
                   : null}
               </div>
             )}

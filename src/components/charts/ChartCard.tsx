@@ -26,7 +26,7 @@ import { ChartVisual } from './ChartVisual';
 
 function formatKNotice(kHidden?: number): string | undefined {
   if (!kHidden || kHidden <= 0) return undefined;
-  return `k-anonimato: ${kHidden} ponto${kHidden === 1 ? '' : 's'} oculto${kHidden === 1 ? '' : 's'}`;
+  return `${kHidden} ponto${kHidden === 1 ? '' : 's'} oculto${kHidden === 1 ? '' : 's'} para proteger o anonimato`;
 }
 
 export function ChartCard({

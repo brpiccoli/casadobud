@@ -13,6 +13,7 @@ import type {
   SessionContext,
 } from '@/features/bud/bud.types';
 import { fetchMetricSeries } from '@/features/bud/metrics.service';
+import type { InstituicaoTipo } from '@/features/vocabulary/vocabulary.types';
 
 import { VOICE_COPY, VOICE_INITIAL_STATE, VOICE_TIMING } from './voice.constants';
 import {
@@ -35,6 +36,7 @@ export interface VoiceSessionDeps {
   roster: Athlete[];
   threadKey: string;
   getUserName: () => string;
+  getInstitutionTipo?: () => InstituicaoTipo;
   saveToDashboard: (spec: GraphSpec) => Promise<string>;
   createId: () => string;
   getDashboardCharts?: () => DashboardChart[];
@@ -147,6 +149,7 @@ export function createVoiceSession(deps: VoiceSessionDeps): VoiceSession {
     const thread = store.getThread(threadKey);
     return buildSessionContext({
       userName: deps.getUserName(),
+      institutionTipo: deps.getInstitutionTipo?.(),
       screen: 'voz_ao_vivo',
       mode: 'voz_ao_vivo',
       focus: thread.focusGraphId ? executor.getActiveSpec(thread.focusGraphId) : null,
@@ -268,10 +271,7 @@ export function createVoiceSession(deps: VoiceSessionDeps): VoiceSession {
             plainLanguage: buildPlainLanguage(preview),
             build: null,
           });
-          planning = say(
-            buildPlanningLine(preview, event.call.nome === 'ajustar_grafico'),
-            signal,
-          );
+          planning = say(buildPlanningLine(preview, event.call.nome === 'ajustar_grafico'), signal);
         }
       }
       if (

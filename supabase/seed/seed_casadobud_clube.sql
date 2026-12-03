@@ -46,7 +46,7 @@ insert into casadobud.plano_emergencia (
   'Departamento médico',
   '+5511911111111',
   'medico@demo.falecombud.com.br',
-  'Acionar protocolo do departamento médico e registrar contato na casadobud.'
+  'Acionar protocolo do departamento médico e registrar a intervenção na casadobud.'
 )
 on conflict (instituicao_id) do nothing;
 

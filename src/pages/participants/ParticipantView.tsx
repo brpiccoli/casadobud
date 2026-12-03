@@ -53,6 +53,7 @@ export function ParticipantView() {
   }, [participanteId]);
 
   const ultimaPesquisa = sync?.pesquisaSaude[0] ?? null;
+  const sinaisRisco = sync?.sinaisRisco.length ?? 0;
 
   return (
     <div className={styles.root}>
@@ -65,9 +66,7 @@ export function ParticipantView() {
       <p className={styles.meta}>Histórico de pesquisas de saúde, alertas e adesão.</p>
 
       {sync?.vinculoRevogado ? (
-        <Banner>
-          {formatVinculoRevogadoBanner(sync.vinculoRevogado.revogadoEm)}
-        </Banner>
+        <Banner>{formatVinculoRevogadoBanner(sync.vinculoRevogado.revogadoEm)}</Banner>
       ) : null}
 
       <div className={styles.grid}>
@@ -86,8 +85,10 @@ export function ParticipantView() {
         <section className={styles.card}>
           <h2 className={styles.cardTitle}>Alertas</h2>
           <p className={styles.meta}>
-            Sinais de risco (sem conteúdo): {sync?.sinaisRisco.length ?? 0} · fila em Alertas e
-            cuidado.
+            {sinaisRisco === 0
+              ? 'Nenhum sinal de risco recente.'
+              : `${sinaisRisco} ${sinaisRisco === 1 ? 'sinal de risco recente' : 'sinais de risco recentes'}.`}{' '}
+            A fila fica em Alertas e cuidado.
           </p>
         </section>
         <section className={styles.card}>

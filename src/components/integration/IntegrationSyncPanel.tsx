@@ -77,7 +77,6 @@ export function IntegrationSyncPanel({
             <p key={rast.id} className={styles.meta}>
               Rastreio {rast.instrumento}: {rast.status}
               {rast.motivoRecusa ? ` · recusa: ${rast.motivoRecusa}` : ''}
-              {rast.positivo ? ' · positivo → âmbar' : ''}
             </p>
           ))}
         </div>

@@ -1,63 +1,86 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { ArrowLeft, Clock, Lock } from 'lucide-react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Chip } from '@/components/ui/chip';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { ROUTES } from '@/constants/routes';
 import { useVocabulary } from '@/contexts/VocabularyContext';
-
-import { profilePageStyles as styles } from './Profile.styles';
 import {
+  DEFAULT_EMERGENCY_PLAN,
+  DEFAULT_NOTIFICATION_DIAS,
+  DEFAULT_NOTIFICATION_HORARIO,
+  NOTIFICATION_DIAS,
+  NOTIFICATION_FREQUENCIAS,
+  NOTIFICATION_HORARIOS,
   NOTIFICATION_MODOS,
+  NOTIFICATION_PREFS_STORAGE_KEY,
   notificationTypesForContext,
   type NotifModo,
   type NotifTipo,
 } from '@/features/notifications/notifications.constants';
+import type {
+  EmergencyPlanDraft,
+  NotifDiaId,
+  NotifFrequencia,
+} from '@/features/notifications/notifications.types';
+import { buildEmailPreview } from '@/features/notifications/notifications.utils';
+import { useCurrentStaff } from '@/hooks/useCurrentStaff';
+
+import { EmergencyPlanCard } from './EmergencyPlanCard';
+import { profileNotificationsStyles as styles } from './ProfileNotifications.styles';
+
+const WEEKEND_DAYS: NotifDiaId[] = ['sab', 'dom'];
 
 export function ProfileNotifications() {
-  const navigate = useNavigate();
-  const { trilha, papel, t } = useVocabulary();
-  const types = useMemo(
-    () => notificationTypesForContext({ trilha, papel }),
-    [trilha, papel],
-  );
+  const { trilha, papel, instituicaoNome, t } = useVocabulary();
+  const { displayName } = useCurrentStaff();
+  const types = useMemo(() => notificationTypesForContext({ trilha, papel }), [trilha, papel]);
 
   const [selected, setSelected] = useState<NotifTipo[]>(() =>
     types.filter((item) => item.locked || item.defaultOn).map((item) => item.id),
   );
   const [modo, setModo] = useState<NotifModo>('na_hora');
-  const [frequencia, setFrequencia] = useState<'diaria' | 'semanal'>('diaria');
+  const [frequencia, setFrequencia] = useState<NotifFrequencia>('diaria');
+  const [horario, setHorario] = useState(DEFAULT_NOTIFICATION_HORARIO);
+  const [dias, setDias] = useState<NotifDiaId[]>(DEFAULT_NOTIFICATION_DIAS);
   const [semFimDeSemana, setSemFimDeSemana] = useState(true);
+  const [plan, setPlan] = useState<EmergencyPlanDraft>(DEFAULT_EMERGENCY_PLAN);
 
-  const preview =
-    modo === 'na_hora'
-      ? {
-          subject: 'Novo alerta na casadobud',
-          body: `Olá. Chegou 1 alerta âmbar há poucos minutos.`,
-          cta: 'Abrir na casadobud',
-        }
-      : {
-          subject: 'Seu resumo de hoje',
-          body: 'Desde o último resumo: 3 alertas âmbar · 4 pesquisas pendentes.',
-          cta: 'Ver tudo na casadobud',
-        };
+  const instituicaoLabel = instituicaoNome || t('instituicao');
+  const preview = buildEmailPreview(modo, instituicaoLabel, trilha);
 
-  const toggle = (id: NotifTipo, locked: boolean) => {
-    if (locked) return;
+  const toggleType = (id: NotifTipo) =>
     setSelected((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
+
+  const toggleDay = (id: NotifDiaId) =>
+    setDias((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
+
+  const toggleWeekend = (checked: boolean) => {
+    setSemFimDeSemana(checked);
+    if (checked) setDias((current) => current.filter((item) => !WEEKEND_DAYS.includes(item)));
   };
 
   const save = () => {
-    // Scaffold: persiste em localStorage até fn_salvar_preferencias / Resend.
     try {
       window.localStorage.setItem(
-        'casadobud:notif-prefs',
-        JSON.stringify({ selected, modo, frequencia, semFimDeSemana }),
+        NOTIFICATION_PREFS_STORAGE_KEY,
+        JSON.stringify({ selected, modo, frequencia, horario, dias, semFimDeSemana, plan }),
       );
       toast.success('Preferências salvas');
     } catch {
@@ -67,117 +90,169 @@ export function ProfileNotifications() {
 
   return (
     <div className={styles.root}>
+      <Link to={ROUTES.profile} className={styles.back}>
+        <ArrowLeft aria-hidden />
+        Perfil
+      </Link>
+
       <header className={styles.header}>
-        <Button
-          variant="quiet"
-          size="icon-sm"
-          aria-label="Voltar ao perfil"
-          onClick={() => navigate(ROUTES.profile)}
-        >
-          <ArrowLeft />
-        </Button>
-        <h1 className={styles.title}>Plano de emergência e notificações</h1>
-        <p className={styles.subtitle}>
-          Escolha o que receber, como e quando. O alerta vermelho sempre chega na hora.
-        </p>
+        <div className={styles.headerText}>
+          <h1 className={styles.title}>Notificações por e-mail</h1>
+          <p className={styles.subtitle}>
+            Escolha o que a casadobud te avisa por e-mail e como. O alerta vermelho sempre chega na
+            hora.
+          </p>
+        </div>
+        <Button onClick={save}>Salvar preferências</Button>
       </header>
 
-      {papel === 'psicologo' ? (
-        <section className={styles.section} aria-labelledby="emergency-plan-title">
-          <h2 id="emergency-plan-title" className={styles.sectionTitle}>
-            Plano de emergência da {t('instituicao')}
-          </h2>
-          <p className={styles.planText}>
-            Contato primário, secundário, SLA (15–120 min) e orientação — scaffolding até a RPC
-            salvar_plano_emergencia. Sem plano completo, o alerta vermelho não escala.
-          </p>
-          <p className={styles.inviteHint}>
-            O alerta vermelho só funciona com o plano preenchido.
-          </p>
-        </section>
-      ) : null}
-
-      <section className={styles.section} aria-labelledby="notif-what-title">
-        <h2 id="notif-what-title" className={styles.sectionTitle}>
-          O que
-        </h2>
-        <ul className={styles.preferenceList}>
-          {types.map((item) => (
-            <li key={item.id} className={styles.preferenceRow}>
-              <Checkbox
-                id={`notif-${item.id}`}
-                checked={selected.includes(item.id)}
-                disabled={item.locked}
-                onCheckedChange={() => toggle(item.id, Boolean(item.locked))}
-              />
-              <Label htmlFor={`notif-${item.id}`} className={styles.preferenceLabel}>
-                {item.label}
-                {item.locked ? (
-                  <span className={styles.comingSoon}> · sempre na hora</span>
-                ) : null}
-              </Label>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className={styles.section} aria-labelledby="notif-how-title">
-        <h2 id="notif-how-title" className={styles.sectionTitle}>
-          Como
-        </h2>
-        <div className={styles.inlineActions}>
-          {NOTIFICATION_MODOS.map((option) => (
-            <Button
-              key={option.id}
-              variant={modo === option.id ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setModo(option.id)}
-            >
-              {option.label}
-            </Button>
-          ))}
-        </div>
-        <div className={styles.emailPreview} aria-live="polite">
-          <p className={styles.emailSubject}>{preview.subject}</p>
-          <p className={styles.planText}>{preview.body}</p>
-          <p className={styles.planLink}>{preview.cta}</p>
-          <p className={styles.inviteHint}>Ajustar notificações · acesso@falecombud.com.br</p>
-        </div>
-      </section>
-
-      {modo === 'resumo' ? (
-        <section className={styles.section} aria-labelledby="notif-when-title">
-          <h2 id="notif-when-title" className={styles.sectionTitle}>
-            Quando
-          </h2>
-          <div className={styles.inlineActions}>
-            <Button
-              variant={frequencia === 'diaria' ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setFrequencia('diaria')}
-            >
-              Diária
-            </Button>
-            <Button
-              variant={frequencia === 'semanal' ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setFrequencia('semanal')}
-            >
-              Semanal
-            </Button>
-          </div>
-          <label className={styles.preferenceRow}>
-            <Checkbox
-              checked={semFimDeSemana}
-              onCheckedChange={(checked) => setSemFimDeSemana(Boolean(checked))}
+      <div className={styles.grid}>
+        <div className={styles.column}>
+          {papel === 'psicologo' ? (
+            <EmergencyPlanCard
+              instituicaoLabel={t('instituicao')}
+              primaryName={displayName}
+              plan={plan}
+              onChange={setPlan}
             />
-            <span className={styles.preferenceLabel}>Não enviar fim de semana</span>
-          </label>
-        </section>
-      ) : null}
+          ) : null}
 
-      <div className={styles.footer}>
-        <Button onClick={save}>Salvar preferências</Button>
+          <section className={styles.card} aria-labelledby="notif-what-title">
+            <h2 id="notif-what-title" className={styles.cardTitle}>
+              O que
+            </h2>
+            <ul className={styles.optionList}>
+              {types.map((item) => (
+                <li key={item.id} className={styles.optionRow}>
+                  <Checkbox
+                    id={`notif-${item.id}`}
+                    className="size-5 rounded-md"
+                    checked={selected.includes(item.id)}
+                    disabled={item.locked}
+                    onCheckedChange={() => toggleType(item.id)}
+                  />
+                  <Label
+                    htmlFor={`notif-${item.id}`}
+                    className={item.locked ? styles.optionLabelLocked : styles.optionLabel}
+                  >
+                    {item.label}
+                  </Label>
+                  {item.locked ? <Lock className={styles.optionLock} aria-hidden /> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <div className={styles.column}>
+          <section className={styles.card} aria-labelledby="notif-how-title">
+            <h2 id="notif-how-title" className={styles.cardTitle}>
+              Como
+            </h2>
+            <div className={styles.tabs}>
+              {NOTIFICATION_MODOS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={styles.tab}
+                  aria-pressed={modo === option.id}
+                  onClick={() => setModo(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <h3 className={styles.subTitle}>Prévia</h3>
+            <div className={styles.preview} aria-live="polite">
+              <div className={styles.previewHeader}>
+                <p>
+                  De:
+                  <span className={styles.previewHeaderValue}>
+                    {' '}
+                    casadobud {'<acesso@falecombud.com.br>'}
+                  </span>
+                </p>
+                <p>
+                  Assunto:<span className={styles.previewHeaderValue}> {preview.subject}</span>
+                </p>
+              </div>
+              <div className={styles.previewBody}>
+                <p className={styles.previewBrand}>
+                  casa<span className={styles.previewBrandAccent}>do</span>bud
+                </p>
+                <p className={styles.previewHeading}>{preview.heading}</p>
+                <p className={styles.previewText}>{preview.body}</p>
+                <span className={styles.previewCta}>{preview.cta}</span>
+                <p className={styles.previewFooter}>
+                  casadobud · falecombud.com.br · Ajustar notificações
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className={styles.card} aria-labelledby="notif-when-title">
+            <h2 id="notif-when-title" className={styles.cardTitle}>
+              Quando
+            </h2>
+            <div className={styles.whenGrid}>
+              <div>
+                <h3 className={styles.subTitle}>Frequência</h3>
+                <div className={styles.chipsRow}>
+                  {NOTIFICATION_FREQUENCIAS.map((option) => (
+                    <Chip
+                      key={option.id}
+                      selected={frequencia === option.id}
+                      aria-pressed={frequencia === option.id}
+                      onClick={() => setFrequencia(option.id)}
+                    >
+                      {option.label}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h3 className={styles.subTitle}>Horário</h3>
+                <Select value={horario} onValueChange={setHorario}>
+                  <SelectTrigger className={styles.timeTrigger} aria-label="Horário do e-mail">
+                    <Clock aria-hidden />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    {NOTIFICATION_HORARIOS.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className={styles.whenGrid}>
+              <div>
+                <h3 className={styles.subTitle}>Dias da semana</h3>
+                <div className={styles.daysRow}>
+                  {NOTIFICATION_DIAS.map((dia) => (
+                    <button
+                      key={dia.id}
+                      type="button"
+                      className={styles.day}
+                      aria-label={dia.label}
+                      aria-pressed={dias.includes(dia.id)}
+                      disabled={semFimDeSemana && WEEKEND_DAYS.includes(dia.id)}
+                      onClick={() => toggleDay(dia.id)}
+                    >
+                      {dia.initial}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className={styles.weekendRow}>
+                <Switch checked={semFimDeSemana} onCheckedChange={toggleWeekend} />
+                Não enviar fim de semana
+              </label>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

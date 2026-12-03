@@ -1,4 +1,10 @@
 import {
+  nonSelectionRule,
+  translateTerm,
+  vocabularyForTipo,
+} from '@/features/vocabulary/vocabulary.utils';
+
+import {
   CATEGORY_LABELS,
   GRAPH_TYPE_SHORT_LABELS,
   GROUPING_PHRASES,
@@ -40,8 +46,7 @@ interface ToolExchange {
   outcome: BudToolOutcome;
 }
 
-const PLACEHOLDER_NOTICE =
-  'Os valores são ilustrativos (placeholder), só pra gente alinhar o formato.';
+const PLACEHOLDER_NOTICE = 'Os valores são ilustrativos, só pra gente alinhar o formato.';
 const BUILDER_HANDOFF_REPLY = 'Vou abrir nos Gráficos pra gente ajustar juntos.';
 const NO_FOCUS_REPLY =
   'Ainda não tem nenhum gráfico aberto. Quer que eu monte um? Me diz a métrica, por exemplo "check-ins por dia do Sub-17".';
@@ -79,6 +84,12 @@ function weekdayWithPreposition(label: string): string {
 
 function placeholderNotice(context: SessionContext): string {
   return context.dados_modo === 'placeholder' ? ` ${PLACEHOLDER_NOTICE}` : '';
+}
+
+function buildNonSelectionReply(context: SessionContext): string {
+  const tipo = context.usuario.instituicao_tipo;
+  const participante = translateTerm(vocabularyForTipo(tipo), 'participante');
+  return `Isso eu não faço: dados de saúde mental nunca servem para decidir ${nonSelectionRule(tipo)}. Posso te ajudar a acompanhar a evolução do ${participante}, preparar a conversa de cuidado ou resumir o que mudou no período.`;
 }
 
 function noDataReply(spec: Pick<GraphSpec, 'metrica' | 'periodo' | 'categoria'>): string {
@@ -277,10 +288,19 @@ export function createLocalBudBrain({
       case 'open_builder':
         if (!focus) return reply(NO_FOCUS_REPLY);
         return { text: '', toolCalls: [call('abrir_no_builder', { id: focus.id })] };
+      case 'selection_request':
+        return reply(buildNonSelectionReply(context));
       case 'clinical':
         return reply(
           'Isso eu não faço: diagnóstico é com você, que é o profissional. Posso te mostrar os dados do companion que ajudam nessa leitura, como humor, sono e check-ins.',
         );
+      case 'removed_action':
+        return {
+          text: '',
+          toolCalls: [
+            call('explicar_recusa', { pedido: intent.request, regra: 'acao_fora_das_tools' }),
+          ],
+        };
       case 'out_of_scope_action':
         return reply(
           'Ainda não consigo mandar nada para fora da casadobud, como WhatsApp, e-mail ou compartilhamento. Por aqui eu consulto os dados, monto gráficos e salvo no seu dashboard.',
@@ -405,6 +425,10 @@ export function createLocalBudBrain({
           : 'Descartei o rascunho. Se quiser, a gente monta outro.';
       case 'open_builder':
         return error?.ok === false ? error.mensagem : 'Abrindo nos Gráficos.';
+      case 'removed_action': {
+        const refusal = findOutcome(exchanges, 'explicar_recusa');
+        return refusal?.ok ? refusal.dados.mensagem : '';
+      }
       case 'changes_since_yesterday': {
         if (error?.ok === false) return error.mensagem;
         const [serie] = seriesFrom(exchanges, 'check_ins');

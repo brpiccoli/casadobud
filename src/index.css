@@ -163,6 +163,14 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
+  --color-email-paper: var(--email-paper);
+  --color-email-header: var(--email-header);
+  --color-email-line: var(--email-line);
+  --color-email-ink: var(--email-ink);
+  --color-email-text: var(--email-text);
+  --color-email-muted: var(--email-muted);
+  --color-email-meta: var(--email-meta);
+  --color-email-accent: var(--email-accent);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-alert-red: var(--alert-red);
   --color-alert-red-foreground: var(--alert-red-foreground);

@@ -37,16 +37,16 @@ export const CHART_CARD_STATUS_COPY: Record<
     description: 'Precisamos de pelo menos 10 respostas para montar este gráfico.',
   },
   K_ANONIMATO: {
-    title: 'Pontos ocultos por k-anonimato',
+    title: 'Pontos ocultos para proteger o anonimato',
     description: 'Alguns valores foram suprimidos para proteger a identidade.',
   },
   TRILHA_INDISPONIVEL: {
-    title: 'Indisponível nesta trilha',
-    description: 'Este preset não se aplica ao tipo atual da instituição.',
+    title: 'Indisponível para este tipo de instituição',
+    description: 'Este gráfico não se aplica à sua instituição.',
   },
   ERRO: {
     title: 'Não consegui atualizar',
-    description: 'Falha ao buscar a série. Os outros cards seguem normalmente.',
+    description: 'Não deu para buscar os dados agora. Os outros gráficos seguem normalmente.',
   },
 };
 

@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
-import { Banner } from '@/components/feedback/Banner';
 import { Button } from '@/components/ui/button';
 import { CLUBE_DEMO_PARTICIPANTES } from '@/features/alerts/alerts.mocks';
-import { COMPANION_BLOCKER_PREFIX, enqueueOutboundPedido } from '@/features/integration';
+import {
+  COMPANION_APP_CONNECTED,
+  COMPANION_UNAVAILABLE_HINT,
+  enqueueOutboundPedido,
+} from '@/features/integration';
 
 import { rastreioOpcionalStyles as styles } from './RastreioOpcional.styles';
 import type { RastreioInstrumento, RastreioOpcionalLocationState } from './RastreioOpcional.types';
@@ -25,23 +28,21 @@ export function RastreioOpcional() {
       <div>
         <h1 className={styles.title}>Disparar rastreio opcional</h1>
         <p className={styles.subtitle}>
-          Modal 105:5 · outbox mock `rastreio.disparado` · Companion ainda não consome.
+          Envie um questionário curto para o atleta responder no app.
         </p>
       </div>
-
-      <Banner>{COMPANION_BLOCKER_PREFIX} Envelope Opcional + app_rastreio_* .</Banner>
 
       <form
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
-          const result = enqueueOutboundPedido('rastreio.disparado', {
+          enqueueOutboundPedido('rastreio.disparado', {
             participanteId,
             instrumento,
             motivoPsicologo: motivo || null,
             origem: state.origem ?? 'visao_atleta',
           });
-          toast.success(result.message);
+          toast.success('Pesquisa enviada');
           navigate(-1);
         }}
       >
@@ -80,17 +81,19 @@ export function RastreioOpcional() {
             className={styles.input}
             value={motivo}
             onChange={(event) => setMotivo(event.target.value)}
-            placeholder="Ex.: suspeita clínica após Passo 3"
+            placeholder="Ex.: sinal de atenção no último check-in"
           />
         </label>
-        <p className={styles.hint}>
-          Origem: {state.origem ?? 'visao_atleta'} · Confirmar enfileira outbox até Companion Onda 5.
-        </p>
+        {COMPANION_APP_CONNECTED ? null : (
+          <p className={styles.hint}>{COMPANION_UNAVAILABLE_HINT}</p>
+        )}
         <div className={styles.actions}>
           <Button type="button" variant="ghost" onClick={() => navigate(-1)}>
             Cancelar
           </Button>
-          <Button type="submit">Confirmar</Button>
+          <Button type="submit" disabled={!COMPANION_APP_CONNECTED}>
+            Confirmar
+          </Button>
         </div>
       </form>
     </div>

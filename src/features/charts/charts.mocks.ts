@@ -6,10 +6,7 @@ import type { DashboardChart, DashboardSeedContext } from './charts.types';
 const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const DAY_LABELS_SHORT = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 
-function withMeta(
-  chart: DashboardChart,
-  periodLabel = 'Últimos 30 dias',
-): DashboardChart {
+function withMeta(chart: DashboardChart, periodLabel = 'Últimos 30 dias'): DashboardChart {
   return {
     ...chart,
     origin: chart.origin === 'custom' ? 'custom' : 'padrao',
@@ -57,7 +54,12 @@ function clubePsicologo(): DashboardChart[] {
       percentage: 70,
       pendentesLabel: 'Pendentes · 4',
       pendentes: [
-        { id: 'p1', nome: 'Lucas P.', atrasoLabel: '6 dias de atraso', participanteId: 'atl-s17-04' },
+        {
+          id: 'p1',
+          nome: 'Lucas P.',
+          atrasoLabel: '6 dias de atraso',
+          participanteId: 'atl-s17-04',
+        },
         { id: 'p2', nome: 'Thiago R.', atrasoLabel: '4 dias', participanteId: 'atl-s17-05' },
         { id: 'p3', nome: 'Caio F.', atrasoLabel: '2 dias', participanteId: 'atl-s17-06' },
         { id: 'p4', nome: 'Vitor A.', atrasoLabel: '1 dia', participanteId: 'atl-s17-07' },
@@ -95,7 +97,14 @@ function clubePsicologo(): DashboardChart[] {
         { id: 'depressao', label: 'Depressão', count: 3, pct: 10, trend: 'flat' },
         { id: 'alcool', label: 'Álcool', count: 5, pct: 17, trend: 'up' },
         { id: 'sono', label: 'Sono', count: 6, pct: 20, trend: 'down' },
-        { id: 'alimentacao', label: 'Alimentação', count: 2, pct: 7, trend: 'flat', suppressed: true },
+        {
+          id: 'alimentacao',
+          label: 'Alimentação',
+          count: 2,
+          pct: 7,
+          trend: 'flat',
+          suppressed: true,
+        },
         { id: 'tept', label: 'TEPT (P2)', count: 2, pct: 7, trend: 'up', suppressed: true },
       ],
       footerMeta: undefined,
@@ -175,7 +184,7 @@ function instituicaoPsicologo(): DashboardChart[] {
       kind: 'engagement',
       origin: 'padrao',
       title: 'Saúde do grupo',
-      footer: 'Últimos 30 dias · agregados k ≥ 5',
+      footer: 'Últimos 30 dias · dados agregados do grupo',
       layout: { x: 5, y: 0, w: 4, h: 2 },
       checkinPct: 74,
       checkinCaption: 'bem-estar agregado · 30 dias',
@@ -252,7 +261,7 @@ function instituicaoPsicologo(): DashboardChart[] {
       footerMeta: {
         n: 9,
         period: 'Últimos 30 dias',
-        notices: 'k-anonimato: 3 pontos ocultos',
+        notices: '3 pontos ocultos para proteger o anonimato',
         kHidden: 3,
       },
     }),
@@ -291,7 +300,7 @@ function gestaoDashboard(trilha: DashboardSeedContext['trilha']): DashboardChart
       footerMeta: {
         n: 180,
         period: 'Últimos 30 dias',
-        notices: 'k-anonimato: 1 ponto oculto',
+        notices: '1 ponto oculto para proteger o anonimato',
         kHidden: 1,
       },
     }),
@@ -344,7 +353,9 @@ export function buildDashboardChartsMock(): DashboardChart[] {
 }
 
 /** Detalhe alfabético do Expandir (psicólogo). Gestão não recebe nomes. */
-export function buildPointDetailMock(pointKey: string): import('./charts.types').ChartPointPerson[] {
+export function buildPointDetailMock(
+  pointKey: string,
+): import('./charts.types').ChartPointPerson[] {
   const people = [
     { id: 'atl-01', nome: 'Ana Beatriz Costa', valor: 72 },
     { id: 'atl-02', nome: 'Bruno Almeida', valor: 64 },

@@ -42,8 +42,7 @@ export const CHAT_EMPTY_TITLE = 'O que você tem em mente?';
 
 export const CHAT_DICTATION_TITLE = 'Pode falar.';
 
-export const CHAT_DISCLAIMER =
-  'O Bud pode errar; confira os dados antes de decidir';
+export const CHAT_DISCLAIMER = 'O Bud pode errar; confira os dados antes de decidir';
 
 export const CHAT_GRAPH_TAG = 'Gráfico';
 
@@ -78,14 +77,17 @@ export const CHAT_ATTACHMENT_ICONS: Record<BudAttachmentKind, LucideIcon> = {
 
 export const CHAT_STREAM_DELAY_MS = 28;
 
+export const CHAT_ENDPOINT_PATH = '/functions/v1/casadobud-chat';
+
+export const CHAT_ATTACHMENTS_BUCKET = 'casadobud-anexos';
+
 export const CHAT_TITLE_MAX_LENGTH = 48;
 
 export const CHAT_PREVIEW_MAX_LENGTH = 120;
 
 export const CHAT_AUTOSCROLL_THRESHOLD_PX = 160;
 
-export const CHAT_ERROR_REPLY =
-  'Não consegui buscar esse dado agora. Tente de novo.';
+export const CHAT_ERROR_REPLY = 'Não consegui buscar esse dado agora. Tente de novo.';
 
 export const CHAT_RETRY_LABEL = 'Tentar de novo';
 

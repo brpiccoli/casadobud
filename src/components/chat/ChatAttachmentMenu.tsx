@@ -8,20 +8,27 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { validateAttachmentFile } from '@/features/chat/chat.attachments';
 import { CHAT_FILE_ATTACHMENT_OPTIONS } from '@/features/chat/chat.constants';
 import type { ChatFileAttachmentKind } from '@/features/chat/chat.types';
 
 import { chatAttachmentMenuStyles as styles } from './ChatComposer.styles';
 import type { ChatAttachmentMenuProps } from './ChatComposer.types';
 
-export function ChatAttachmentMenu({ onAdd, disabled = false }: ChatAttachmentMenuProps) {
+export function ChatAttachmentMenu({ onAdd, onReject, disabled = false }: ChatAttachmentMenuProps) {
   const inputRefs = useRef<Partial<Record<ChatFileAttachmentKind, HTMLInputElement | null>>>({});
 
   const handleFiles = (kind: ChatFileAttachmentKind) => (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     if (files.length === 0) return;
-    onAdd(files.map((file) => ({ id: crypto.randomUUID(), kind, name: file.name })));
+    const accepted = files.filter((file) => {
+      const rejection = validateAttachmentFile(file);
+      if (rejection) onReject?.(rejection);
+      return rejection === null;
+    });
+    if (accepted.length === 0) return;
+    onAdd(accepted.map((file) => ({ id: crypto.randomUUID(), kind, name: file.name, file })));
   };
 
   return (

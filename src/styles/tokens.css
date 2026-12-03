@@ -30,6 +30,16 @@
   --orb-light: #f6f1e6;
   --orb-sky: #9cc4cf;
 
+  /* Prévia de e-mail (Perfil · Notificações): papel creme nos dois temas, é um e-mail renderizado. */
+  --email-paper: #f1e6db;
+  --email-header: #fbf5ee;
+  --email-line: #e2d6c7;
+  --email-ink: #2b2622;
+  --email-text: #5a5149;
+  --email-muted: #9a9186;
+  --email-meta: #7a716a;
+  --email-accent: #3e7a6a;
+
   /* Movimento · Dissolve / Smart Animate do banco Telas */
   --dur-fast: 300ms;
   --dur-mid: 500ms;

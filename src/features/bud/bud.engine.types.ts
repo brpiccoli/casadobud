@@ -1,4 +1,5 @@
 import type {
+  BudRefusalAlternative,
   BudToolCall,
   BudToolOutcome,
   GraphSpec,
@@ -12,19 +13,33 @@ export type BudTranscriptItem =
   | { type: 'tool_call'; call: BudToolCall }
   | { type: 'tool_result'; callId: string; outcome: BudToolOutcome };
 
+export interface BudBrainAttachment {
+  id: string;
+  name: string;
+  mime: string;
+  storagePath: string;
+}
+
 export interface BudBrainInput {
   systemPrompt: string;
   context: SessionContext;
   transcript: BudTranscriptItem[];
+  attachments?: BudBrainAttachment[];
+  turnId?: string;
+  conversationId?: string;
+  round?: number;
+  onTextDelta?: (delta: string) => void;
 }
 
 export interface BudBrainStep {
   text: string;
   toolCalls: BudToolCall[];
+  streamed?: boolean;
 }
 
 export interface BudBrain {
   step: (input: BudBrainInput) => Promise<BudBrainStep>;
+  finalRound?: boolean;
 }
 
 export interface BudToolExecutor {
@@ -40,6 +55,7 @@ export interface BudTurnResult {
   savedGraphId: string | null;
   discardedGraphId: string | null;
   voiceAnswer: 'salvo' | 'ajustando' | null;
+  alternatives: BudRefusalAlternative[];
   context: SessionContext;
   transcript: BudTranscriptItem[];
 }
@@ -84,6 +100,7 @@ export interface BudChatMessage {
   redirectGraphId: string | null;
   confirmationGraphId: string | null;
   attachments?: BudMessageAttachment[];
+  alternatives?: BudRefusalAlternative[];
   graphVersionIndexes?: Record<string, number>;
 }
 

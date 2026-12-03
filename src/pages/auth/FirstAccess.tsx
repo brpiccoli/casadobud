@@ -29,22 +29,15 @@ const firstAccessSchema = z
 type FirstAccessFormValues = z.infer<typeof firstAccessSchema>;
 
 /**
- * Primeiro acesso · definir senha + vínculo (Figma 152:486).
- * Conta criada pelo dev; sem CRP/termos nesta tela (decisão 09/11).
- * Após senha: dashboard padrão da trilha é criado no 1º login (charts.service).
- * Bloqueio Companion: convite/vínculo app ↔ casadobud só na Onda 5.
+ * Primeiro acesso: definir senha.
+ * Conta criada pelo time Bud; sem CRP/termos nesta tela.
+ * Após a senha, o dashboard padrão da trilha é criado no 1º login (charts.service).
  */
 export function FirstAccess() {
   const { updatePassword, session } = useAuth();
   const navigate = useNavigate();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  /** Mock do payload do link até Auth carregar membro + instituição. */
-  const invitePreview = {
-    nome: 'Pedro Clube',
-    email: 'pedro.clube@demo.falecombud.com.br',
-    instituicao: 'Clube Demo',
-    papel: 'Psicólogo',
-  };
+  const accountEmail = session?.user.email ?? null;
 
   const {
     register,
@@ -68,7 +61,7 @@ export function FirstAccess() {
   return (
     <AuthLayout
       title="Definir senha"
-      subtitle={`${invitePreview.nome} · ${invitePreview.papel} · ${invitePreview.instituicao}. Conta criada pelo time Bud · link vale 7 dias.`}
+      subtitle="Sua conta foi criada pelo time Bud. O link vale 7 dias."
       footer={
         session ? null : (
           <>
@@ -81,10 +74,9 @@ export function FirstAccess() {
       }
     >
       <form className={styles.form} onSubmit={onSubmit} noValidate>
-        <p className="mb-1 text-ui-sm text-muted-foreground">
-          Vínculo: {invitePreview.email} → {invitePreview.instituicao} (mock até Auth +
-          membro_grupo).
-        </p>
+        {accountEmail ? (
+          <p className="mb-1 text-ui-sm text-muted-foreground">Conta: {accountEmail}</p>
+        ) : null}
         {submitError ? (
           <div className={styles.errorBanner} role="alert">
             <AlertCircle className={styles.errorIcon} aria-hidden />

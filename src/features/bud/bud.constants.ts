@@ -169,6 +169,6 @@ export const VOICE_AUTO_ADVANCE_MS = 3000;
 
 export const CHAT_REDIRECT_DELAY_MS = 1400;
 
-export const PLACEHOLDER_DATA_NOTICE = 'Dados do companion · placeholder';
+export const PLACEHOLDER_DATA_NOTICE = 'Dados ilustrativos';
 
-export const PLACEHOLDER_PREVIEW_NOTICE = 'Pré-visualização com dados placeholder';
+export const PLACEHOLDER_PREVIEW_NOTICE = 'Pré-visualização com dados ilustrativos';

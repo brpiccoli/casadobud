@@ -1,0 +1,401 @@
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+
+import {
+  findCatalogTool,
+  motivoIndisponivel,
+  toOpenAiTools,
+} from '../_shared/casadobud-tools/catalog.ts';
+import {
+  OPENAI_CHAT_URL,
+  OPENAI_MODEL,
+  buildCompletionPayload,
+  buildMessages,
+  consumeCompletionStream,
+  createDashFilter,
+  parseToolArguments,
+  type AnexoConteudo,
+} from '../_shared/casadobud-tools/openai.ts';
+import {
+  PROMPT_VERSAO,
+  VOCABULARIO_PADRAO,
+  buildSystemPrompt,
+  type Vocabulario,
+} from '../_shared/casadobud-tools/prompt.ts';
+import {
+  MAX_ANEXO_BYTES,
+  calcularCustoUsd,
+  coletarToolCallsAuditaveis,
+  limiteDoTurnoAtingido,
+  parseChatRequest,
+} from '../_shared/casadobud-tools/request.ts';
+import type {
+  ChatRequestBody,
+  MembroAtual,
+  Papel,
+  TipoInstituicao,
+  Trilha,
+} from '../_shared/casadobud-tools/types.ts';
+
+const ANEXOS_BUCKET = 'casadobud-anexos';
+
+const HEARTBEAT_MS = 10_000;
+
+const TURN_TIMEOUT_MS = 30_000;
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, accept',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const MENSAGEM_ERRO_USUARIO = 'Não consegui buscar esse dado agora';
+
+interface ContextoRow {
+  membro_id: string;
+  papel: Papel;
+  instituicao_id: string;
+  tipo: TipoInstituicao;
+  trilha: Trilha;
+  grupos: string[] | null;
+  membro_nome: string;
+  instituicao_nome: string;
+  vocabulario: Vocabulario | null;
+}
+
+interface Emitter {
+  send: (event: string, data: unknown) => void;
+  close: () => void;
+}
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
+}
+
+function formatAgoraBrt(now: Date): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    dateStyle: 'full',
+    timeStyle: 'short',
+  }).format(now);
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
+}
+
+async function carregarAnexos(
+  supabase: SupabaseClient,
+  userId: string,
+  anexos: ChatRequestBody['anexos'],
+): Promise<AnexoConteudo[]> {
+  const conteudos: AnexoConteudo[] = [];
+  for (const anexo of anexos) {
+    if (!anexo.storage_path.startsWith(`${userId}/`)) continue;
+    const { data, error } = await supabase.storage.from(ANEXOS_BUCKET).download(anexo.storage_path);
+    if (error || !data || data.size > MAX_ANEXO_BYTES) continue;
+    conteudos.push({
+      nome: anexo.nome,
+      mime: anexo.mime,
+      base64: toBase64(new Uint8Array(await data.arrayBuffer())),
+    });
+  }
+  return conteudos;
+}
+
+function resolverVocabulario(contexto: ContextoRow): Vocabulario {
+  const base = contexto.tipo === 'clube' ? VOCABULARIO_PADRAO.clube : VOCABULARIO_PADRAO.neutro;
+  return { ...base, ...(contexto.vocabulario ?? {}) };
+}
+
+async function auditarToolCalls(
+  supabase: SupabaseClient,
+  turnoId: string,
+  body: ChatRequestBody,
+): Promise<void> {
+  const calls = coletarToolCallsAuditaveis(body.historico);
+  await Promise.all(
+    calls.map((call) =>
+      supabase.schema('casadobud').rpc('fn_chat_registrar_tool_call', {
+        p_turno_id: turnoId,
+        p_call_id: call.callId,
+        p_tool: call.tool,
+        p_args: call.argumentos ?? {},
+        p_resultado: call.resultado ?? null,
+        p_codigo: call.codigo,
+      }),
+    ),
+  );
+}
+
+async function executarTurno(
+  supabase: SupabaseClient,
+  emitter: Emitter,
+  membro: MembroAtual,
+  vocabulario: Vocabulario,
+  userId: string,
+  body: ChatRequestBody,
+  signal: AbortSignal,
+): Promise<void> {
+  const { data: turnoId, error: turnoError } = await supabase
+    .schema('casadobud')
+    .rpc('fn_chat_registrar_turno', {
+      p_conversa_id: body.conversa_id,
+      p_cliente_turno_id: body.cliente_turno_id,
+      p_mensagem: body.mensagem,
+      p_modo: body.modo,
+      p_prompt_versao: PROMPT_VERSAO,
+      p_modelo: OPENAI_MODEL,
+    });
+  if (turnoError || typeof turnoId !== 'string') {
+    emitter.send('erro', { codigo: 'ERRO_INTERNO', mensagem_usuario: MENSAGEM_ERRO_USUARIO });
+    return;
+  }
+
+  emitter.send('turno.inicio', { turno_id: turnoId, conversa_id: body.conversa_id });
+  await auditarToolCalls(supabase, turnoId, body);
+
+  const apiKey = Deno.env.get('OPENAI_API_KEY');
+  if (!apiKey) {
+    console.error('casadobud-chat: OPENAI_API_KEY ausente nos secrets da função');
+    await fecharTurno(supabase, turnoId, 'erro', body.rodada, 0, 0, null);
+    emitter.send('erro', { codigo: 'LLM_INDISPONIVEL', mensagem_usuario: MENSAGEM_ERRO_USUARIO });
+    return;
+  }
+
+  const anexos = await carregarAnexos(supabase, userId, body.anexos);
+  const limiteAtingido = limiteDoTurnoAtingido(body.rodada, body.historico);
+  const systemPrompt = buildSystemPrompt({
+    membro,
+    vocabulario,
+    contexto: body.contexto_tela,
+    agoraBrt: formatAgoraBrt(new Date()),
+    temAnexos: anexos.length > 0,
+    limiteAtingido,
+  });
+  const messages = buildMessages(systemPrompt, body.historico, anexos);
+  const tools = toOpenAiTools(membro.trilha, membro.papel);
+  const payload = buildCompletionPayload({
+    messages,
+    tools,
+    toolChoice: limiteAtingido ? 'none' : 'auto',
+    userId,
+  });
+
+  let response: Response;
+  try {
+    response = await fetch(OPENAI_CHAT_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal,
+    });
+  } catch (error) {
+    console.error('casadobud-chat: falha ao chamar a OpenAI', error);
+    await fecharTurno(supabase, turnoId, 'erro', body.rodada, 0, 0, null);
+    emitter.send('erro', { codigo: 'LLM_INDISPONIVEL', mensagem_usuario: MENSAGEM_ERRO_USUARIO });
+    return;
+  }
+
+  if (!response.ok || !response.body) {
+    console.error('casadobud-chat: OpenAI respondeu', response.status, await response.text());
+    await fecharTurno(supabase, turnoId, 'erro', body.rodada, 0, 0, null);
+    emitter.send('erro', { codigo: 'LLM_INDISPONIVEL', mensagem_usuario: MENSAGEM_ERRO_USUARIO });
+    return;
+  }
+
+  const dashFilter = createDashFilter();
+  const result = await consumeCompletionStream(response.body, {
+    onTextDelta: (delta) => {
+      const ready = dashFilter.push(delta);
+      if (ready) emitter.send('texto.delta', { t: ready });
+    },
+  });
+  const rest = dashFilter.flush();
+  if (rest) emitter.send('texto.delta', { t: rest });
+
+  for (const call of result.toolCalls) {
+    const argumentos = parseToolArguments(call.arguments);
+    const tool = findCatalogTool(call.name);
+    emitter.send('tool.inicio', {
+      tool_call_id: call.id,
+      tool: call.name,
+      rotulo_leigo: tool?.rotuloLeigo ?? 'Conferindo as regras',
+      argumentos,
+      motivo_indisponivel: motivoIndisponivel(call.name, membro.trilha, membro.papel),
+    });
+  }
+
+  if (result.text.trim()) {
+    await supabase.schema('casadobud').rpc('fn_chat_registrar_mensagem', {
+      p_turno_id: turnoId,
+      p_papel: 'assistant',
+      p_conteudo: result.text,
+    });
+  }
+
+  const custo = calcularCustoUsd(result.usage.tokensIn, result.usage.tokensOut);
+  const aguardandoTools = result.toolCalls.length > 0;
+  await fecharTurno(
+    supabase,
+    turnoId,
+    aguardandoTools ? 'aguardando_tools' : 'concluido',
+    body.rodada,
+    result.usage.tokensIn,
+    result.usage.tokensOut,
+    result.firstTokenMs,
+    custo,
+  );
+
+  emitter.send('turno.fim', {
+    turno_id: turnoId,
+    rodada: body.rodada,
+    tokens_in: result.usage.tokensIn,
+    tokens_out: result.usage.tokensOut,
+    custo_usd: custo,
+    tools_chamadas: result.toolCalls.length,
+    aguardando_tools: aguardandoTools,
+  });
+}
+
+async function fecharTurno(
+  supabase: SupabaseClient,
+  turnoId: string,
+  estado: string,
+  rodada: number,
+  tokensIn: number,
+  tokensOut: number,
+  primeiroTokenMs: number | null,
+  custo = 0,
+): Promise<void> {
+  await supabase.schema('casadobud').rpc('fn_chat_fechar_turno', {
+    p_turno_id: turnoId,
+    p_estado: estado,
+    p_rodadas: rodada,
+    p_tokens_in: tokensIn,
+    p_tokens_out: tokensOut,
+    p_custo_usd: custo,
+    p_latencia_primeiro_token_ms: primeiroTokenMs,
+  });
+}
+
+function streamResponse(run: (emitter: Emitter, signal: AbortSignal) => Promise<void>): Response {
+  const encoder = new TextEncoder();
+  const abort = new AbortController();
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
+
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const emitter: Emitter = {
+        send: (event, data) => {
+          if (closed) return;
+          controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+        },
+        close: () => {
+          if (closed) return;
+          closed = true;
+          clearInterval(heartbeat);
+          clearTimeout(timeout);
+          controller.close();
+        },
+      };
+
+      heartbeat = setInterval(() => {
+        if (!closed) controller.enqueue(encoder.encode(': ping\n\n'));
+      }, HEARTBEAT_MS);
+      timeout = setTimeout(() => abort.abort(), TURN_TIMEOUT_MS);
+
+      run(emitter, abort.signal)
+        .catch((error) => {
+          console.error('casadobud-chat: erro no turno', error);
+          emitter.send('erro', {
+            codigo: abort.signal.aborted ? 'TIMEOUT' : 'ERRO_INTERNO',
+            mensagem_usuario: MENSAGEM_ERRO_USUARIO,
+          });
+        })
+        .finally(() => emitter.close());
+    },
+    cancel() {
+      closed = true;
+      clearInterval(heartbeat);
+      clearTimeout(timeout);
+      abort.abort();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      ...CORS_HEADERS,
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+    },
+  });
+}
+
+Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
+  if (request.method !== 'POST') return jsonResponse(405, { codigo: 'METODO_NAO_PERMITIDO' });
+
+  const authorization = request.headers.get('Authorization');
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+  if (!authorization || !supabaseUrl || !anonKey)
+    return jsonResponse(401, { codigo: 'NAO_AUTENTICADO' });
+
+  const supabase = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false },
+  });
+
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) return jsonResponse(401, { codigo: 'NAO_AUTENTICADO' });
+  const userId = userData.user.id;
+
+  const body = parseChatRequest(await request.json().catch(() => null));
+  if (!body) return jsonResponse(400, { codigo: 'PARAMETRO_INVALIDO' });
+
+  const { data: contextoRows, error: contextoError } = await supabase
+    .schema('casadobud')
+    .rpc('fn_chat_contexto');
+  const contexto = (contextoRows as ContextoRow[] | null)?.[0];
+  if (contextoError || !contexto) return jsonResponse(403, { codigo: 'RBAC_NEGADO' });
+
+  const membro: MembroAtual = {
+    membro_id: contexto.membro_id,
+    papel: contexto.papel,
+    instituicao_id: contexto.instituicao_id,
+    tipo: contexto.tipo,
+    trilha: contexto.trilha,
+    grupos: contexto.grupos ?? [],
+    nome: contexto.membro_nome,
+    instituicao_nome: contexto.instituicao_nome,
+  };
+  const vocabulario = resolverVocabulario(contexto);
+
+  if (body.acao === 'auditar') {
+    const { data: turnoId } = await supabase.schema('casadobud').rpc('fn_chat_registrar_turno', {
+      p_conversa_id: body.conversa_id,
+      p_cliente_turno_id: body.cliente_turno_id,
+      p_mensagem: body.mensagem,
+      p_modo: body.modo,
+      p_prompt_versao: PROMPT_VERSAO,
+      p_modelo: OPENAI_MODEL,
+    });
+    if (typeof turnoId === 'string') await auditarToolCalls(supabase, turnoId, body);
+    return jsonResponse(200, { ok: true });
+  }
+
+  return streamResponse((emitter, signal) =>
+    executarTurno(supabase, emitter, membro, vocabulario, userId, body, signal),
+  );
+});

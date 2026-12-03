@@ -23,7 +23,7 @@ export function ChartEditToolbar({
           size="icon"
           className={styles.icon}
           disabled={disabled}
-          aria-label="Expandir card"
+          aria-label="Expandir gráfico"
           onClick={onExpand}
         >
           <Maximize2 />
@@ -33,7 +33,7 @@ export function ChartEditToolbar({
           size="icon"
           className={styles.icon}
           disabled={disabled}
-          aria-label="Compactar card"
+          aria-label="Compactar gráfico"
           onClick={onShrink}
         >
           <Minimize2 />
@@ -43,7 +43,7 @@ export function ChartEditToolbar({
           size="icon"
           className={styles.danger}
           disabled={disabled}
-          aria-label="Excluir card"
+          aria-label="Excluir gráfico"
           onClick={onDelete}
         >
           <Trash2 />

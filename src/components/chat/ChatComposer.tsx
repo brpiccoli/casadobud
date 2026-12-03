@@ -17,6 +17,7 @@ export function ChatComposer({
   onSubmit,
   attachments = [],
   onAddAttachments,
+  onRejectAttachment,
   onRemoveAttachment,
   onDictate,
   placeholder = 'Envie uma mensagem',
@@ -64,7 +65,11 @@ export function ChatComposer({
 
       <div className={styles.row}>
         <div className={isRail ? styles.pillRail : styles.pill} data-focused={focused}>
-          <ChatAttachmentMenu onAdd={(added) => onAddAttachments?.(added)} disabled={disabled} />
+          <ChatAttachmentMenu
+            onAdd={(added) => onAddAttachments?.(added)}
+            onReject={onRejectAttachment}
+            disabled={disabled}
+          />
           <textarea
             ref={textareaRef}
             rows={1}
