@@ -1,0 +1,2 @@
+-- Stub: migration already applied on shared Bud MVP (budmobile/companion).
+-- Present only so casadobud CLI history can reconcile with the remote project.

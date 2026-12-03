@@ -73,7 +73,10 @@ comment on column casadobud.smhat_janela.evento_gatilho_id is
   'Arquivado 03/12 (#10): pesquisa por gatilho saiu do produto. Sempre null em envios novos.';
 
 -- view: item 9 só como flag_item9 (nunca o valor numérico)
-create or replace view casadobud.v_smhat2_resposta with (security_invoker = true) as
+-- DROP first: CREATE OR REPLACE cannot rename columns (42P16) if a prior view
+-- already exposed `id` instead of `janela_id`.
+drop view if exists casadobud.v_smhat2_resposta;
+create view casadobud.v_smhat2_resposta with (security_invoker = true) as
   select
     j.id as janela_id,
     j.lote_id,

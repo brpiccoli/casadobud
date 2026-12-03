@@ -24,6 +24,12 @@ Agent de referência: `casa-platforms`.
 
 Antes de `gh pr create`: `unset GITHUB_TOKEN` se o token for Careplus; usar sessão/`gh` como `brpiccoli`.
 
+## Supabase (compartilhado com budmobile)
+
+- Project-ref: `cwruzarryygypeoncbre` — publishable keys em `/Users/locacao/projects/Bud/budmobile/.env`.
+- Token CLI + DB password: **só** na ficha `casadobud-acessos.md` (personal store).
+- Deploy schema/functions: agent `casa-platforms` (link → `db push` → `functions deploy casadobud-chat`).
+
 ## Domínios / deploy
 
 - Produção Netlify: merge em `main` (site `casadobud`).

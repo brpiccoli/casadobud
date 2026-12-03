@@ -336,7 +336,8 @@ drop table if exists casadobud.rastreio cascade;
 drop table if exists casadobud.evento_gatilho cascade;
 
 -- View vazia estável (contrato §4.6): eventos de atividade saíram com evento_gatilho
-create or replace view casadobud.v_atividade_evento
+drop view if exists casadobud.v_atividade_evento;
+create view casadobud.v_atividade_evento
 with (security_invoker = true) as
   select
     null::uuid as id,
@@ -352,7 +353,9 @@ grant select on casadobud.v_atividade_evento to authenticated;
 -- 7. v_checkin por item (item, valor, composto, z só no padrão)
 -- ---------------------------------------------------------------------------
 
-create or replace view casadobud.v_checkin
+-- DROP first: CREATE OR REPLACE cannot drop/rename view columns (42P16).
+drop view if exists casadobud.v_checkin;
+create view casadobud.v_checkin
 with (security_invoker = true) as
   select
     i.prescricao_id,
