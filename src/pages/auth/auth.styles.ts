@@ -15,4 +15,6 @@ export const authPageStyles = {
   sentEmail: 'text-foreground',
   resendRow: 'text-center text-meta text-foreground-subtle',
   resendButton: 'text-mint-ink transition-opacity hover:opacity-80 disabled:opacity-50',
+  appVersion:
+    'pointer-events-none fixed right-3 bottom-3 z-10 select-none font-mono text-[11px] leading-none tracking-wide text-foreground-subtle/70 sm:right-4 sm:bottom-4',
 } as const;
