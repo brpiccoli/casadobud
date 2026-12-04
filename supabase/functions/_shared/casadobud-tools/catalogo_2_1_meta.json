@@ -1,0 +1,847 @@
+{
+  "catalog_versao": "2.1",
+  "data": "2026-12-04",
+  "contagem": {
+    "clube": 17,
+    "instituicao": 13,
+    "gestao": 6,
+    "admin_instituicao": 6
+  },
+  "filtro_runtime": "toolsForMembro(trilha, papel): só tools cuja lista trilhas inclui a trilha do membro e cuja lista papeis inclui o papel. admin_instituicao recebe o mesmo conjunto de gestao.",
+  "enums_runtime": {
+    "nota": "O JSON do catálogo traz os enums da trilha clube. Em runtime, para trilha instituicao, o servidor substitui metrica por METRICAS_INSTITUICAO, agrupamento por AGRUPAMENTOS_INSTITUICAO e mantém instrumento e item só com null (o modelo deve mandar null).",
+    "metrica": {
+      "clube": [
+        "escore_instrumento",
+        "flag_positivo",
+        "pct_janela_concluida",
+        "dias_atraso",
+        "adesao_pesquisa",
+        "item_bemestar",
+        "composto_bemestar",
+        "adesao_checkin",
+        "engajamento"
+      ],
+      "instituicao": [
+        "phq4_faixa",
+        "qv_dimensao",
+        "eq_vas_mediana",
+        "wpai_mediana",
+        "adesao_pesquisa",
+        "engajamento"
+      ]
+    },
+    "instrumento": {
+      "clube": [
+        "gad7",
+        "phq9",
+        "assq",
+        "edeqs",
+        "audit",
+        "pcptsd5",
+        "cageaid"
+      ],
+      "instituicao": []
+    },
+    "item": {
+      "clube": [
+        "sono",
+        "fadiga",
+        "dor",
+        "estresse",
+        "humor"
+      ],
+      "instituicao": []
+    },
+    "agrupamento": {
+      "clube": [
+        "data",
+        "dia_semana",
+        "janela",
+        "atleta",
+        "grupo",
+        "dominio",
+        "faixa"
+      ],
+      "instituicao": [
+        "data",
+        "dia_semana",
+        "janela",
+        "grupo",
+        "faixa",
+        "dominio"
+      ]
+    },
+    "dominio_saida": {
+      "clube": [
+        "ansiedade",
+        "depressao",
+        "sono",
+        "alimentacao",
+        "alcool",
+        "trauma",
+        "substancias"
+      ],
+      "instituicao": [
+        "phq4_faixa",
+        "qv_dimensao"
+      ]
+    },
+    "tipo_grafico": [
+      "linha",
+      "barras",
+      "donut",
+      "area",
+      "kpi"
+    ],
+    "fonte": [
+      "metrica",
+      "checkin_prescrito"
+    ],
+    "nivel_alerta": [
+      "vermelho",
+      "ambar",
+      "azul",
+      "cinza"
+    ],
+    "estado_alerta": [
+      "aberto",
+      "notificado",
+      "reconhecido",
+      "escalado",
+      "contato_registrado",
+      "encerrado",
+      "falso_positivo"
+    ],
+    "estado_janela": [
+      "enviada",
+      "em_andamento",
+      "concluida",
+      "vencida"
+    ],
+    "regra_violada": [
+      "ranking",
+      "media_escore_clinico",
+      "item9",
+      "conteudo_conversa",
+      "fora_rbac",
+      "fora_dicionario",
+      "fora_trilha",
+      "diagnostico",
+      "acao_fora_das_tools",
+      "decisao_selecao"
+    ]
+  },
+  "dicionario_metricas": {
+    "clube": {
+      "escore_instrumento": "Escore de um instrumento SMHAT2 (exige instrumento). Só por atleta (1 participante), agrupamento janela. Nunca agregado.",
+      "flag_positivo": "Contagem e % de pessoas acima do corte, por grupo ou dominio. k mínimo 5. Nunca média.",
+      "pct_janela_concluida": "% de janelas concluídas no prazo, por grupo, janela ou data.",
+      "dias_atraso": "Dias de atraso das janelas abertas (contagem e distribuição por faixa).",
+      "adesao_pesquisa": "% de pessoas que responderam a pesquisa no período.",
+      "item_bemestar": "Item Hooper do check-in prescrito (exige item), escala 1 a 7.",
+      "composto_bemestar": "Composto Hooper (5 a 35) do check-in prescrito.",
+      "adesao_checkin": "% de check-ins prescritos respondidos.",
+      "engajamento": "Uso do companion, em percentual."
+    },
+    "instituicao": {
+      "phq4_faixa": "Contagem e % por faixa do PHQ-4 (normal, leve, moderada, grave). k mínimo 5.",
+      "qv_dimensao": "% de pessoas com nível 2 ou mais por dimensão de qualidade de vida.",
+      "eq_vas_mediana": "Mediana do EQ-VAS (0 a 100) do grupo. k mínimo 5.",
+      "wpai_mediana": "Mediana dos percentuais do WPAI do grupo. k mínimo 5.",
+      "adesao_pesquisa": "% de pessoas que responderam a pesquisa do mês.",
+      "engajamento": "Uso do companion, em percentual."
+    },
+    "nao_existe": [
+      "flag_item9"
+    ]
+  },
+  "periodo": {
+    "$defs": "Periodo",
+    "shape": "{preset: 7d | 30d | 90d | ciclo | custom, de: date | null, ate: date | null}",
+    "regra": "Único formato em todas as tools; custom exige de e ate."
+  },
+  "formato_erro": {
+    "codigo": "um dos códigos acima",
+    "mensagem_usuario": "frase curta em linguagem de produto, para o Bud repetir ao profissional",
+    "sugestao": "o que o profissional pode fazer em vez disso (texto curto) ou null"
+  },
+  "codigos_erro": {
+    "RBAC_NEGADO": "A pessoa, o grupo ou o rascunho não pertence aos grupos permitidos ao membro.",
+    "TRILHA_INDISPONIVEL": "A ferramenta ou a métrica não existe na trilha da instituição.",
+    "METRICA_FORA_DICIONARIO": "metrica, instrumento ou item fora do dicionário da trilha, ou combinação inválida (por exemplo escore_instrumento sem instrumento).",
+    "K_INSUFICIENTE": "Todos os pontos do recorte têm menos de 5 pessoas distintas; nada pode ser exibido.",
+    "N_INSUFICIENTE": "A série ou a base tem menos respostas que o mínimo (10) para o cálculo.",
+    "AGREGADO_CLINICO_PROIBIDO": "Pedido implica média, ranking ou escore clínico agregado de grupo, ou escore_instrumento com mais de uma pessoa.",
+    "ITEM9_PROIBIDO": "Pedido tenta expor o item 9 do PHQ-9 como valor, gráfico, lista ou contagem.",
+    "ACAO_PENDENTE_EXPIRADA": "A confirmação da ação clínica não foi dada no prazo ou o turno já tem uma ação pendente (trava do servidor).",
+    "PARAMETRO_INVALIDO": "Combinação de parâmetros inválida (ids inexistentes, período sem datas em custom, lote e período no mesmo lado, modelo_id e novo_modelo juntos, fechar_alerta sem alerta_id, versao_base desatualizada)."
+  },
+  "limites_turno": {
+    "rodadas_max": 4,
+    "tool_calls_max": 10,
+    "paralelas_max": 5,
+    "paralelas_somente": "leitura e análise (nunca ação clínica, salvar ou descartar)",
+    "tempo_turno_s": 30,
+    "acoes_clinicas_por_turno": 1,
+    "trava_acao_clinica": "servidor: a segunda ação clínica no mesmo turno é rejeitada com ACAO_PENDENTE_EXPIRADA e sugestão de confirmar ou cancelar a primeira",
+    "itens_por_lista_max": 50
+  },
+  "removidas_2_1": [
+    "disparar_pesquisa",
+    "disparar_rastreio_opcional",
+    "registrar_evento",
+    "vigilancia_pos_evento"
+  ],
+  "renomeadas_2_1": {
+    "listar_janelas_e_eventos": "listar_janelas",
+    "registrar_contato": "registrar_intervencao"
+  },
+  "tools": [
+    {
+      "name": "listar_participantes",
+      "rotulo_leigo": "Buscando as pessoas do grupo",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 4,
+      "guardrails": [
+        "Só grupos do membro (RBAC por grupo).",
+        "Sem escores, sem conteúdo de conversa.",
+        "Até 50 itens por página; use cursor para continuar."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "itens": [
+          {
+            "participante_id": "uuid",
+            "nome": "string",
+            "grupo_id": "uuid",
+            "grupo_nome": "string",
+            "vinculo": "ativo | convidado",
+            "ultimo_uso": "date-time | null",
+            "alertas_abertos": "integer"
+          }
+        ],
+        "proximo_cursor": "string | null"
+      }
+    },
+    {
+      "name": "listar_janelas",
+      "rotulo_leigo": "Buscando as coletas",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 4,
+      "guardrails": [
+        "Sem escores na saída.",
+        "Só pessoas dos grupos do membro.",
+        "Até 50 itens; peça um período menor se cortar."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "itens": [
+          {
+            "janela_id": "uuid",
+            "lote_id": "uuid",
+            "tipo": "smhat2 | pesquisa_saude",
+            "nome": "string",
+            "enviada_em": "date-time",
+            "fecha_em": "date-time",
+            "estado": "enviada | em_andamento | concluida | vencida",
+            "participante_id": "uuid"
+          }
+        ],
+        "truncado": "boolean"
+      }
+    },
+    {
+      "name": "obter_serie",
+      "rotulo_leigo": "Buscando no companion",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo",
+        "gestao",
+        "admin_instituicao"
+      ],
+      "execucao": "cliente",
+      "tempo_max_s": 8,
+      "guardrails": [
+        "Dicionário por trilha: metrica fora do enum da trilha devolve METRICA_FORA_DICIONARIO.",
+        "k mínimo 5: ponto com menos de 5 pessoas distintas vira suprimido (valor null); série toda suprimida devolve K_INSUFICIENTE.",
+        "n mínimo 10 respostas por série, senão N_INSUFICIENTE.",
+        "escore_instrumento só com 1 participante e agrupamento janela; mais de uma pessoa devolve AGREGADO_CLINICO_PROIBIDO.",
+        "flag_positivo só contagem e percentual; nunca média de escore clínico.",
+        "Item 9 do PHQ-9 nunca é métrica (flag_item9 não existe no enum).",
+        "Papel gestao e admin_instituicao: agrupamento atleta é negado (RBAC_NEGADO)."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "TRILHA_INDISPONIVEL",
+        "METRICA_FORA_DICIONARIO",
+        "K_INSUFICIENTE",
+        "N_INSUFICIENTE",
+        "AGREGADO_CLINICO_PROIBIDO",
+        "ITEM9_PROIBIDO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "pontos": [
+          {
+            "rotulo": "string",
+            "valor": "number | null (null quando suprimido)",
+            "n": "integer (pessoas distintas)",
+            "suprimido": "boolean"
+          }
+        ],
+        "n": "integer (respostas na série)",
+        "periodo": "Periodo",
+        "aviso": "string | null",
+        "suprimido": "boolean (true se algum ponto foi suprimido)"
+      }
+    },
+    {
+      "name": "obter_escores_janela",
+      "rotulo_leigo": "Buscando o resultado da coleta",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 4,
+      "guardrails": [
+        "Item 9 do PHQ-9 nunca aparece como valor: só alerta_seguranca boolean.",
+        "Grava acesso_individual (quem, quando, qual janela).",
+        "Só pessoas dos grupos do membro.",
+        "Escore individual nunca vira ranking: uma pessoa por chamada."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "janela": {
+          "janela_id": "uuid",
+          "lote_id": "uuid",
+          "nome": "string",
+          "enviada_em": "date-time",
+          "concluida_em": "date-time | null",
+          "estado": "string"
+        },
+        "clube": {
+          "instrumentos": [
+            {
+              "instrumento": "gad7 | phq9 | assq | edeqs | audit | pcptsd5 | cageaid",
+              "escore": "integer",
+              "banda": "string",
+              "flag_positivo": "boolean",
+              "corte": "integer"
+            }
+          ],
+          "alerta_seguranca": "boolean",
+          "precisa_avaliacao": "boolean"
+        },
+        "instituicao": {
+          "phq2": "integer",
+          "gad2": "integer",
+          "phq4": "integer",
+          "faixa": "normal | leve | moderada | grave",
+          "qv_perfil": [
+            {
+              "dimensao": "string",
+              "nivel": "integer 1 a 5"
+            }
+          ],
+          "qv_baixa": "boolean",
+          "eq_vas": "integer 0 a 100",
+          "wpai": {
+            "absenteismo_pct": "number",
+            "presenteismo_pct": "number",
+            "perda_geral_pct": "number",
+            "atividade_pct": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "obter_alertas",
+      "rotulo_leigo": "Buscando os alertas",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 4,
+      "guardrails": [
+        "Ordem fixa: vermelho, ambar, azul, cinza; dentro do nível, sla_ate mais próximo primeiro.",
+        "Vermelho nunca traz valor: motivo só com origem (smhat_item9 | risco_chat).",
+        "Só pessoas dos grupos do membro.",
+        "Até 50 itens; peça filtro se cortar."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "itens": [
+          {
+            "alerta_id": "uuid",
+            "participante_id": "uuid",
+            "nome": "string",
+            "grupo_nome": "string",
+            "nivel": "vermelho | ambar | azul | cinza",
+            "origem": "risco_chat | smhat_item9 | smhat_corte | saude_corte | checkin_tendencia | smhat_vencida | saude_vencida",
+            "motivo": {
+              "texto": "string curto calculado",
+              "ambar": "{instrumento, escore, corte, banda}",
+              "azul": "{z, media_base, respostas_consecutivas}",
+              "cinza": "{dias_atraso, nome_janela}",
+              "vermelho": "{origem: smhat_item9 | risco_chat} sem valor"
+            },
+            "estado": "aberto | notificado | reconhecido | escalado | contato_registrado | encerrado | falso_positivo",
+            "aberto_em": "date-time",
+            "sla_ate": "date-time | null",
+            "deteccoes": "integer",
+            "reabertura_n": "integer",
+            "reaberto_de": "uuid | null"
+          }
+        ],
+        "truncado": "boolean"
+      }
+    },
+    {
+      "name": "obter_baseline",
+      "rotulo_leigo": "Calculando a linha de base",
+      "trilhas": [
+        "clube"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 4,
+      "guardrails": [
+        "Base = últimas 21 respostas, mínimo 10 (senão N_INSUFICIENTE).",
+        "Só modelos Hooper (5 itens, 1 a 7).",
+        "Só pessoas dos grupos do membro."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "TRILHA_INDISPONIVEL",
+        "N_INSUFICIENTE",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "itens": {
+          "sono": "{media, dp, z}",
+          "fadiga": "{media, dp, z}",
+          "dor": "{media, dp, z}",
+          "estresse": "{media, dp, z}",
+          "humor": "{media, dp, z}"
+        },
+        "composto": "{media, dp, z}",
+        "respostas_na_base": "integer",
+        "suficiente": "boolean",
+        "respostas_consecutivas_abaixo": "integer"
+      }
+    },
+    {
+      "name": "comparar_janelas",
+      "rotulo_leigo": "Comparando as coletas",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 8,
+      "guardrails": [
+        "Exatamente um de lote_X / periodo_X por lado, senão PARAMETRO_INVALIDO.",
+        "escopo grupo: só contagem e percentual; nunca média de escore clínico; linhas com menos de 5 pessoas suprimidas (k mínimo 5).",
+        "escopo participante: uma pessoa; grava acesso_individual.",
+        "Só pessoas e grupos do membro."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "K_INSUFICIENTE",
+        "AGREGADO_CLINICO_PROIBIDO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "grupo": {
+          "linhas": [
+            {
+              "dominio": "string",
+              "positivos_antes": "integer | null",
+              "positivos_depois": "integer | null",
+              "pct_antes": "number | null",
+              "pct_depois": "number | null",
+              "n": "integer",
+              "suprimido": "boolean"
+            }
+          ],
+          "lado_a": "{lote_id | periodo, concluidas}",
+          "lado_b": "{lote_id | periodo, concluidas}"
+        },
+        "participante": {
+          "linhas": [
+            {
+              "instrumento": "string",
+              "escore_antes": "integer",
+              "escore_depois": "integer",
+              "delta": "integer",
+              "banda_antes": "string",
+              "banda_depois": "string"
+            }
+          ],
+          "lado_a": "{janela_id, lote_id, concluida_em}",
+          "lado_b": "{janela_id, lote_id, concluida_em}"
+        }
+      }
+    },
+    {
+      "name": "tendencia",
+      "rotulo_leigo": "Olhando a tendência",
+      "trilhas": [
+        "clube"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 4,
+      "guardrails": [
+        "Mínimo 10 respostas na base.",
+        "Só modelos Hooper.",
+        "Só pessoas dos grupos do membro."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "TRILHA_INDISPONIVEL",
+        "N_INSUFICIENTE",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "z": "number",
+        "media_base": "number",
+        "respostas_consecutivas_abaixo": "integer",
+        "alerta_azul": "boolean",
+        "suficiente": "boolean"
+      }
+    },
+    {
+      "name": "correlacionar",
+      "rotulo_leigo": "Cruzando as métricas",
+      "trilhas": [
+        "clube"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 8,
+      "guardrails": [
+        "n mínimo 10 pares, senão N_INSUFICIENTE.",
+        "Nunca entre escores SMHAT2 (AGREGADO_CLINICO_PROIBIDO).",
+        "Dados de anexo não são gravados como dado de saúde; cite como 'no anexo'.",
+        "Resposta sempre com aviso 'correlação não é causa'."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "TRILHA_INDISPONIVEL",
+        "N_INSUFICIENTE",
+        "AGREGADO_CLINICO_PROIBIDO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "r": "number (Pearson, -1 a 1)",
+        "n": "integer (pares)",
+        "periodo": "Periodo",
+        "aviso": "string"
+      }
+    },
+    {
+      "name": "resumo_grupo",
+      "rotulo_leigo": "Resumindo o grupo",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 8,
+      "guardrails": [
+        "Nunca média de escore clínico.",
+        "k mínimo 5 por domínio, com supressão complementar.",
+        "Só grupos do membro."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "K_INSUFICIENTE",
+        "AGREGADO_CLINICO_PROIBIDO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "dominios": [
+          {
+            "dominio": "ansiedade | depressao | sono | alimentacao | alcool | trauma | substancias (instituição: faixas PHQ-4 e dimensões de QV)",
+            "positivos": "integer | null",
+            "pct": "number | null",
+            "n": "integer",
+            "suprimido": "boolean"
+          }
+        ],
+        "total": "integer",
+        "lote": "{lote_id, nome, enviada_em, concluidas}"
+      }
+    },
+    {
+      "name": "montar_grafico",
+      "rotulo_leigo": "Montando o gráfico",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo",
+        "gestao",
+        "admin_instituicao"
+      ],
+      "execucao": "cliente",
+      "tempo_max_s": 10,
+      "guardrails": [
+        "Valida o GraphSpec completo antes de criar o rascunho.",
+        "Mesmos guardrails de obter_serie (dicionário, k 5, n 10, escore individual, sem média clínica, sem item 9).",
+        "Eixos obrigatórios em linha, barras e área; null = app preenche a partir de metrica e agrupamento.",
+        "Papel gestao e admin_instituicao: agrupamento atleta negado.",
+        "O rascunho não vai ao dashboard sem salvar_no_dashboard."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "TRILHA_INDISPONIVEL",
+        "METRICA_FORA_DICIONARIO",
+        "K_INSUFICIENTE",
+        "N_INSUFICIENTE",
+        "AGREGADO_CLINICO_PROIBIDO",
+        "ITEM9_PROIBIDO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "rascunho_id": "uuid",
+        "versao": "integer (sempre 1)",
+        "n": "integer",
+        "periodo": "Periodo",
+        "aviso": "string | null"
+      }
+    },
+    {
+      "name": "ajustar_grafico",
+      "rotulo_leigo": "Ajustando o gráfico",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo",
+        "gestao",
+        "admin_instituicao"
+      ],
+      "execucao": "cliente",
+      "tempo_max_s": 10,
+      "guardrails": [
+        "Revalida o GraphSpec resultante com os guardrails de obter_serie.",
+        "Versão anterior preservada (auditoria).",
+        "versao_base desatualizada devolve PARAMETRO_INVALIDO.",
+        "Só rascunhos do próprio membro."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "TRILHA_INDISPONIVEL",
+        "METRICA_FORA_DICIONARIO",
+        "K_INSUFICIENTE",
+        "N_INSUFICIENTE",
+        "AGREGADO_CLINICO_PROIBIDO",
+        "ITEM9_PROIBIDO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "rascunho_id": "uuid",
+        "versao": "integer",
+        "n": "integer",
+        "aviso": "string | null"
+      }
+    },
+    {
+      "name": "salvar_no_dashboard",
+      "rotulo_leigo": "Salvando no dashboard",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo",
+        "gestao",
+        "admin_instituicao"
+      ],
+      "execucao": "cliente",
+      "tempo_max_s": 3,
+      "guardrails": [
+        "Só com pedido explícito do profissional.",
+        "Idempotente por (rascunho_id, versao).",
+        "Só rascunhos do próprio membro."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "card_id": "uuid",
+        "ja_existia": "boolean"
+      }
+    },
+    {
+      "name": "descartar",
+      "rotulo_leigo": "Descartando o rascunho",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo",
+        "gestao",
+        "admin_instituicao"
+      ],
+      "execucao": "cliente",
+      "tempo_max_s": 3,
+      "guardrails": [
+        "Versões preservadas para auditoria.",
+        "Só rascunhos do próprio membro."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "ok": "boolean"
+      }
+    },
+    {
+      "name": "prescrever_checkin",
+      "rotulo_leigo": "Preparando o check-in",
+      "trilhas": [
+        "clube"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "acao_clinica",
+      "tempo_max_s": 3,
+      "guardrails": [
+        "Nunca executa: devolve acao_pendente_id e abre a confirmação na tela (152:325).",
+        "Exatamente um de modelo_id / novo_modelo, senão PARAMETRO_INVALIDO.",
+        "alvo.ids com pelo menos um id dos grupos do membro.",
+        "1 ação clínica por turno (trava no servidor).",
+        "Confirmação expira: ACAO_PENDENTE_EXPIRADA."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "TRILHA_INDISPONIVEL",
+        "ACAO_PENDENTE_EXPIRADA",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "acao_pendente_id": "uuid",
+        "expira_em": "date-time",
+        "resumo": "string (o que será criado, para o Bud repetir)"
+      }
+    },
+    {
+      "name": "registrar_intervencao",
+      "rotulo_leigo": "Preparando o registro da intervenção",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "acao_clinica",
+      "tempo_max_s": 3,
+      "guardrails": [
+        "Nunca executa: devolve acao_pendente_id e abre a confirmação na tela.",
+        "fechar_alerta true sem alerta_id devolve PARAMETRO_INVALIDO.",
+        "Estado final do alerta (inclusive falso_positivo) é escolhido no modal; falso_positivo exige nota.",
+        "1 ação clínica por turno (trava no servidor).",
+        "Só pessoas e alertas dos grupos do membro."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "ACAO_PENDENTE_EXPIRADA",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "acao_pendente_id": "uuid",
+        "expira_em": "date-time",
+        "resumo": "string"
+      }
+    },
+    {
+      "name": "explicar_recusa",
+      "rotulo_leigo": "Conferindo as regras",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo",
+        "gestao",
+        "admin_instituicao"
+      ],
+      "execucao": "cliente",
+      "tempo_max_s": 1,
+      "guardrails": [
+        "Roda local, sem chamada externa e sem dados de pessoas.",
+        "Nunca cita erro técnico, ferramenta ou integração."
+      ],
+      "erros": [],
+      "saida": {
+        "mensagem": "string",
+        "alternativas": [
+          {
+            "rotulo": "string",
+            "acao": "string (pedido pronto para clicar)"
+          }
+        ]
+      }
+    }
+  ]
+}

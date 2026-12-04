@@ -1,6 +1,10 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import {
+  ACOES_CLINICAS,
+  CATALOG_VERSAO,
+  TOOLS_LEITURA_ANALISE,
+  erroEstruturado,
   findCatalogTool,
   motivoIndisponivel,
   toOpenAiTools,
@@ -14,6 +18,7 @@ import {
   createDashFilter,
   parseToolArguments,
   type AnexoConteudo,
+  type StreamedToolCall,
 } from '../_shared/casadobud-tools/openai.ts';
 import {
   PROMPT_VERSAO,
@@ -22,14 +27,19 @@ import {
   type Vocabulario,
 } from '../_shared/casadobud-tools/prompt.ts';
 import {
+  MAX_ACOES_CLINICAS_TURNO,
   MAX_ANEXO_BYTES,
+  MAX_PARALELAS_LEITURA,
+  TEMPO_TURNO_S,
   calcularCustoUsd,
   coletarToolCallsAuditaveis,
+  contarAcoesClinicasDoTurno,
   limiteDoTurnoAtingido,
   parseChatRequest,
 } from '../_shared/casadobud-tools/request.ts';
 import type {
   ChatRequestBody,
+  ErroToolEstruturado,
   MembroAtual,
   Papel,
   TipoInstituicao,
@@ -40,7 +50,7 @@ const ANEXOS_BUCKET = 'casadobud-anexos';
 
 const HEARTBEAT_MS = 10_000;
 
-const TURN_TIMEOUT_MS = 30_000;
+const TURN_TIMEOUT_MS = TEMPO_TURNO_S * 1000;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -135,6 +145,91 @@ async function auditarToolCalls(
   );
 }
 
+function registrarTurnoParams(body: ChatRequestBody) {
+  return {
+    p_conversa_id: body.conversa_id,
+    p_cliente_turno_id: body.cliente_turno_id,
+    p_mensagem: body.mensagem,
+    p_modo: body.modo,
+    p_prompt_versao: PROMPT_VERSAO,
+    p_modelo: OPENAI_MODEL,
+    p_catalog_versao: CATALOG_VERSAO,
+    p_origem: body.origem,
+  };
+}
+
+function erroPendenteIntegracao(): ErroToolEstruturado {
+  return erroEstruturado(
+    'INTEGRACAO_PENDENTE',
+    'Isso fica disponível quando o app estiver conectado.',
+    'Enquanto isso, posso montar um gráfico com o que já temos ou olhar outro recorte.',
+  ).erro;
+}
+
+function aplicarLimitesDoServidor(
+  calls: StreamedToolCall[],
+  historico: ChatRequestBody['historico'],
+  membro: MembroAtual,
+): {
+  call: StreamedToolCall;
+  argumentos: unknown;
+  erro: ErroToolEstruturado | null;
+  motivo: ReturnType<typeof motivoIndisponivel>;
+}[] {
+  const clinicasJaNoTurno = contarAcoesClinicasDoTurno(historico, ACOES_CLINICAS);
+  let clinicasNestaRodada = 0;
+  let paralelasLeitura = 0;
+
+  return calls.map((call) => {
+    const argumentos = parseToolArguments(call.arguments);
+    const tool = findCatalogTool(call.name);
+    const motivo = motivoIndisponivel(call.name, membro.trilha, membro.papel);
+
+    if (ACOES_CLINICAS.has(call.name)) {
+      if (clinicasJaNoTurno + clinicasNestaRodada >= MAX_ACOES_CLINICAS_TURNO) {
+        return {
+          call,
+          argumentos,
+          motivo: null,
+          erro: erroEstruturado(
+            'ACAO_PENDENTE_EXPIRADA',
+            'Já há uma ação clínica neste turno. Confirme ou cancele a primeira antes de pedir outra.',
+            'Abra o quadro de confirmação da ação anterior, ou peça só uma ação por vez.',
+          ).erro,
+        };
+      }
+      clinicasNestaRodada += 1;
+    }
+
+    if (TOOLS_LEITURA_ANALISE.has(call.name)) {
+      paralelasLeitura += 1;
+      if (paralelasLeitura > MAX_PARALELAS_LEITURA) {
+        return {
+          call,
+          argumentos,
+          motivo: null,
+          erro: erroEstruturado(
+            'PARAMETRO_INVALIDO',
+            'Pedidos demais de uma vez. Divida a pergunta.',
+            'Peça até 5 consultas de leitura por resposta.',
+          ).erro,
+        };
+      }
+    }
+
+    if (motivo === 'integracao_pendente' && tool?.execucao === 'servidor') {
+      return {
+        call,
+        argumentos,
+        motivo,
+        erro: erroPendenteIntegracao(),
+      };
+    }
+
+    return { call, argumentos, motivo, erro: null };
+  });
+}
+
 async function executarTurno(
   supabase: SupabaseClient,
   emitter: Emitter,
@@ -144,29 +239,44 @@ async function executarTurno(
   body: ChatRequestBody,
   signal: AbortSignal,
 ): Promise<void> {
+  console.info('casadobud-chat turno', {
+    PROMPT_VERSAO,
+    CATALOG_VERSAO,
+    origem: body.origem,
+    modelo: OPENAI_MODEL,
+    rodada: body.rodada,
+  });
+
   const { data: turnoId, error: turnoError } = await supabase
     .schema('casadobud')
-    .rpc('fn_chat_registrar_turno', {
-      p_conversa_id: body.conversa_id,
-      p_cliente_turno_id: body.cliente_turno_id,
-      p_mensagem: body.mensagem,
-      p_modo: body.modo,
-      p_prompt_versao: PROMPT_VERSAO,
-      p_modelo: OPENAI_MODEL,
-    });
+    .rpc('fn_chat_registrar_turno', registrarTurnoParams(body));
   if (turnoError || typeof turnoId !== 'string') {
-    emitter.send('erro', { codigo: 'ERRO_INTERNO', mensagem_usuario: MENSAGEM_ERRO_USUARIO });
+    emitter.send('erro', {
+      codigo: 'ERRO_INTERNO',
+      mensagem_usuario: MENSAGEM_ERRO_USUARIO,
+      sugestao: 'Tente de novo em instantes.',
+    });
     return;
   }
 
-  emitter.send('turno.inicio', { turno_id: turnoId, conversa_id: body.conversa_id });
+  emitter.send('turno.inicio', {
+    turno_id: turnoId,
+    conversa_id: body.conversa_id,
+    prompt_versao: PROMPT_VERSAO,
+    catalog_versao: CATALOG_VERSAO,
+    origem: body.origem,
+  });
   await auditarToolCalls(supabase, turnoId, body);
 
   const apiKey = Deno.env.get('OPENAI_API_KEY');
   if (!apiKey) {
     console.error('casadobud-chat: OPENAI_API_KEY ausente nos secrets da função');
     await fecharTurno(supabase, turnoId, 'erro', body.rodada, 0, 0, null);
-    emitter.send('erro', { codigo: 'LLM_INDISPONIVEL', mensagem_usuario: MENSAGEM_ERRO_USUARIO });
+    emitter.send('erro', {
+      codigo: 'LLM_INDISPONIVEL',
+      mensagem_usuario: MENSAGEM_ERRO_USUARIO,
+      sugestao: 'Tente de novo em instantes.',
+    });
     return;
   }
 
@@ -200,14 +310,24 @@ async function executarTurno(
   } catch (error) {
     console.error('casadobud-chat: falha ao chamar a OpenAI', error);
     await fecharTurno(supabase, turnoId, 'erro', body.rodada, 0, 0, null);
-    emitter.send('erro', { codigo: 'LLM_INDISPONIVEL', mensagem_usuario: MENSAGEM_ERRO_USUARIO });
+    emitter.send('erro', {
+      codigo: 'LLM_INDISPONIVEL',
+      mensagem_usuario: MENSAGEM_ERRO_USUARIO,
+      sugestao: 'Tente de novo em instantes.',
+    });
     return;
   }
 
   if (!response.ok || !response.body) {
-    console.error('casadobud-chat: OpenAI respondeu', response.status, await response.text());
+    const detalhe = await response.text();
+    console.error('casadobud-chat: OpenAI respondeu', response.status, detalhe);
     await fecharTurno(supabase, turnoId, 'erro', body.rodada, 0, 0, null);
-    emitter.send('erro', { codigo: 'LLM_INDISPONIVEL', mensagem_usuario: MENSAGEM_ERRO_USUARIO });
+    emitter.send('erro', {
+      codigo: 'LLM_INDISPONIVEL',
+      mensagem_usuario: MENSAGEM_ERRO_USUARIO,
+      sugestao: 'Tente de novo em instantes.',
+      detalhe_status: response.status,
+    });
     return;
   }
 
@@ -221,15 +341,17 @@ async function executarTurno(
   const rest = dashFilter.flush();
   if (rest) emitter.send('texto.delta', { t: rest });
 
-  for (const call of result.toolCalls) {
-    const argumentos = parseToolArguments(call.arguments);
-    const tool = findCatalogTool(call.name);
+  const liberadas = aplicarLimitesDoServidor(result.toolCalls, body.historico, membro);
+  for (const item of liberadas) {
+    const tool = findCatalogTool(item.call.name);
     emitter.send('tool.inicio', {
-      tool_call_id: call.id,
-      tool: call.name,
+      tool_call_id: item.call.id,
+      tool: item.call.name,
       rotulo_leigo: tool?.rotuloLeigo ?? 'Conferindo as regras',
-      argumentos,
-      motivo_indisponivel: motivoIndisponivel(call.name, membro.trilha, membro.papel),
+      argumentos: item.argumentos,
+      motivo_indisponivel: item.erro ? null : item.motivo,
+      erro: item.erro,
+      resultado: item.erro ? { ok: false, erro: item.erro } : undefined,
     });
   }
 
@@ -257,6 +379,9 @@ async function executarTurno(
   emitter.send('turno.fim', {
     turno_id: turnoId,
     rodada: body.rodada,
+    prompt_versao: PROMPT_VERSAO,
+    catalog_versao: CATALOG_VERSAO,
+    origem: body.origem,
     tokens_in: result.usage.tokensIn,
     tokens_out: result.usage.tokensOut,
     custo_usd: custo,
@@ -320,6 +445,7 @@ function streamResponse(run: (emitter: Emitter, signal: AbortSignal) => Promise<
           emitter.send('erro', {
             codigo: abort.signal.aborted ? 'TIMEOUT' : 'ERRO_INTERNO',
             mensagem_usuario: MENSAGEM_ERRO_USUARIO,
+            sugestao: 'Divida o pedido ou tente de novo.',
           });
         })
         .finally(() => emitter.close());
@@ -362,13 +488,25 @@ Deno.serve(async (request) => {
   const userId = userData.user.id;
 
   const body = parseChatRequest(await request.json().catch(() => null));
-  if (!body) return jsonResponse(400, { codigo: 'PARAMETRO_INVALIDO' });
+  if (!body) {
+    return jsonResponse(400, {
+      codigo: 'PARAMETRO_INVALIDO',
+      mensagem_usuario: 'Não consegui entender o pedido.',
+      sugestao: 'Tente enviar de novo.',
+    });
+  }
 
   const { data: contextoRows, error: contextoError } = await supabase
     .schema('casadobud')
     .rpc('fn_chat_contexto');
   const contexto = (contextoRows as ContextoRow[] | null)?.[0];
-  if (contextoError || !contexto) return jsonResponse(403, { codigo: 'RBAC_NEGADO' });
+  if (contextoError || !contexto) {
+    return jsonResponse(403, {
+      codigo: 'RBAC_NEGADO',
+      mensagem_usuario: 'Você não tem acesso a esta instituição.',
+      sugestao: null,
+    });
+  }
 
   const membro: MembroAtual = {
     membro_id: contexto.membro_id,
@@ -383,16 +521,15 @@ Deno.serve(async (request) => {
   const vocabulario = resolverVocabulario(contexto);
 
   if (body.acao === 'auditar') {
-    const { data: turnoId } = await supabase.schema('casadobud').rpc('fn_chat_registrar_turno', {
-      p_conversa_id: body.conversa_id,
-      p_cliente_turno_id: body.cliente_turno_id,
-      p_mensagem: body.mensagem,
-      p_modo: body.modo,
-      p_prompt_versao: PROMPT_VERSAO,
-      p_modelo: OPENAI_MODEL,
-    });
+    const { data: turnoId } = await supabase
+      .schema('casadobud')
+      .rpc('fn_chat_registrar_turno', registrarTurnoParams(body));
     if (typeof turnoId === 'string') await auditarToolCalls(supabase, turnoId, body);
-    return jsonResponse(200, { ok: true });
+    return jsonResponse(200, {
+      ok: true,
+      prompt_versao: PROMPT_VERSAO,
+      catalog_versao: CATALOG_VERSAO,
+    });
   }
 
   return streamResponse((emitter, signal) =>

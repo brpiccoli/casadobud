@@ -1,15 +1,21 @@
 import {
+  CATALOG_VERSAO,
   CATALOGO,
+  TOOLS_REMOVIDAS_2_1,
   TOOLS_REMOVIDAS_03_12,
   motivoIndisponivel,
   toOpenAiTools,
   toolsForMembro,
 } from '../../../supabase/functions/_shared/casadobud-tools/catalog.ts';
 import {
+  OPENAI_MODEL,
   buildMessages,
   createDashFilter,
 } from '../../../supabase/functions/_shared/casadobud-tools/openai.ts';
-import { buildSystemPrompt } from '../../../supabase/functions/_shared/casadobud-tools/prompt.ts';
+import {
+  PROMPT_VERSAO,
+  buildSystemPrompt,
+} from '../../../supabase/functions/_shared/casadobud-tools/prompt.ts';
 import {
   coletarToolCallsAuditaveis,
   limiteDoTurnoAtingido,
@@ -29,8 +35,17 @@ const CONTEXTO: ContextoTela = {
   rascunho_em_foco: null,
   periodo_global: { preset: '7d' },
   dados_modo: 'placeholder',
-  categorias_permitidas: ['sub_15', 'sub_17', 'elenco_todo'],
-  roster: [{ id: 'a1', nome: 'Rafael', categoria: 'sub_17' }],
+  categorias_permitidas: [
+    'Sub-17: 22222222-2222-4222-8222-000000000017',
+    'Elenco todo: 22222222-2222-4222-8222-000000000000',
+  ],
+  roster: [
+    {
+      id: '33333333-3333-4333-8333-000000000001',
+      nome: 'Rafael M.',
+      categoria: 'Sub-17',
+    },
+  ],
   checkins: [],
 };
 
@@ -45,38 +60,51 @@ const MEMBRO: MembroAtual = {
   instituicao_nome: 'Clube Exemplo',
 };
 
-describe('catálogo de tools (03/12)', () => {
-  it('clube tem 18 tools para o psicólogo, 13 na instituição e 6 para a gestão', () => {
-    expect(toolsForMembro('clube', 'psicologo')).toHaveLength(18);
+describe('catálogo de tools 2.1', () => {
+  it('clube tem 17 tools para o psicólogo, 13 na instituição e 6 para a gestão', () => {
+    expect(CATALOG_VERSAO).toBe('2.1');
+    expect(toolsForMembro('clube', 'psicologo')).toHaveLength(17);
     expect(toolsForMembro('instituicao', 'psicologo')).toHaveLength(13);
     expect(toolsForMembro('clube', 'gestao')).toHaveLength(6);
     expect(toolsForMembro('instituicao', 'admin_instituicao')).toHaveLength(6);
   });
 
-  it('disparar_pesquisa, disparar_rastreio_opcional e registrar_evento não existem mais', () => {
+  it('remove vigilancia e renomeia listar_janelas / registrar_intervencao', () => {
     const names = CATALOGO.map((tool) => tool.name);
+    TOOLS_REMOVIDAS_2_1.forEach((removed) => expect(names).not.toContain(removed));
     TOOLS_REMOVIDAS_03_12.forEach((removed) => expect(names).not.toContain(removed));
+    expect(names).toContain('listar_janelas');
     expect(names).toContain('prescrever_checkin');
-    expect(names).toContain('registrar_contato');
+    expect(names).toContain('registrar_intervencao');
+    expect(names).not.toContain('listar_janelas_e_eventos');
+    expect(names).not.toContain('registrar_contato');
+    expect(names).not.toContain('vigilancia_pos_evento');
   });
 
-  it('o prompt não menciona as tools removidas como disponíveis', () => {
+  it('o prompt 2.1.0 não menciona tools removidas e usa o dicionário novo', () => {
+    expect(PROMPT_VERSAO).toBe('2.1.0');
+    expect(OPENAI_MODEL).toBe('gpt-4.1-2025-04-14');
     const prompt = buildSystemPrompt({
       membro: MEMBRO,
       vocabulario: {},
       contexto: CONTEXTO,
-      agoraBrt: '2026-12-03T10:00:00-03:00',
+      agoraBrt: '2026-12-04T10:00:00-03:00',
       temAnexos: false,
       limiteAtingido: false,
     });
     const tools = toOpenAiTools('clube', 'psicologo').map((tool) => tool.function.name);
-    TOOLS_REMOVIDAS_03_12.forEach((removed) => expect(tools).not.toContain(removed));
+    TOOLS_REMOVIDAS_2_1.forEach((removed) => expect(tools).not.toContain(removed));
     expect(prompt).toContain('semaforo_bemestar');
-    expect(prompt).toContain('explicar_recusa');
+    expect(prompt).toContain('composto_bemestar');
+    expect(prompt).toContain('registrar_intervencao');
+    expect(prompt).toContain('Preparei; confirme no quadro que abriu');
+    expect(prompt).not.toContain('registrar_contato');
   });
 
-  it('ações clínicas e coletas ficam indisponíveis para o cliente, gráficos não', () => {
+  it('ações clínicas seguem no cliente; leituras de servidor ficam pendentes até a Onda 5', () => {
     expect(motivoIndisponivel('montar_grafico', 'clube', 'psicologo')).toBeNull();
+    expect(motivoIndisponivel('prescrever_checkin', 'clube', 'psicologo')).toBeNull();
+    expect(motivoIndisponivel('registrar_intervencao', 'clube', 'psicologo')).toBeNull();
     expect(motivoIndisponivel('obter_alertas', 'clube', 'psicologo')).toBe('integracao_pendente');
     expect(motivoIndisponivel('obter_baseline', 'instituicao', 'psicologo')).toBe(
       'trilha_indisponivel',
@@ -84,10 +112,16 @@ describe('catálogo de tools (03/12)', () => {
     expect(motivoIndisponivel('inventada', 'clube', 'psicologo')).toBe('trilha_indisponivel');
   });
 
-  it('schemas seguem o modo strict da OpenAI', () => {
+  it('schemas seguem o modo strict da OpenAI com $defs locais', () => {
     toOpenAiTools('clube', 'psicologo').forEach((tool) => {
       expect(tool.function.strict).toBe(true);
-      expect(JSON.stringify(tool.function.parameters)).not.toMatch(/minItems|maxItems|minLength/);
+      const serialized = JSON.stringify(tool.function.parameters);
+      expect(serialized).not.toMatch(/minItems|maxItems|minLength|minimum|maximum/);
+      if (tool.function.name !== 'explicar_recusa') {
+        expect(tool.function.parameters.$defs).toBeTruthy();
+      }
+      expect(serialized).not.toContain('"PeriodoCliente"');
+      expect(serialized).not.toContain('"$ref":"PeriodoCliente"');
     });
   });
 });
@@ -103,12 +137,20 @@ describe('pedido ao servidor', () => {
     anexos: [],
   };
 
-  it('aceita um pedido válido e só mantém conversa_id UUID', () => {
+  it('aceita um pedido válido, origem e só mantém conversa_id UUID', () => {
     expect(parseChatRequest({ ...base, conversa_id: 'qualquer' })?.conversa_id).toBeNull();
     expect(
       parseChatRequest({ ...base, conversa_id: '11111111-1111-4111-8111-111111111111' })
         ?.conversa_id,
     ).toBe('11111111-1111-4111-8111-111111111111');
+    expect(parseChatRequest(base)?.origem).toBe('chat');
+    expect(
+      parseChatRequest({
+        ...base,
+        origem: 'builder',
+        contexto_tela: { ...CONTEXTO, tela: 'builder' },
+      })?.origem,
+    ).toBe('builder');
   });
 
   it('recusa anexo fora dos tipos permitidos', () => {

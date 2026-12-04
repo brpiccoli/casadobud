@@ -2,13 +2,16 @@ import { defaultLayoutForKind } from '@/features/charts/charts.layout';
 import type { DashboardChart, KpiTrend } from '@/features/charts/charts.types';
 
 import {
-  BUD_CATEGORIES,
   BUD_METRICS,
-  CATEGORY_LABELS,
+  categoryLabel,
+  expandAllowedCategories,
   GRAPH_GROUPINGS,
   GRAPH_TYPE_SHORT_LABELS,
   GRAPH_TYPES,
   GROUPING_LABELS,
+  isCategoryUuid,
+  isLegacyCategory,
+  isWholeSquadCategory,
   METRIC_DEFINITIONS,
   PERIOD_DAYS_OPTIONS,
 } from './bud.constants';
@@ -44,7 +47,7 @@ export function isBudMetric(value: unknown): value is BudMetric {
 }
 
 export function isBudCategory(value: unknown): value is BudCategory {
-  return typeof value === 'string' && (BUD_CATEGORIES as readonly string[]).includes(value);
+  return typeof value === 'string' && (isLegacyCategory(value) || isCategoryUuid(value));
 }
 
 export function isComparison(spec: Pick<GraphSpec, 'categoria'>): boolean {
@@ -57,6 +60,7 @@ export function selectedAthletesCount(atletas: GraphAthletes): number {
 }
 
 function isValidPeriod(periodo: GraphPeriod): boolean {
+  if (periodo.tipo === 'ciclo') return true;
   if (periodo.tipo === 'ultimos_dias') return PERIOD_DAYS_OPTIONS.includes(periodo.dias);
   if (!ISO_DATE_PATTERN.test(periodo.inicio) || !ISO_DATE_PATTERN.test(periodo.fim)) return false;
   return periodo.inicio <= periodo.fim;
@@ -83,7 +87,10 @@ export function validateGraphSpec(
     return fail('spec_invalido', `Agrupamento "${String(spec.agrupamento)}" não existe.`);
   }
   if (!isValidPeriod(spec.periodo)) {
-    return fail('spec_invalido', 'Período inválido. Use 7 ou 30 dias, ou um intervalo de datas.');
+    return fail(
+      'spec_invalido',
+      'Período inválido. Use 7, 30 ou 90 dias, o ciclo, ou um intervalo de datas.',
+    );
   }
 
   const categoria = [...new Set(spec.categoria)];
@@ -96,15 +103,16 @@ export function validateGraphSpec(
     return fail('categoria_fora_do_enum', `Não conheço a categoria "${String(unknownCategory)}".`);
   }
 
-  const forbiddenCategory = categoria.find((item) => !allowedCategories.includes(item));
+  const allowed = expandAllowedCategories(allowedCategories);
+  const forbiddenCategory = categoria.find((item) => !allowed.has(item));
   if (forbiddenCategory) {
     return fail(
       'categoria_nao_permitida',
-      `Você não tem acesso aos dados de ${CATEGORY_LABELS[forbiddenCategory]}.`,
+      `Você não tem acesso aos dados de ${categoryLabel(forbiddenCategory)}.`,
     );
   }
 
-  if (categoria.length > 1 && categoria.includes('elenco_todo')) {
+  if (categoria.length > 1 && categoria.some(isWholeSquadCategory)) {
     return fail(
       'spec_invalido',
       'Todo o elenco já inclui as categorias. Compare Sub-15 com Sub-17.',
@@ -151,7 +159,7 @@ export function buildGraphTitle(
   const groupingLabel = GROUPING_LABELS[spec.agrupamento];
 
   if (isComparison(spec)) {
-    const categories = spec.categoria.map((item) => CATEGORY_LABELS[item]).join(' vs ');
+    const categories = spec.categoria.map((item) => categoryLabel(item)).join(' vs ');
     return `${categories} ${groupingLabel}`;
   }
 
@@ -159,8 +167,8 @@ export function buildGraphTitle(
   const weeklyLabel = plural ? 'semanais' : 'semanal';
   const base = isWeekly ? `${metricLabel} ${weeklyLabel}` : `${metricLabel} ${groupingLabel}`;
   const [category] = spec.categoria;
-  if (category === 'elenco_todo') return base;
-  return `${base} · ${CATEGORY_LABELS[category]}`;
+  if (isWholeSquadCategory(category)) return base;
+  return `${base} · ${categoryLabel(category)}`;
 }
 
 export function applyGraphPatch(
@@ -185,7 +193,7 @@ export function describeVersion(previous: GraphSpec | null, next: GraphSpec): st
     return METRIC_DEFINITIONS[next.metrica].label.toLowerCase();
   if (previous.agrupamento !== next.agrupamento) return GROUPING_LABELS[next.agrupamento];
   if (previous.categoria.join() !== next.categoria.join()) {
-    return next.categoria.map((item) => CATEGORY_LABELS[item]).join(' + ');
+    return next.categoria.map((item) => categoryLabel(item)).join(' + ');
   }
   if (JSON.stringify(previous.periodo) !== JSON.stringify(next.periodo)) {
     return formatPeriod(next.periodo);
@@ -201,6 +209,7 @@ export function describeVersion(previous: GraphSpec | null, next: GraphSpec): st
 }
 
 export function formatPeriod(periodo: GraphPeriod): string {
+  if (periodo.tipo === 'ciclo') return 'ciclo atual';
   if (periodo.tipo === 'ultimos_dias') return `${periodo.dias} dias`;
   const [startYear, startMonth, startDay] = periodo.inicio.split('-');
   const [endYear, endMonth, endDay] = periodo.fim.split('-');

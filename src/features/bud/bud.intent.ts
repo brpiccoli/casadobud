@@ -1,6 +1,6 @@
 import { normalizeSearchText } from '@/features/conversations/conversations.utils';
 
-import { CATEGORY_LABELS } from './bud.constants';
+import { categoryLabel } from './bud.constants';
 import type {
   Athlete,
   BudCategory,
@@ -282,7 +282,7 @@ export function buildSpecFromPatch(
 
 export function describeAllowedCategories(context: SessionContext): string {
   return context.usuario.categorias_permitidas
-    .map((category) => CATEGORY_LABELS[category])
+    .map((category) => categoryLabel(category))
     .join(', ');
 }
 

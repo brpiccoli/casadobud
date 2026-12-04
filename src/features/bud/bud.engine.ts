@@ -80,6 +80,17 @@ function applyOutcome(
       };
     case 'explicar_recusa':
       return { ...result, alternatives: outcome.dados.alternativas };
+    case 'prescrever_checkin':
+    case 'registrar_intervencao':
+      return {
+        ...result,
+        pendingConfirmation: {
+          acao: outcome.nome,
+          grafico_id: '',
+          acao_id: outcome.dados.acao_id,
+          argumentos: {},
+        },
+      };
     case 'consultar_metricas':
     case 'ferramenta_indisponivel':
       return result;

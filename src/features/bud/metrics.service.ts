@@ -1,7 +1,9 @@
 import { addDays, differenceInCalendarDays, format, getISODay, parseISO, subDays } from 'date-fns';
 
 import {
-  CATEGORY_LABELS,
+  categoryLabel,
+  isWholeSquadCategory,
+  toLegacyCategory,
   METRIC_HISTORY_DAYS,
   SQUAD_CATEGORIES,
   WEEKDAY_LABELS,
@@ -37,7 +39,9 @@ function resolvePeriodBounds(periodo: GraphPeriod, referenceDate: Date): PeriodB
   const requested =
     periodo.tipo === 'ultimos_dias'
       ? { start: subDays(referenceDate, periodo.dias - 1), end: referenceDate }
-      : { start: parseISO(periodo.inicio), end: parseISO(periodo.fim) };
+      : periodo.tipo === 'ciclo'
+        ? { start: historyStart, end: referenceDate }
+        : { start: parseISO(periodo.inicio), end: parseISO(periodo.fim) };
 
   const start = requested.start < historyStart ? historyStart : requested.start;
   const end = requested.end > referenceDate ? referenceDate : requested.end;
@@ -55,9 +59,12 @@ function resolveAthletes(
   categoria: BudCategory,
   atletas: MetricQuery['atletas'],
 ): Athlete[] {
-  const inCategory = roster.filter(
-    (athlete) => categoria === 'elenco_todo' || athlete.categoria === categoria,
-  );
+  const legacy = toLegacyCategory(categoria);
+  const inCategory = roster.filter((athlete) => {
+    if (isWholeSquadCategory(categoria) || legacy === 'elenco_todo') return true;
+    if (legacy) return athlete.categoria === legacy;
+    return athlete.categoria === categoria;
+  });
   if (atletas.modo === 'todos') return inCategory;
   return inCategory.filter((athlete) => atletas.ids.includes(athlete.id));
 }
@@ -135,10 +142,12 @@ function buildPoints(query: MetricQuery, rows: MetricRow[], dates: Date[]): Seri
     case 'grupo': {
       const groups = groupRows(rows, (row) => row.atleta.categoria);
       return SQUAD_CATEGORIES.filter((category) => groups.has(category)).map((category) => ({
-        rotulo: CATEGORY_LABELS[category],
+        rotulo: categoryLabel(category),
         valor: aggregate(query.metrica, groups.get(category) ?? []),
       }));
     }
+    default:
+      return [];
   }
 }
 
@@ -150,7 +159,7 @@ function buildSerie(
 ): Serie {
   const emptySerie: Serie = {
     id: categoria,
-    rotulo: CATEGORY_LABELS[categoria],
+    rotulo: categoryLabel(categoria),
     categoria,
     pontos: [],
     resumo: { valor: 0, variacao: 0 },

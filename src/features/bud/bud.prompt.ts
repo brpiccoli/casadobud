@@ -10,7 +10,7 @@ import {
   BUD_CATEGORIES,
   BUD_METRICS,
   BUD_TOOL_NAMES,
-  CATEGORY_LABELS,
+  categoryLabel,
   GRAPH_TYPES,
   METRIC_DEFINITIONS,
 } from './bud.constants';
@@ -58,7 +58,7 @@ function formatRoster(roster: Athlete[], context: SessionContext): string {
   const allowed = context.usuario.categorias_permitidas;
   return roster
     .filter((athlete) => allowed.includes('elenco_todo') || allowed.includes(athlete.categoria))
-    .map((athlete) => `${athlete.id}: ${athlete.nome} (${CATEGORY_LABELS[athlete.categoria]})`)
+    .map((athlete) => `${athlete.id}: ${athlete.nome} (${categoryLabel(athlete.categoria)})`)
     .join('\n');
 }
 

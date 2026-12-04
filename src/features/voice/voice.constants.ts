@@ -39,10 +39,22 @@ export const VOICE_COPY = {
 
 export const VOICE_PLAIN_LANGUAGE: Record<BudMetric, Omit<VoicePlainLanguage, 'lead'>> = {
   check_ins: { highlight: 'contando quantos check-ins', rest: 'o time fez' },
-  sono: { highlight: 'vendo quantas horas', rest: 'o time disse que dormiu' },
+  sono: { highlight: 'vendo o sono', rest: 'que o time registrou' },
   humor: { highlight: 'vendo como', rest: 'o time disse que estava se sentindo' },
   engajamento: { highlight: 'medindo quanto', rest: 'o time usou o companion' },
   ritmo: { highlight: 'acompanhando o ritmo', rest: 'do time' },
+  escore_instrumento: { highlight: 'vendo o escore', rest: 'de triagem' },
+  flag_positivo: { highlight: 'contando quem', rest: 'ficou acima do corte' },
+  pct_janela_concluida: { highlight: 'medindo a conclusão', rest: 'da pesquisa' },
+  dias_atraso: { highlight: 'vendo os dias', rest: 'de atraso' },
+  adesao_pesquisa: { highlight: 'medindo a adesão', rest: 'à pesquisa' },
+  item_bemestar: { highlight: 'vendo o item', rest: 'do check-in' },
+  composto_bemestar: { highlight: 'vendo o composto', rest: 'de bem-estar' },
+  adesao_checkin: { highlight: 'medindo a adesão', rest: 'ao check-in' },
+  phq4_faixa: { highlight: 'vendo o PHQ-4', rest: 'do grupo' },
+  qv_dimensao: { highlight: 'vendo a qualidade', rest: 'de vida' },
+  eq_vas_mediana: { highlight: 'vendo a régua', rest: 'de saúde' },
+  wpai_mediana: { highlight: 'vendo o impacto', rest: 'no trabalho' },
 };
 
 export const VOICE_GROUPING_STEPS: Record<GraphGrouping, string> = {
@@ -50,6 +62,9 @@ export const VOICE_GROUPING_STEPS: Record<GraphGrouping, string> = {
   data: 'Organizando data a data',
   atleta: 'Separando por atleta',
   grupo: 'Separando por grupo',
+  janela: 'Separando por pesquisa',
+  dominio: 'Separando por domínio',
+  faixa: 'Separando por faixa',
 };
 
 export const VOICE_PROGRESS_UNITS: Record<GraphGrouping, string> = {
@@ -57,6 +72,9 @@ export const VOICE_PROGRESS_UNITS: Record<GraphGrouping, string> = {
   data: 'dias',
   atleta: 'atletas',
   grupo: 'grupos',
+  janela: 'pesquisas',
+  dominio: 'domínios',
+  faixa: 'faixas',
 };
 
 export const VOICE_INITIAL_STATE: VoiceSessionState = {

@@ -16,6 +16,12 @@ export const MAX_RODADAS_TURNO = 4;
 
 export const MAX_TOOL_CALLS_TURNO = 10;
 
+export const MAX_PARALELAS_LEITURA = 5;
+
+export const MAX_ACOES_CLINICAS_TURNO = 1;
+
+export const TEMPO_TURNO_S = 30;
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CAMPOS_TEXTO_LIVRE = new Set(['pedido', 'nota', 'pedido_texto', 'contexto_outro', 'titulo']);
@@ -151,6 +157,7 @@ export function parseChatRequest(raw: unknown): ChatRequestBody | null {
 
   const acao = raw.acao === 'auditar' ? 'auditar' : 'turno';
   const rodada = typeof raw.rodada === 'number' && raw.rodada >= 1 ? Math.floor(raw.rodada) : 1;
+  const origem = raw.origem === 'builder' || contexto.tela === 'builder' ? 'builder' : 'chat';
 
   return {
     acao,
@@ -159,6 +166,7 @@ export function parseChatRequest(raw: unknown): ChatRequestBody | null {
     rodada,
     mensagem: raw.mensagem,
     modo: raw.modo === 'ditado' ? 'ditado' : 'texto',
+    origem,
     contexto_tela: contexto,
     historico,
     anexos,
@@ -176,6 +184,19 @@ export function contarToolCallsDoTurno(historico: HistoricoItem[]): number {
 
 export function limiteDoTurnoAtingido(rodada: number, historico: HistoricoItem[]): boolean {
   return rodada > MAX_RODADAS_TURNO || contarToolCallsDoTurno(historico) >= MAX_TOOL_CALLS_TURNO;
+}
+
+export function nomesToolCallsDoTurno(historico: HistoricoItem[]): string[] {
+  return itensDoTurno(historico)
+    .filter((item): item is Extract<HistoricoItem, { tipo: 'tool_call' }> => item.tipo === 'tool_call')
+    .map((item) => item.nome);
+}
+
+export function contarAcoesClinicasDoTurno(
+  historico: HistoricoItem[],
+  acoesClinicas: ReadonlySet<string>,
+): number {
+  return nomesToolCallsDoTurno(historico).filter((nome) => acoesClinicas.has(nome)).length;
 }
 
 export function redigirArgumentos(argumentos: unknown): unknown {

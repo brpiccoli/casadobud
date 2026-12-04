@@ -1,5 +1,11 @@
 import type { CheckinCategoria } from '@/features/checkins/checkins.types';
 
+import {
+  CATEGORY_ID_TO_LEGACY,
+  isCategoryUuid,
+  isLegacyCategory,
+  toRuntimeCategoryId,
+} from './bud.constants';
 import type {
   BudCategory,
   BudMetric,
@@ -16,6 +22,7 @@ import type {
   GraphSpecPatch,
   GraphType,
   MetricQuery,
+  PeriodDays,
 } from './bud.types';
 
 export interface CanonicalToolCall {
@@ -26,7 +33,7 @@ export interface CanonicalToolCall {
 export interface CanonicalToolResult {
   ok: boolean;
   dados?: unknown;
-  erro?: { codigo: string; mensagem: string };
+  erro?: { codigo: string; mensagem_usuario: string; sugestao: string | null; mensagem?: string };
 }
 
 export interface BudSeriesResolver {
@@ -71,9 +78,27 @@ function isString(value: unknown): value is string {
 
 function parsePeriod(value: unknown): GraphPeriod | null {
   if (!isRecord(value)) return null;
-  if (value.tipo === 'ultimos_dias' && (value.dias === 7 || value.dias === 30)) {
-    return { tipo: 'ultimos_dias', dias: value.dias };
+  // Catálogo 2.1: { preset, de, ate } — de/ate só obrigatórios em custom.
+  if (isString(value.preset)) {
+    if (value.preset === '7d') return { tipo: 'ultimos_dias', dias: 7 };
+    if (value.preset === '30d') return { tipo: 'ultimos_dias', dias: 30 };
+    if (value.preset === '90d') return { tipo: 'ultimos_dias', dias: 90 };
+    if (value.preset === 'ciclo') return { tipo: 'ciclo' };
+    if (value.preset === 'custom') {
+      if (isString(value.de) && isString(value.ate)) {
+        return { tipo: 'intervalo', inicio: value.de, fim: value.ate };
+      }
+      return null;
+    }
   }
+  // Legado 2.0: { tipo, dias | inicio/fim }
+  if (
+    value.tipo === 'ultimos_dias' &&
+    (value.dias === 7 || value.dias === 30 || value.dias === 90)
+  ) {
+    return { tipo: 'ultimos_dias', dias: value.dias as PeriodDays };
+  }
+  if (value.tipo === 'ciclo') return { tipo: 'ciclo' };
   if (value.tipo === 'intervalo' && isString(value.inicio) && isString(value.fim)) {
     return { tipo: 'intervalo', inicio: value.inicio, fim: value.fim };
   }
@@ -92,8 +117,10 @@ function parseAthletes(value: unknown): GraphAthletes | null {
 
 function parseCategories(value: unknown): BudCategory[] | null {
   if (!Array.isArray(value)) return null;
-  const items = value.filter(isString);
-  return items.length > 0 && items.length === value.length ? (items as BudCategory[]) : null;
+  const items = value.filter(
+    (item): item is string => isString(item) && (isLegacyCategory(item) || isCategoryUuid(item)),
+  );
+  return items.length > 0 && items.length === value.length ? items : null;
 }
 
 const CHECKIN_CATEGORIES: readonly CheckinCategoria[] = ['Sub-17', 'Sub-20'];
@@ -124,8 +151,24 @@ function parseCheckin(value: unknown): GraphCheckinSource | null {
     const ids = value.participante_ids.filter(isString);
     return ids.length > 0 ? { ...base, alvo: { tipo: 'atletas', ids } } : null;
   }
-  const categoria = CHECKIN_CATEGORIES.find((item) => item === value.categoria);
-  if (value.alvo_tipo === 'categoria' && categoria) {
+  if (value.alvo_tipo !== 'categoria') return null;
+
+  // Catálogo 2.1: categoria_id (uuid). Legado: categoria ("Sub-17").
+  const categoriaId = isString(value.categoria_id) ? value.categoria_id : null;
+  const categoriaLegacy = isString(value.categoria) ? value.categoria : null;
+  if (categoriaId && isCategoryUuid(categoriaId)) {
+    const fromLegacyLabel = CHECKIN_CATEGORIES.find((item) => item === categoriaLegacy);
+    const checkinCategoria: CheckinCategoria =
+      fromLegacyLabel ??
+      (CATEGORY_ID_TO_LEGACY[categoriaId] === 'sub_17' ? 'Sub-17' : 'Sub-20');
+    return {
+      ...base,
+      alvo: { tipo: 'categoria', categoria: checkinCategoria },
+      alvoRotulo: categoriaId,
+    };
+  }
+  const categoria = CHECKIN_CATEGORIES.find((item) => item === categoriaLegacy);
+  if (categoria) {
     return { ...base, alvo: { tipo: 'categoria', categoria } };
   }
   return null;
@@ -134,11 +177,24 @@ function parseCheckin(value: unknown): GraphCheckinSource | null {
 function toCanonicalCheckin(source: GraphCheckinSource | undefined) {
   if (!source) return null;
   const janela = source.janela === 'prescricao' ? 'prescricao' : `${source.janela}d`;
+  const categoriaId =
+    source.alvo.tipo === 'categoria'
+      ? isCategoryUuid(source.alvoRotulo)
+        ? source.alvoRotulo
+        : toRuntimeCategoryId(
+            source.alvo.categoria === 'Sub-17'
+              ? 'sub_17'
+              : source.alvo.categoria === 'Sub-20'
+                ? 'sub_17'
+                : 'elenco_todo',
+          )
+      : null;
   return {
     modelo_id: source.modeloId,
     medida: source.medida,
     alvo_tipo: source.alvo.tipo === 'atletas' ? 'participante' : 'categoria',
     participante_ids: source.alvo.tipo === 'atletas' ? source.alvo.ids : null,
+    categoria_id: categoriaId,
     categoria: source.alvo.tipo === 'categoria' ? source.alvo.categoria : null,
     janela,
   };
@@ -275,6 +331,10 @@ export function fromCanonicalCall(
         argumentos: { pedido: isString(argumentos.pedido) ? argumentos.pedido : '', regra },
       };
     }
+    case 'prescrever_checkin':
+      return { id, nome: 'prescrever_checkin', argumentos };
+    case 'registrar_intervencao':
+      return { id, nome: 'registrar_intervencao', argumentos };
     default:
       return {
         id,
@@ -285,9 +345,12 @@ export function fromCanonicalCall(
 }
 
 function flatPeriod(periodo: GraphPeriod) {
-  return periodo.tipo === 'ultimos_dias'
-    ? { tipo: periodo.tipo, dias: periodo.dias, inicio: null, fim: null }
-    : { tipo: periodo.tipo, dias: null, inicio: periodo.inicio, fim: periodo.fim };
+  if (periodo.tipo === 'ciclo') return { preset: 'ciclo', de: null, ate: null };
+  if (periodo.tipo === 'ultimos_dias') {
+    const preset = periodo.dias === 7 ? '7d' : periodo.dias === 90 ? '90d' : '30d';
+    return { preset, de: null, ate: null };
+  }
+  return { preset: 'custom', de: periodo.inicio, ate: periodo.fim };
 }
 
 function flatAthletes(atletas: GraphAthletes) {
@@ -367,6 +430,10 @@ export function toCanonicalCall(call: BudToolCall): CanonicalToolCall {
         nome: 'explicar_recusa',
         argumentos: { pedido: call.argumentos.pedido, regra_violada: call.argumentos.regra },
       };
+    case 'prescrever_checkin':
+      return { nome: 'prescrever_checkin', argumentos: call.argumentos };
+    case 'registrar_intervencao':
+      return { nome: 'registrar_intervencao', argumentos: call.argumentos };
     case 'ferramenta_indisponivel':
       return { nome: call.argumentos.ferramenta, argumentos: call.argumentos.argumentos ?? {} };
     case 'abrir_no_builder':
@@ -388,6 +455,8 @@ export function toCanonicalResult(
       ok: false,
       erro: {
         codigo: ERROR_CODES[outcome.erro] ?? 'ERRO',
+        mensagem_usuario: outcome.mensagem,
+        sugestao: null,
         mensagem: outcome.mensagem,
       },
     };

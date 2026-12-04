@@ -25,7 +25,7 @@ describe('nomes dos eixos', () => {
   it('o padrão vem da métrica e do agrupamento', () => {
     expect(defaultAxisLabels(buildTestSpec({ metrica: 'sono' }), VOCABULARY)).toEqual({
       x: 'Dia da semana',
-      y: 'Sono (horas)',
+      y: 'Sono (1–7)',
     });
     expect(defaultAxisLabels(buildTestSpec({ agrupamento: 'atleta' }), VOCABULARY).x).toBe(
       VOCABULARY.participante,
@@ -54,7 +54,7 @@ describe('nomes dos eixos', () => {
     const previous = buildTestSpec();
     const next = { ...previous, metrica: 'sono' as const };
 
-    expect(followAxisChanges(previous, next, {}, VOCABULARY).eixo_y?.rotulo).toBe('Sono (horas)');
+    expect(followAxisChanges(previous, next, {}, VOCABULARY).eixo_y?.rotulo).toBe('Sono (1–7)');
 
     const custom = buildTestSpec({ eixo_y: { rotulo: 'Minha medida' } });
     const adjusted = applyGraphPatch(custom, { metrica: 'sono' }, { keepTitle: true });
