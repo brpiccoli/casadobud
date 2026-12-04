@@ -32,10 +32,10 @@ Kanban: `view://3ea46692-a34d-8194-aac3-000c6f711915`
 
 1. Antes de começar: `fetch`/query no board; confirmar escopo, Figma e dependências.
 2. Implementar o escopo. Em dúvida entre cards ou na spec: **parar e perguntar** (comentário Notion + pergunta ao usuário).
-3. **Após implementar as mudanças:** `Status` → `Doing`. Comentário final no card com prefixo `Message from AI:`.
-4. **Não** marcar `Done` sozinho. **Não** ir para `Releasing/Testing` sem o usuário pedir.
+3. **Após implementar as mudanças:** `Status` → `Doing`. Comentário final no card com prefixo `Message from AI:` (incluir branch/PR se `/tocar-board`).
+4. **Não** marcar `Done` sozinho. **`Releasing/Testing` só após publicação** (não na rotina de implementação).
 5. Card novo: `Status` default `Backlog` (ou `Prioridades` se o usuário priorizar).
-6. Execução **um card por vez** (sem parallel entre cards).
+6. Execução **um card por vez** (sem parallel entre cards). Rotina `/tocar-board` processa a série `Prioridades`; não retoma `Doing`.
 
 ## Como consultar
 

@@ -1,6 +1,6 @@
 ---
 name: notion-casadobud-task
-description: Implementa um card do board Casa do Bud (Notion) no casadobud. Use when the user pede para tocar/implementar um card do board Casa do Bud, Prioridades, ou passa um link notion.com do board da Casa do Bud.
+description: Implementa um card do board Casa do Bud (Notion) no casadobud. Use when the user runs /tocar-board, pede para tocar/implementar um card do board Casa do Bud, Prioridades, ou passa um link notion.com do board da Casa do Bud.
 ---
 
 # Casa do Bud Board · implementar card
@@ -31,9 +31,9 @@ Após as mudanças de código + review: `Status` → **`Doing`**.
 3. Implementar só o escopo do card. Comentários Notion com prefixo `Message from AI:`.
 4. **Dúvida / ambiguidade / conflito entre cards:** parar, comentar no card (`Message from AI: …?`) e perguntar ao usuário/orquestrador. Não chutar spec.
 5. Passar pelo `casa-code-reviewer` (ou checklist equivalente) antes de fechar.
-6. Ao terminar a implementação: `Status` → `Doing`, comentário final com o que entrou / o que ficou de fora.
-7. Sem commit/PR a menos que o usuário peça.
-8. Um card por vez.
+6. Em `/tocar-board`: branch → commit → push → abrir PR (sem merge/close). Fora disso: commit/PR só se o usuário pedir.
+7. Ao terminar: `Status` → `Doing`, comentário final com o que entrou / fora de escopo / branch / PR. `Releasing/Testing` só após publicação.
+8. Um card por vez. Não retomar cards já em `Doing` na rotina `/tocar-board`.
 
 ## Identificação
 
