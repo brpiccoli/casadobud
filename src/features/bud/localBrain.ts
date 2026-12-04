@@ -123,6 +123,12 @@ export function describeInsight(spec: GraphSpec): string {
       return `${peak.rotulo} aparece no topo, com ${value}.`;
     case 'grupo':
       return `O ${peak.rotulo} ficou na frente, com ${value}.`;
+    case 'janela':
+      return `A pesquisa ${peak.rotulo} ficou na frente, com ${value}.`;
+    case 'dominio':
+      return `O domínio ${peak.rotulo} ficou na frente, com ${value}.`;
+    case 'faixa':
+      return `A faixa ${peak.rotulo} ficou na frente, com ${value}.`;
   }
 }
 

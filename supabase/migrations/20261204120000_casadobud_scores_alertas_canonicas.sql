@@ -70,7 +70,9 @@ create index if not exists smhat_escore_instrumento_flag
 comment on table casadobud.smhat_escore is
   'Escore/banda/flag por instrumento (smhat2-2026.12). Sem item 9.';
 
-create or replace view casadobud.v_smhat2_resposta as
+-- CREATE OR REPLACE não permite remover colunas da view existente (42P16)
+drop view if exists casadobud.v_smhat2_resposta;
+create view casadobud.v_smhat2_resposta as
 select
   j.participante_id,
   j.id as janela_id,

@@ -1,5 +1,9 @@
 import type { BudChatMessage, BudThread } from '@/features/bud/bud.engine.types';
-import { CATEGORY_LABELS, GRAPH_TYPE_LABELS, SQUAD_CATEGORIES } from '@/features/bud/bud.constants';
+import {
+  categoryLabel,
+  GRAPH_TYPE_LABELS,
+  SQUAD_CATEGORIES,
+} from '@/features/bud/bud.constants';
 import type {
   Athlete,
   BudCategory,
@@ -32,8 +36,8 @@ export function periodChipLabel(periodo: GraphPeriod): string {
 }
 
 export function categoryChipLabel(categoria: BudCategory[]): string {
-  if (categoria.length > 1) return categoria.map((item) => CATEGORY_LABELS[item]).join(' + ');
-  return CATEGORY_LABELS[categoria[0] ?? 'elenco_todo'];
+  if (categoria.length > 1) return categoria.map((item) => categoryLabel(item)).join(' + ');
+  return categoryLabel(categoria[0] ?? 'elenco_todo');
 }
 
 export function athletesChipLabel(atletas: GraphAthletes): string {
