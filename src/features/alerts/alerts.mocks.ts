@@ -1,3 +1,5 @@
+import { formatDeteccoesLabel, formatReabertoChip } from '@/features/scores';
+
 import type { AlertaSeed, ParticipanteSeed } from './alerts.types';
 
 /** Clube Demo · 23 atletas (aceite dashboard / seed Spec §8). */
@@ -28,50 +30,82 @@ export const CLUBE_DEMO_PARTICIPANTES: ParticipanteSeed[] = [
 ];
 
 /**
- * Fila seed: vermelho (item 9 → só "item de segurança"), âmbar (corte SMHAT2), azul,
- * cinza (SMHAT2 sem resposta em D+7). Rastreio e evento não geram alerta.
- * Ordenação: vermelho_urgente → vermelho → âmbar → azul → cinza; SLA mais próximo primeiro.
+ * Fila seed alinhada ao Figma 230:2 (Scores e alertas · 04/12).
+ * Ordenação: vermelho → âmbar → azul → cinza; SLA mais próximo primeiro.
  */
 export const CLUBE_DEMO_ALERTAS: AlertaSeed[] = [
+  {
+    id: 'alerta-vermelho-rafael',
+    participanteId: 'atl-s17-03',
+    nome: 'Rafael M.',
+    categoria: 'Sub-17',
+    nivel: 'vermelho',
+    origemLabel: 'Sinal de segurança na pesquisa Meio',
+    slaLabel: 'há 12 min · reconhecer em 48 min',
+    aberto: true,
+    reaberturaN: 2,
+    deteccoes: 1,
+    motivoTexto: 'Sinal de segurança na pesquisa Meio · 04/12 · 09:12',
+    encerramentoAnterior: {
+      dataLabel: '20/11',
+      forma: 'Intervenção presencial · encerrado',
+    },
+  },
   {
     id: 'alerta-vermelho-01',
     participanteId: 'atl-s17-01',
     nome: 'João S.',
     categoria: 'Sub-17',
     nivel: 'vermelho',
-    origemLabel: 'item de segurança',
+    origemLabel: 'Sinal de segurança na pesquisa',
     slaLabel: 'há 22 min',
     aberto: true,
+    reaberturaN: 0,
+    deteccoes: 1,
+    motivoTexto: 'Sinal de segurança na pesquisa',
+    encerramentoAnterior: null,
   },
   {
-    id: 'alerta-ambar-01',
+    id: 'alerta-ambar-pedro',
     participanteId: 'atl-s17-02',
     nome: 'Pedro L.',
     categoria: 'Sub-17',
     nivel: 'ambar',
-    origemLabel: 'questionário de álcool · atenção',
-    slaLabel: 'ontem',
+    origemLabel: 'PHQ-9 14 · moderada · corte 10',
+    slaLabel: 'avaliação até 06/12',
     aberto: true,
+    reaberturaN: 0,
+    deteccoes: 2,
+    motivoTexto: 'PHQ-9 14 · moderada · corte 10 · janela Meio',
+    encerramentoAnterior: null,
   },
   {
-    id: 'alerta-azul-01',
-    participanteId: 'atl-s17-03',
-    nome: 'Rafael M.',
+    id: 'alerta-azul-bruno',
+    participanteId: 'atl-s17-08',
+    nome: 'Bruno S.',
     categoria: 'Sub-17',
     nivel: 'azul',
-    origemLabel: 'sono bem abaixo do habitual · 6 dias seguidos',
-    slaLabel: 'prazo de 18h',
+    origemLabel: 'z −1,7 em 5 respostas seguidas',
+    slaLabel: 'prazo 7 dias',
     aberto: true,
+    reaberturaN: 0,
+    deteccoes: 1,
+    motivoTexto: 'Bem-estar abaixo da base: z −1,7 em 5 respostas seguidas · média da base 24,3',
+    encerramentoAnterior: null,
   },
   {
     id: 'alerta-cinza-pesquisas',
     participanteId: '',
-    nome: '7 pesquisas vencidas',
+    nome: '3 atletas',
     categoria: 'Elenco',
     nivel: 'cinza',
-    origemLabel: 'janela de meio · D+7',
-    slaLabel: 'sem prazo',
+    origemLabel: 'Pesquisa Meio vencida há 3 dias',
+    slaLabel: 'informativo',
     aberto: true,
+    reaberturaN: 0,
+    deteccoes: 1,
+    motivoTexto: 'Pesquisa Meio vencida há 3 dias',
+    encerramentoAnterior: null,
   },
 ];
 
@@ -85,4 +119,17 @@ export const NIVEL_ORDER: Record<AlertaSeed['nivel'], number> = {
 
 export function sortAlertas(alertas: AlertaSeed[]): AlertaSeed[] {
   return [...alertas].sort((a, b) => NIVEL_ORDER[a.nivel] - NIVEL_ORDER[b.nivel]);
+}
+
+export function toAlertQueueFields(alerta: AlertaSeed) {
+  return {
+    reabertoChip: formatReabertoChip(alerta.reaberturaN ?? 0),
+    deteccoesLabel: formatDeteccoesLabel(alerta.deteccoes ?? 1),
+    why: alerta.motivoTexto
+      ? {
+          motivoTexto: alerta.motivoTexto,
+          encerramentoAnterior: alerta.encerramentoAnterior ?? null,
+        }
+      : null,
+  };
 }

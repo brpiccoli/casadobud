@@ -1,3 +1,5 @@
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ALERTA_WHY_NEVER_SILENCE, ALERTA_WHY_TITLE } from '@/features/scores';
 import { cn } from '@/lib/utils';
 
 import { alertDotVariants, chartFilaAlertasStyles as styles } from './ChartFilaAlertas.styles';
@@ -18,11 +20,33 @@ export function ChartFilaAlertas({ items, onOpen, className }: ChartFilaAlertasP
         <li key={item.id} className={styles.row}>
           <span className={alertDotVariants({ nivel: item.nivel })} aria-hidden />
           <div className={styles.textBlock}>
-            <p className={styles.title}>{item.titulo}</p>
+            <div className={styles.titleRow}>
+              <p className={styles.title}>{item.titulo}</p>
+              {item.reabertoChip ? <span className={styles.chip}>{item.reabertoChip}</span> : null}
+            </div>
             <p className={styles.detail}>
               {item.detalhe}
               {item.slaLabel ? ` · ${item.slaLabel}` : null}
             </p>
+            <div className={styles.metaRow}>
+              {item.deteccoesLabel ? <span className={styles.meta}>{item.deteccoesLabel}</span> : null}
+              {item.why ? (
+                <Popover>
+                  <PopoverTrigger className={styles.whyTrigger}>{ALERTA_WHY_TITLE}</PopoverTrigger>
+                  <PopoverContent align="start" className="w-80">
+                    <p className={styles.whyTitle}>{ALERTA_WHY_TITLE}</p>
+                    <p className={styles.whyBody}>{item.why.motivoTexto}</p>
+                    {item.why.encerramentoAnterior ? (
+                      <p className={styles.whyBody}>
+                        Encerrado em {item.why.encerramentoAnterior.dataLabel} ·{' '}
+                        {item.why.encerramentoAnterior.forma}
+                      </p>
+                    ) : null}
+                    <p className={styles.whyFoot}>{ALERTA_WHY_NEVER_SILENCE}</p>
+                  </PopoverContent>
+                </Popover>
+              ) : null}
+            </div>
           </div>
           <button
             type="button"

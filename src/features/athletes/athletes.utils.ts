@@ -53,6 +53,19 @@ export function formatAlertCount(count: number): string {
   return count === 1 ? '1 alerta aberto' : `${count} alertas abertos`;
 }
 
+/** Chip do cabeçalho quando há reabertura (Figma 232:2). */
+export function formatOpenAlertChip(
+  alertas: Array<{ nivel: string; reaberturaN?: number }>,
+): string {
+  const aberto = alertas[0];
+  if (!aberto) return formatAlertCount(0);
+  if ((aberto.reaberturaN ?? 0) > 0) {
+    const nivel = alertLevelLabel(aberto.nivel);
+    return `Alerta ${nivel} · reaberto`;
+  }
+  return formatAlertCount(alertas.length);
+}
+
 export function alertLevelLabel(nivel: string): string {
   return ALERT_LEVEL_LABELS[nivel] ?? nivel;
 }

@@ -1,4 +1,4 @@
-import { CLUBE_DEMO_ALERTAS, sortAlertas } from '@/features/alerts/alerts.mocks';
+import { CLUBE_DEMO_ALERTAS, sortAlertas, toAlertQueueFields } from '@/features/alerts/alerts.mocks';
 import { fetchOverdueSurveys } from '@/features/alerts/alerts.reminders';
 
 import { DEFAULT_CHART_LAYOUTS } from './charts.constants';
@@ -20,17 +20,20 @@ function withMeta(chart: DashboardChart, periodLabel = 'Últimos 30 dias'): Dash
   };
 }
 
-/** Dashboard padrão Clube · Figma 99:5 + seed Clube Demo (23 atletas). */
+/** Dashboard padrão Clube · Figma 99:5 + seed Clube Demo (23 atletas) · fila 230:2. */
 function clubePsicologo(): DashboardChart[] {
   const overdue = fetchOverdueSurveys();
   const alertItems = sortAlertas(CLUBE_DEMO_ALERTAS).map((alerta) => ({
     id: alerta.id,
     participanteId: alerta.participanteId || undefined,
-    titulo: alerta.nome,
+    titulo: alerta.categoria ? `${alerta.nome} · ${alerta.categoria}` : alerta.nome,
     detalhe: alerta.origemLabel,
     nivel: alerta.nivel,
     slaLabel: alerta.slaLabel,
-    actionLabel: (alerta.participanteId ? 'abrir' : 'ver') as 'abrir' | 'ver',
+    actionLabel: (alerta.participanteId
+      ? 'Registrar intervenção'
+      : 'ver') as 'Registrar intervenção' | 'ver',
+    ...toAlertQueueFields(alerta),
   }));
 
   return [

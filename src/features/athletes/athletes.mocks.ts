@@ -129,21 +129,21 @@ function buildInterventions(participante: ParticipanteSeed, now: Date): AthleteI
   if (participante.id !== RAFAEL_ID) return [];
   return [
     {
-      id: 'int-seed-3',
+      id: 'int-seed-20-11',
       tipo: 'presencial',
-      quando: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 40).toISOString(),
-      nota: 'Conversa no vestiário, seguro com plano',
+      quando: at(now, 20, 10, 18, 0),
+      nota: 'Conversa após o treino · plano de emergência revisado',
       desfecho: 'seguro_com_plano',
-      alertaFechado: { id: 'alerta-vermelho-seed', nivel: 'vermelho' },
+      alertaFechado: { id: 'alerta-vermelho-18-11', nivel: 'vermelho' },
       passo3: null,
     },
     {
-      id: 'int-seed-2',
+      id: 'int-seed-05-11',
       tipo: 'telefone',
-      quando: at(now, 12, 7, 15, 0),
+      quando: at(now, 5, 10, 15, 0),
       nota: '',
       desfecho: 'sem_risco_atual',
-      alertaFechado: null,
+      alertaFechado: { id: 'alerta-ambar-02-11', nivel: 'ambar' },
       passo3: {
         eixos: {
           severidade: 'moderada',
@@ -153,15 +153,6 @@ function buildInterventions(participante: ParticipanteSeed, now: Date): AthleteI
         },
         desfecho: 'tratar_aqui',
       },
-    },
-    {
-      id: 'int-seed-1',
-      tipo: 'mensagem',
-      quando: at(now, 3, 6, 9, 20),
-      nota: '',
-      desfecho: 'encaminhado',
-      alertaFechado: null,
-      passo3: null,
     },
   ];
 }
