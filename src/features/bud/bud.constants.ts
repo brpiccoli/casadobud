@@ -367,6 +367,9 @@ export const AXIS_TYPES: readonly GraphType[] = ['linha', 'barras', 'area'];
 export const GROUPING_AXIS_LABELS: Record<Exclude<GraphGrouping, 'atleta' | 'grupo'>, string> = {
   dia_semana: 'Dia da semana',
   data: 'Data',
+  janela: 'Pesquisa',
+  dominio: 'Domínio',
+  faixa: 'Faixa',
 };
 
 export const WEEKDAY_LABELS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const;

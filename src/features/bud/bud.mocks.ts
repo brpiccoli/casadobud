@@ -120,5 +120,7 @@ export function buildDailyMetricMock(
       return 30 + random * 60 * WEEKDAY_CHECKIN_RATE[weekdayIndex] * squadFactor;
     case 'ritmo':
       return 52 + random * 26 + WEEKDAY_RHYTHM_WAVE[weekdayIndex] * 9;
+    default:
+      return 40 + random * 40 + WEEKDAY_RHYTHM_WAVE[weekdayIndex] * 5;
   }
 }

@@ -1,5 +1,5 @@
 import {
-  CATEGORY_LABELS,
+  categoryLabel,
   GRAPH_TYPE_SHORT_LABELS,
   GROUPING_PHRASES,
   GROUPING_PLAIN_LANGUAGE,
@@ -36,7 +36,7 @@ function isSummaryChart(preview: Pick<GraphSpec, 'tipo'>): boolean {
 
 function categoryTarget(categories: BudCategory[]): string {
   if (categories.includes('elenco_todo')) return 'do elenco todo';
-  return categories.map((category) => `do ${CATEGORY_LABELS[category]}`).join(' e ');
+  return categories.map((category) => `do ${categoryLabel(category)}`).join(' e ');
 }
 
 function periodPhrase(periodo: GraphPeriod): string {
@@ -145,6 +145,12 @@ export function buildInsightLine(spec: GraphSpec, dataMode: BudDataMode): string
       return `Já dá pra ver: ${peak.rotulo} aparece no topo.`;
     case 'grupo':
       return `Já dá pra ver: o ${peak.rotulo} ficou na frente.`;
+    case 'janela':
+      return `Já dá pra ver: a pesquisa ${peak.rotulo} ficou na frente.`;
+    case 'dominio':
+      return `Já dá pra ver: o domínio ${peak.rotulo} ficou na frente.`;
+    case 'faixa':
+      return `Já dá pra ver: a faixa ${peak.rotulo} ficou na frente.`;
   }
 }
 
