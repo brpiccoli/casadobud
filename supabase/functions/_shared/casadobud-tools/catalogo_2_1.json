@@ -1,0 +1,2275 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "listar_participantes",
+      "description": "Lista as pessoas dos grupos do profissional, com vínculo, último uso e alertas abertos. Use para resolver um nome em participante_id, montar listas operacionais ou achar quem está sem usar o app. Só devolve pessoas dos grupos permitidos ao membro. grupo_ids são os uuids da lista de categorias do contexto. Paginada por cursor, até 50 por página. Nunca traz escores.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "grupo_ids": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Uuid"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filtra por grupos; null = todos os grupos permitidos."
+          },
+          "busca": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Trecho do nome para resolver uma pessoa; null para não filtrar."
+          },
+          "status_vinculo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ativo",
+              "convidado",
+              "todos",
+              null
+            ],
+            "description": "ativo (padrão quando null), convidado (ainda não entrou no app) ou todos."
+          },
+          "com_alerta_aberto": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "true = só quem tem alerta aberto; null = indiferente."
+          },
+          "inativos_ha_dias": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Só quem não usa o app há pelo menos N dias; null = indiferente.",
+            "minimum": 1
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cursor devolvido pela página anterior; null na primeira página."
+          }
+        },
+        "required": [
+          "grupo_ids",
+          "busca",
+          "status_vinculo",
+          "com_alerta_aberto",
+          "inativos_ha_dias",
+          "cursor"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "listar_janelas",
+      "description": "Linha do tempo das coletas. Trilha clube: janelas SMHAT2 enviadas no Elenco, uma por atleta, agrupadas por lote_id. Trilha instituição: pesquisas de saúde do mês (tipo pesquisa_saude). Filtre por pessoa, grupos, lote, período ou estado. Devolve só metadados (nome, datas, estado), nunca escores; para o resultado de uma janela use obter_escores_janela.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "participante_id": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Janelas de uma pessoa; null para não filtrar."
+          },
+          "grupo_ids": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Uuid"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Janelas das pessoas destes grupos; null = todos os grupos permitidos."
+          },
+          "lote_id": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Janelas de um envio em lote; null para não filtrar."
+          },
+          "periodo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Periodo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Período da data de envio; null = últimos 90 dias."
+          },
+          "estado": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "enviada",
+              "em_andamento",
+              "concluida",
+              "vencida",
+              null
+            ],
+            "description": "enviada (ainda sem resposta), em_andamento, concluida ou vencida; null = todos."
+          }
+        },
+        "required": [
+          "participante_id",
+          "grupo_ids",
+          "lote_id",
+          "periodo",
+          "estado"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "Periodo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "ciclo",
+                  "custom"
+                ],
+                "description": "7d, 30d, 90d (últimos dias), ciclo (temporada ou ciclo atual) ou custom (exige de e ate)."
+              },
+              "de": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data inicial (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              },
+              "ate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data final (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              }
+            },
+            "required": [
+              "preset",
+              "de",
+              "ate"
+            ],
+            "description": "Período único de todas as ferramentas."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "obter_serie",
+      "description": "Única porta para números agregados. Chame antes de afirmar qualquer número. Devolve pontos por rótulo (conforme agrupamento) com o n de pessoas por ponto. Regras: metrica só do dicionário da trilha; escore_instrumento exige instrumento, só funciona com uma pessoa (atletas selecao com um id) e agrupamento janela; item_bemestar exige item; flag_positivo é contagem e percentual, nunca média de escore clínico; pontos com menos de 5 pessoas distintas voltam suprimidos e série com menos de 10 respostas volta N_INSUFICIENTE. categoria recebe os uuids dos grupos do contexto. fonte checkin_prescrito exige o objeto checkin; nesse caso preencha metrica com composto_bemestar e os demais campos no padrão, que são ignorados.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metrica": {
+            "type": "string",
+            "enum": [
+              "escore_instrumento",
+              "flag_positivo",
+              "pct_janela_concluida",
+              "dias_atraso",
+              "adesao_pesquisa",
+              "item_bemestar",
+              "composto_bemestar",
+              "adesao_checkin",
+              "engajamento"
+            ],
+            "description": "Métrica do dicionário da trilha. escore_instrumento exige instrumento; item_bemestar exige item."
+          },
+          "instrumento": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "gad7",
+              "phq9",
+              "assq",
+              "edeqs",
+              "audit",
+              "pcptsd5",
+              "cageaid",
+              null
+            ],
+            "description": "Instrumento SMHAT2; obrigatório só com metrica escore_instrumento, senão null."
+          },
+          "item": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "sono",
+              "fadiga",
+              "dor",
+              "estresse",
+              "humor",
+              null
+            ],
+            "description": "Item Hooper; obrigatório só com metrica item_bemestar, senão null."
+          },
+          "periodo": {
+            "$ref": "#/$defs/Periodo"
+          },
+          "categoria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "description": "Ids dos grupos (categorias) do contexto. Vazio não é permitido: mande todos os grupos da tela quando o profissional não especificar.",
+            "minItems": 1
+          },
+          "atletas": {
+            "$ref": "#/$defs/Atletas"
+          },
+          "agrupamento": {
+            "type": "string",
+            "enum": [
+              "data",
+              "dia_semana",
+              "janela",
+              "atleta",
+              "grupo",
+              "dominio",
+              "faixa"
+            ],
+            "description": "Como quebrar os pontos. janela para escore_instrumento; grupo ou dominio para flag_positivo; faixa para distribuições."
+          },
+          "fonte": {
+            "type": "string",
+            "enum": [
+              "metrica",
+              "checkin_prescrito"
+            ],
+            "description": "metrica = dados agregados pelo dicionário; checkin_prescrito = série de um check-in prescrito (exige checkin)."
+          },
+          "checkin": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Checkin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obrigatório quando fonte = checkin_prescrito; null na fonte metrica."
+          }
+        },
+        "required": [
+          "metrica",
+          "instrumento",
+          "item",
+          "periodo",
+          "categoria",
+          "atletas",
+          "agrupamento",
+          "fonte",
+          "checkin"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "Periodo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "ciclo",
+                  "custom"
+                ],
+                "description": "7d, 30d, 90d (últimos dias), ciclo (temporada ou ciclo atual) ou custom (exige de e ate)."
+              },
+              "de": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data inicial (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              },
+              "ate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data final (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              }
+            },
+            "required": [
+              "preset",
+              "de",
+              "ate"
+            ],
+            "description": "Período único de todas as ferramentas."
+          },
+          "Atletas": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modo": {
+                "type": "string",
+                "enum": [
+                  "todos",
+                  "selecao"
+                ],
+                "description": "todos = todas as pessoas das categorias informadas; selecao = só os ids."
+              },
+              "ids": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Uuid"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Ids das pessoas quando modo = selecao; null quando modo = todos."
+              }
+            },
+            "required": [
+              "modo",
+              "ids"
+            ],
+            "description": "Recorte de pessoas."
+          },
+          "Checkin": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modelo_id": {
+                "$ref": "#/$defs/Uuid"
+              },
+              "medida": {
+                "type": "string",
+                "description": "composto (só em modelos Hooper) ou o id do item do modelo, como aparece na lista de check-ins do contexto."
+              },
+              "alvo_tipo": {
+                "type": "string",
+                "enum": [
+                  "participante",
+                  "categoria"
+                ],
+                "description": "participante = uma ou mais pessoas; categoria = um grupo inteiro."
+              },
+              "participante_ids": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Uuid"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Ids das pessoas quando alvo_tipo = participante; null em categoria."
+              },
+              "categoria_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Id do grupo quando alvo_tipo = categoria; null em participante."
+              },
+              "janela": {
+                "type": "string",
+                "enum": [
+                  "prescricao",
+                  "7d",
+                  "30d"
+                ],
+                "description": "prescricao = toda a duração da prescrição; 7d ou 30d = últimos dias."
+              }
+            },
+            "required": [
+              "modelo_id",
+              "medida",
+              "alvo_tipo",
+              "participante_ids",
+              "categoria_id",
+              "janela"
+            ],
+            "description": "Fonte checkin_prescrito: qual modelo, qual medida e para quem."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "obter_escores_janela",
+      "description": "Resultado individual de uma coleta de uma pessoa. Trilha clube: escore, banda, corte e flag positivo de cada um dos 7 instrumentos do SMHAT2, mais alerta_seguranca (o item 9 do PHQ-9 só existe como este booleano, nunca como valor) e precisa_avaliacao. Trilha instituição: PHQ-4 (phq2, gad2, phq4, faixa), perfil de qualidade de vida, EQ-VAS e WPAI. Sem janela_id devolve a última janela concluída da pessoa. Cada chamada fica registrada como acesso individual.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "participante_id": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "janela_id": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Janela específica (de listar_janelas); null = última concluída."
+          }
+        },
+        "required": [
+          "participante_id",
+          "janela_id"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "obter_alertas",
+      "description": "Fila de alertas das pessoas dos grupos permitidos, do vermelho ao cinza e, dentro do nível, SLA mais próximo primeiro. Use em 'quem precisa de mim hoje'. Cada alerta traz motivo estruturado por nível (ambar: instrumento, escore, corte e banda; azul: z, média da base e respostas consecutivas; cinza: dias de atraso e nome da janela; vermelho: só a origem, nunca valor), estado, SLA e histórico de reabertura. Por padrão omite encerrados e falsos positivos; mande incluir_encerrados true para vê-los.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "niveis": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "vermelho",
+                    "ambar",
+                    "azul",
+                    "cinza"
+                  ],
+                  "description": "Nível."
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filtra por níveis; null = todos."
+          },
+          "estados": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "aberto",
+                    "notificado",
+                    "reconhecido",
+                    "escalado",
+                    "contato_registrado",
+                    "encerrado",
+                    "falso_positivo"
+                  ],
+                  "description": "Estado."
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filtra por estados; null = todos os não encerrados (ou todos, com incluir_encerrados)."
+          },
+          "grupo_ids": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Uuid"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Filtra por grupos; null = todos os grupos permitidos."
+          },
+          "participante_id": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alertas de uma pessoa; null para não filtrar."
+          },
+          "periodo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Periodo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Período da abertura do alerta; null = abertos hoje mais os ainda não encerrados."
+          },
+          "incluir_encerrados": {
+            "type": "boolean",
+            "description": "true inclui encerrado e falso_positivo; false (padrão) só os em andamento."
+          }
+        },
+        "required": [
+          "niveis",
+          "estados",
+          "grupo_ids",
+          "participante_id",
+          "periodo",
+          "incluir_encerrados"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "Periodo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "ciclo",
+                  "custom"
+                ],
+                "description": "7d, 30d, 90d (últimos dias), ciclo (temporada ou ciclo atual) ou custom (exige de e ate)."
+              },
+              "de": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data inicial (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              },
+              "ate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data final (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              }
+            },
+            "required": [
+              "preset",
+              "de",
+              "ate"
+            ],
+            "description": "Período único de todas as ferramentas."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "obter_baseline",
+      "description": "Linha de base do check-in prescrito de uma pessoa: média, desvio e z atual de cada item Hooper (sono, fadiga, dor, estresse, humor, escala 1 a 7) e do composto (5 a 35), calculados sobre as últimas 21 respostas. Precisa de pelo menos 10 respostas; abaixo disso devolve N_INSUFICIENTE com suficiente false. data_ref define o dia de referência (padrão hoje). Só para modelos Hooper; modelos personalizados não têm composto nem z.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "participante_id": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "data_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Dia de referência do z (AAAA-MM-DD); null = hoje."
+          }
+        },
+        "required": [
+          "participante_id",
+          "data_ref"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "comparar_janelas",
+      "description": "Antes e depois entre duas coletas. Cada lado (a e b) é identificado por exatamente um de lote_X ou periodo_X: lote para comparar duas janelas SMHAT2 (ou pesquisas de saúde) de envios específicos; período para comparar as últimas coletas concluídas em cada intervalo. escopo grupo: positivos e percentual por domínio, só contagem e percentual, sem média de escore, com supressão de linhas com menos de 5 pessoas. escopo participante: escore, banda e delta por instrumento de uma pessoa (exige participante_id).",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "escopo": {
+            "type": "string",
+            "enum": [
+              "grupo",
+              "participante"
+            ],
+            "description": "grupo = agregado por domínio; participante = uma pessoa por instrumento."
+          },
+          "participante_id": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obrigatório em escopo participante; null em grupo."
+          },
+          "grupo_ids": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Uuid"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Grupos em escopo grupo; null = todos os grupos permitidos."
+          },
+          "lote_a": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lote do lado A; null quando o lado A usa periodo_a."
+          },
+          "lote_b": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lote do lado B; null quando o lado B usa periodo_b."
+          },
+          "periodo_a": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Periodo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Período do lado A; null quando o lado A usa lote_a."
+          },
+          "periodo_b": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Periodo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Período do lado B; null quando o lado B usa lote_b."
+          }
+        },
+        "required": [
+          "escopo",
+          "participante_id",
+          "grupo_ids",
+          "lote_a",
+          "lote_b",
+          "periodo_a",
+          "periodo_b"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "Periodo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "ciclo",
+                  "custom"
+                ],
+                "description": "7d, 30d, 90d (últimos dias), ciclo (temporada ou ciclo atual) ou custom (exige de e ate)."
+              },
+              "de": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data inicial (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              },
+              "ate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data final (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              }
+            },
+            "required": [
+              "preset",
+              "de",
+              "ate"
+            ],
+            "description": "Período único de todas as ferramentas."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "tendencia",
+      "description": "Tendência de uma pessoa no check-in prescrito: z atual, média da base e quantas respostas consecutivas estão abaixo da própria base, para um item Hooper ou para o composto. Diz se o critério de alerta azul está atingido. Precisa de base suficiente (10 respostas); senão devolve suficiente false e N_INSUFICIENTE. Só modelos Hooper.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "participante_id": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "item": {
+            "type": "string",
+            "enum": [
+              "composto",
+              "sono",
+              "fadiga",
+              "dor",
+              "estresse",
+              "humor"
+            ],
+            "description": "composto ou um dos cinco itens Hooper."
+          }
+        },
+        "required": [
+          "participante_id",
+          "item"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "correlacionar",
+      "description": "Relação entre duas séries diárias de uma pessoa no período, com defasagem de 0 ou 1 dia: itens do check-in prescrito (Hooper) e o composto. x pode ser anexo para cruzar uma série numérica que o profissional anexou neste turno: mande anexo_serie com um valor por dia e anexo_rotulo com o nome da medida. y é sempre do check-in. Nunca correlaciona escores SMHAT2. Precisa de pelo menos 10 pares; senão devolve N_INSUFICIENTE. Sempre apresente r com n, período e o aviso de que correlação não é causa.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "participante_id": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "x": {
+            "type": "string",
+            "enum": [
+              "item_bemestar:sono",
+              "item_bemestar:fadiga",
+              "item_bemestar:dor",
+              "item_bemestar:estresse",
+              "item_bemestar:humor",
+              "composto_bemestar",
+              "anexo"
+            ],
+            "description": "Primeira série. anexo = números lidos do anexo deste turno (exige anexo_serie)."
+          },
+          "y": {
+            "type": "string",
+            "enum": [
+              "item_bemestar:sono",
+              "item_bemestar:fadiga",
+              "item_bemestar:dor",
+              "item_bemestar:estresse",
+              "item_bemestar:humor",
+              "composto_bemestar"
+            ],
+            "description": "Segunda série, sempre do check-in."
+          },
+          "lag_dias": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "0 = mesmo dia; 1 = x de um dia explica y do dia seguinte."
+          },
+          "periodo": {
+            "$ref": "#/$defs/Periodo"
+          },
+          "anexo_serie": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "Dia (AAAA-MM-DD)."
+                    },
+                    "valor": {
+                      "type": "number",
+                      "description": "Valor lido no anexo."
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "valor"
+                  ]
+                },
+                "minItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Série diária lida do anexo quando x = anexo (mínimo 10 dias); null nos demais casos."
+          },
+          "anexo_rotulo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome da medida do anexo (por exemplo 'carga de treino'); null quando x não é anexo."
+          }
+        },
+        "required": [
+          "participante_id",
+          "x",
+          "y",
+          "lag_dias",
+          "periodo",
+          "anexo_serie",
+          "anexo_rotulo"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "Periodo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "ciclo",
+                  "custom"
+                ],
+                "description": "7d, 30d, 90d (últimos dias), ciclo (temporada ou ciclo atual) ou custom (exige de e ate)."
+              },
+              "de": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data inicial (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              },
+              "ate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data final (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              }
+            },
+            "required": [
+              "preset",
+              "de",
+              "ate"
+            ],
+            "description": "Período único de todas as ferramentas."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "resumo_grupo",
+      "description": "Retrato agregado do grupo na última coleta ou em um lote: positivos, percentual e n por domínio, mais o total de pessoas. Só contagem e percentual, nunca média de escore clínico; domínios com menos de 5 pessoas são suprimidos, inclusive por complemento (quando o total menos um domínio revelaria menos de 5). Sem lote_id usa o lote mais recente concluído nos grupos (ou no período).",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "grupo_ids": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Uuid"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Grupos; null = todos os grupos permitidos."
+          },
+          "lote_id": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lote específico; null = mais recente."
+          },
+          "periodo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Periodo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Período para escolher o lote mais recente; null = últimos 90 dias."
+          }
+        },
+        "required": [
+          "grupo_ids",
+          "lote_id",
+          "periodo"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "Periodo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "ciclo",
+                  "custom"
+                ],
+                "description": "7d, 30d, 90d (últimos dias), ciclo (temporada ou ciclo atual) ou custom (exige de e ate)."
+              },
+              "de": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data inicial (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              },
+              "ate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data final (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              }
+            },
+            "required": [
+              "preset",
+              "de",
+              "ate"
+            ],
+            "description": "Período único de todas as ferramentas."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "montar_grafico",
+      "description": "Cria o rascunho v1 de um gráfico, que aparece na conversa com 'Abrir nos Gráficos'. Use preset_id quando houver receita que sirva. Mesmas regras de obter_serie: dicionário da trilha, k mínimo 5, n mínimo 10, escore_instrumento só com uma pessoa e agrupamento janela, flag_positivo só contagem e percentual. Linha, barras e área têm nome nos dois eixos: deixe eixo_x_rotulo e eixo_y_rotulo null para o app preencher. fonte checkin_prescrito exige checkin com modelo_id (uuid da lista de check-ins do contexto), medida composto ou id do item, e alvo participante ou categoria; nessa fonte metrica, categoria e atletas seguem o padrão e são ignorados. Nunca desenhe: só preencha o recorte e relate os números devolvidos.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "preset_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id da receita do prompt (por exemplo semaforo_bemestar); null para montar do zero."
+          },
+          "titulo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Título do gráfico; null para o app gerar."
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "linha",
+              "barras",
+              "donut",
+              "area",
+              "kpi"
+            ],
+            "description": "Tipo de gráfico. kpi = número único."
+          },
+          "metrica": {
+            "type": "string",
+            "enum": [
+              "escore_instrumento",
+              "flag_positivo",
+              "pct_janela_concluida",
+              "dias_atraso",
+              "adesao_pesquisa",
+              "item_bemestar",
+              "composto_bemestar",
+              "adesao_checkin",
+              "engajamento"
+            ],
+            "description": "Métrica do dicionário da trilha. escore_instrumento exige instrumento; item_bemestar exige item."
+          },
+          "instrumento": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "gad7",
+              "phq9",
+              "assq",
+              "edeqs",
+              "audit",
+              "pcptsd5",
+              "cageaid",
+              null
+            ],
+            "description": "Instrumento SMHAT2; obrigatório só com metrica escore_instrumento, senão null."
+          },
+          "item": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "sono",
+              "fadiga",
+              "dor",
+              "estresse",
+              "humor",
+              null
+            ],
+            "description": "Item Hooper; obrigatório só com metrica item_bemestar, senão null."
+          },
+          "periodo": {
+            "$ref": "#/$defs/Periodo"
+          },
+          "categoria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "description": "Ids dos grupos (categorias) do contexto. Vazio não é permitido: mande todos os grupos da tela quando o profissional não especificar.",
+            "minItems": 1
+          },
+          "atletas": {
+            "$ref": "#/$defs/Atletas"
+          },
+          "agrupamento": {
+            "type": "string",
+            "enum": [
+              "data",
+              "dia_semana",
+              "janela",
+              "atleta",
+              "grupo",
+              "dominio",
+              "faixa"
+            ],
+            "description": "Como quebrar os pontos. janela para escore_instrumento; grupo ou dominio para flag_positivo; faixa para distribuições."
+          },
+          "eixo_x_rotulo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do eixo X em linha, barras e área; null para o app preencher."
+          },
+          "eixo_y_rotulo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome do eixo Y em linha, barras e área; null para o app preencher."
+          },
+          "fonte": {
+            "type": "string",
+            "enum": [
+              "metrica",
+              "checkin_prescrito"
+            ],
+            "description": "metrica = dados agregados pelo dicionário; checkin_prescrito = série de um check-in prescrito (exige checkin)."
+          },
+          "checkin": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Checkin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obrigatório quando fonte = checkin_prescrito; null na fonte metrica."
+          }
+        },
+        "required": [
+          "preset_id",
+          "titulo",
+          "tipo",
+          "metrica",
+          "instrumento",
+          "item",
+          "periodo",
+          "categoria",
+          "atletas",
+          "agrupamento",
+          "eixo_x_rotulo",
+          "eixo_y_rotulo",
+          "fonte",
+          "checkin"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "Periodo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "ciclo",
+                  "custom"
+                ],
+                "description": "7d, 30d, 90d (últimos dias), ciclo (temporada ou ciclo atual) ou custom (exige de e ate)."
+              },
+              "de": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data inicial (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              },
+              "ate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data final (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              }
+            },
+            "required": [
+              "preset",
+              "de",
+              "ate"
+            ],
+            "description": "Período único de todas as ferramentas."
+          },
+          "Atletas": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modo": {
+                "type": "string",
+                "enum": [
+                  "todos",
+                  "selecao"
+                ],
+                "description": "todos = todas as pessoas das categorias informadas; selecao = só os ids."
+              },
+              "ids": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Uuid"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Ids das pessoas quando modo = selecao; null quando modo = todos."
+              }
+            },
+            "required": [
+              "modo",
+              "ids"
+            ],
+            "description": "Recorte de pessoas."
+          },
+          "Checkin": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modelo_id": {
+                "$ref": "#/$defs/Uuid"
+              },
+              "medida": {
+                "type": "string",
+                "description": "composto (só em modelos Hooper) ou o id do item do modelo, como aparece na lista de check-ins do contexto."
+              },
+              "alvo_tipo": {
+                "type": "string",
+                "enum": [
+                  "participante",
+                  "categoria"
+                ],
+                "description": "participante = uma ou mais pessoas; categoria = um grupo inteiro."
+              },
+              "participante_ids": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Uuid"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Ids das pessoas quando alvo_tipo = participante; null em categoria."
+              },
+              "categoria_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Id do grupo quando alvo_tipo = categoria; null em participante."
+              },
+              "janela": {
+                "type": "string",
+                "enum": [
+                  "prescricao",
+                  "7d",
+                  "30d"
+                ],
+                "description": "prescricao = toda a duração da prescrição; 7d ou 30d = últimos dias."
+              }
+            },
+            "required": [
+              "modelo_id",
+              "medida",
+              "alvo_tipo",
+              "participante_ids",
+              "categoria_id",
+              "janela"
+            ],
+            "description": "Fonte checkin_prescrito: qual modelo, qual medida e para quem."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ajustar_grafico",
+      "description": "Cria a próxima versão do rascunho em foco ('vira barras', 'só o Sub-17', 'últimos 30 dias'). A versão anterior fica guardada. Em mudancas mande só o que muda e deixe o resto null. versao_base é a versão que o profissional está vendo; se já existir versão mais nova, a ferramenta devolve PARAMETRO_INVALIDO com a versão atual. Repasse em pedido_texto a frase do profissional, para auditoria.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rascunho_id": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "versao_base": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Versão em foco; null = última.",
+            "minimum": 1
+          },
+          "mudancas": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "titulo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Novo título ou null para manter."
+              },
+              "tipo": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "linha",
+                      "barras",
+                      "donut",
+                      "area",
+                      "kpi"
+                    ],
+                    "description": "Tipo."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Novo tipo ou null para manter."
+              },
+              "metrica": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "escore_instrumento",
+                      "flag_positivo",
+                      "pct_janela_concluida",
+                      "dias_atraso",
+                      "adesao_pesquisa",
+                      "item_bemestar",
+                      "composto_bemestar",
+                      "adesao_checkin",
+                      "engajamento"
+                    ],
+                    "description": "Métrica do dicionário da trilha."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Nova métrica ou null para manter."
+              },
+              "instrumento": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "gad7",
+                  "phq9",
+                  "assq",
+                  "edeqs",
+                  "audit",
+                  "pcptsd5",
+                  "cageaid",
+                  null
+                ],
+                "description": "Instrumento SMHAT2; obrigatório só com metrica escore_instrumento, senão null."
+              },
+              "item": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "sono",
+                  "fadiga",
+                  "dor",
+                  "estresse",
+                  "humor",
+                  null
+                ],
+                "description": "Item Hooper; obrigatório só com metrica item_bemestar, senão null."
+              },
+              "periodo": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Periodo"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Novo período ou null para manter."
+              },
+              "categoria": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Uuid"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Novos grupos ou null para manter."
+              },
+              "atletas": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Atletas"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Novo recorte de pessoas ou null para manter."
+              },
+              "agrupamento": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "data",
+                      "dia_semana",
+                      "janela",
+                      "atleta",
+                      "grupo",
+                      "dominio",
+                      "faixa"
+                    ],
+                    "description": "Agrupamento."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Novo agrupamento ou null para manter."
+              },
+              "fonte": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "metrica",
+                      "checkin_prescrito"
+                    ],
+                    "description": "Fonte."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Nova fonte ou null para manter."
+              },
+              "checkin": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Checkin"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Novo objeto checkin ou null para manter."
+              },
+              "eixo_x_rotulo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Novo nome do eixo X ou null para manter."
+              },
+              "eixo_y_rotulo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Novo nome do eixo Y ou null para manter."
+              }
+            },
+            "required": [
+              "titulo",
+              "tipo",
+              "metrica",
+              "instrumento",
+              "item",
+              "periodo",
+              "categoria",
+              "atletas",
+              "agrupamento",
+              "fonte",
+              "checkin",
+              "eixo_x_rotulo",
+              "eixo_y_rotulo"
+            ],
+            "description": "Só os campos que mudam; o resto null."
+          },
+          "pedido_texto": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Frase do profissional que motivou o ajuste; null se não houver."
+          }
+        },
+        "required": [
+          "rascunho_id",
+          "versao_base",
+          "mudancas",
+          "pedido_texto"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "Periodo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "ciclo",
+                  "custom"
+                ],
+                "description": "7d, 30d, 90d (últimos dias), ciclo (temporada ou ciclo atual) ou custom (exige de e ate)."
+              },
+              "de": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data inicial (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              },
+              "ate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data final (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              }
+            },
+            "required": [
+              "preset",
+              "de",
+              "ate"
+            ],
+            "description": "Período único de todas as ferramentas."
+          },
+          "Atletas": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modo": {
+                "type": "string",
+                "enum": [
+                  "todos",
+                  "selecao"
+                ],
+                "description": "todos = todas as pessoas das categorias informadas; selecao = só os ids."
+              },
+              "ids": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Uuid"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Ids das pessoas quando modo = selecao; null quando modo = todos."
+              }
+            },
+            "required": [
+              "modo",
+              "ids"
+            ],
+            "description": "Recorte de pessoas."
+          },
+          "Checkin": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "modelo_id": {
+                "$ref": "#/$defs/Uuid"
+              },
+              "medida": {
+                "type": "string",
+                "description": "composto (só em modelos Hooper) ou o id do item do modelo, como aparece na lista de check-ins do contexto."
+              },
+              "alvo_tipo": {
+                "type": "string",
+                "enum": [
+                  "participante",
+                  "categoria"
+                ],
+                "description": "participante = uma ou mais pessoas; categoria = um grupo inteiro."
+              },
+              "participante_ids": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Uuid"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Ids das pessoas quando alvo_tipo = participante; null em categoria."
+              },
+              "categoria_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Id do grupo quando alvo_tipo = categoria; null em participante."
+              },
+              "janela": {
+                "type": "string",
+                "enum": [
+                  "prescricao",
+                  "7d",
+                  "30d"
+                ],
+                "description": "prescricao = toda a duração da prescrição; 7d ou 30d = últimos dias."
+              }
+            },
+            "required": [
+              "modelo_id",
+              "medida",
+              "alvo_tipo",
+              "participante_ids",
+              "categoria_id",
+              "janela"
+            ],
+            "description": "Fonte checkin_prescrito: qual modelo, qual medida e para quem."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "salvar_no_dashboard",
+      "description": "Publica o rascunho como card do dashboard. Só com pedido explícito de salvar. Idempotente: salvar a mesma versão duas vezes devolve o mesmo card_id. versao null usa a última versão do rascunho; titulo null mantém o título do rascunho.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rascunho_id": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "versao": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Versão a publicar; null = última.",
+            "minimum": 1
+          },
+          "titulo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Título do card; null = título do rascunho."
+          }
+        },
+        "required": [
+          "rascunho_id",
+          "versao",
+          "titulo"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "descartar",
+      "description": "Descarta o rascunho em foco. As versões ficam guardadas para auditoria. Use só quando o profissional pedir para descartar ou começar de novo.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rascunho_id": {
+            "$ref": "#/$defs/Uuid"
+          }
+        },
+        "required": [
+          "rascunho_id"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "prescrever_checkin",
+      "description": "Prepara a prescrição de um check-in para uma ou mais pessoas (alvo.tipo participante) ou para grupos inteiros (alvo.tipo grupo). Escolha exatamente um: modelo_id (uuid de um check-in da lista do contexto, inclusive o Hooper padrão de 5 itens de 1 a 7) ou novo_modelo (nome e 1 a 7 itens com rótulo, respondidos de 1 a 7; modelos novos não têm composto nem z). Defina início (data e hora), cadência, duração em semanas, contexto e lembrete. Ação clínica: abre uma confirmação na tela e nunca executa sozinha. Não diga que foi feito antes da confirmação. Máximo de uma ação clínica por resposta.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "alvo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tipo": {
+                "type": "string",
+                "enum": [
+                  "participante",
+                  "grupo"
+                ],
+                "description": "participante = pessoas; grupo = categorias inteiras."
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Uuid"
+                },
+                "description": "Ids das pessoas ou dos grupos, conforme tipo. Pelo menos um."
+              }
+            },
+            "required": [
+              "tipo",
+              "ids"
+            ],
+            "description": "Para quem."
+          },
+          "modelo_id": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Modelo existente (lista de check-ins do contexto); null quando novo_modelo for usado."
+          },
+          "novo_modelo": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "nome": {
+                    "type": "string",
+                    "description": "Nome curto do check-in."
+                  },
+                  "itens": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "rotulo": {
+                          "type": "string",
+                          "description": "Pergunta curta do item, respondida de 1 a 7."
+                        }
+                      },
+                      "required": [
+                        "rotulo"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 7,
+                    "description": "De 1 a 7 itens."
+                  }
+                },
+                "required": [
+                  "nome",
+                  "itens"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Modelo novo; null quando modelo_id for usado."
+          },
+          "inicio": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "data": {
+                "type": "string",
+                "format": "date",
+                "description": "Primeiro dia (AAAA-MM-DD)."
+              },
+              "hora": {
+                "type": "string",
+                "format": "time",
+                "description": "Hora do primeiro envio (HH:MM:SS, America/Sao_Paulo)."
+              }
+            },
+            "required": [
+              "data",
+              "hora"
+            ],
+            "description": "Quando começa."
+          },
+          "cadencia": {
+            "type": "string",
+            "enum": [
+              "diario",
+              "3x_semana",
+              "semanal"
+            ],
+            "description": "Frequência."
+          },
+          "semanas": {
+            "type": "integer",
+            "enum": [
+              2,
+              4,
+              8
+            ],
+            "description": "Duração em semanas."
+          },
+          "contexto": {
+            "type": "string",
+            "enum": [
+              "pos_lesao",
+              "viagem",
+              "pre_competicao",
+              "outro"
+            ],
+            "description": "Motivo da prescrição."
+          },
+          "contexto_outro": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Descrição quando contexto = outro; null nos demais."
+          },
+          "lembrete": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "horario": {
+                "type": "string",
+                "format": "time",
+                "description": "Hora do lembrete (HH:MM:SS)."
+              },
+              "repetir_a_cada_h": {
+                "type": "integer",
+                "description": "Intervalo entre lembretes em horas.",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "max_por_dia": {
+                "type": "integer",
+                "description": "Máximo de lembretes por dia.",
+                "minimum": 1,
+                "maximum": 6
+              }
+            },
+            "required": [
+              "horario",
+              "repetir_a_cada_h",
+              "max_por_dia"
+            ],
+            "description": "Lembretes do app."
+          }
+        },
+        "required": [
+          "alvo",
+          "modelo_id",
+          "novo_modelo",
+          "inicio",
+          "cadencia",
+          "semanas",
+          "contexto",
+          "contexto_outro",
+          "lembrete"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "registrar_intervencao",
+      "description": "Prepara o registro de uma intervenção com uma pessoa, ligada ou não a um alerta (o mesmo fluxo do botão 'Registrar intervenção' da ficha e da fila de alertas). Informe tipo de contato, data e hora, nota, desfecho e se o alerta deve ser fechado (fechar_alerta só vale com alerta_id). O estado final do alerta, inclusive falso positivo, é escolhido no modal pelo profissional; falso positivo exige nota. passo3 é a avaliação opcional de severidade, complexidade, incerteza e não resposta com o desfecho clínico. Ação clínica: abre uma confirmação na tela e nunca executa sozinha. Não diga que foi feito antes da confirmação.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "participante_id": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "alerta_id": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Alerta ao qual a intervenção se liga; null se for um contato sem alerta."
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "presencial",
+              "telefone",
+              "mensagem",
+              "nao_conseguiu"
+            ],
+            "description": "Como foi o contato."
+          },
+          "data_hora": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Quando aconteceu (ISO 8601 com fuso)."
+          },
+          "nota": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nota livre do profissional; null se não houver. Obrigatória quando o profissional quiser marcar falso positivo no modal."
+          },
+          "desfecho": {
+            "type": "string",
+            "enum": [
+              "acompanhar_aqui",
+              "encaminhar",
+              "sem_necessidade"
+            ],
+            "description": "Próximo passo."
+          },
+          "fechar_alerta": {
+            "type": "boolean",
+            "description": "true pede o encerramento do alerta no modal; só vale com alerta_id."
+          },
+          "passo3": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "severidade": {
+                    "type": "string",
+                    "enum": [
+                      "baixa",
+                      "media",
+                      "alta"
+                    ],
+                    "description": "Severidade."
+                  },
+                  "complexidade": {
+                    "type": "string",
+                    "enum": [
+                      "baixa",
+                      "media",
+                      "alta"
+                    ],
+                    "description": "Complexidade."
+                  },
+                  "incerteza": {
+                    "type": "string",
+                    "enum": [
+                      "baixa",
+                      "media",
+                      "alta"
+                    ],
+                    "description": "Incerteza."
+                  },
+                  "nao_resposta": {
+                    "type": "string",
+                    "enum": [
+                      "baixa",
+                      "media",
+                      "alta"
+                    ],
+                    "description": "Não resposta ao cuidado até aqui."
+                  },
+                  "desfecho_clinico": {
+                    "type": "string",
+                    "enum": [
+                      "tratar_aqui",
+                      "rastrear_mais",
+                      "encaminhar"
+                    ],
+                    "description": "Desfecho clínico."
+                  }
+                },
+                "required": [
+                  "severidade",
+                  "complexidade",
+                  "incerteza",
+                  "nao_resposta",
+                  "desfecho_clinico"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Avaliação do passo 3; null se o profissional não a fez."
+          }
+        },
+        "required": [
+          "participante_id",
+          "alerta_id",
+          "tipo",
+          "data_hora",
+          "nota",
+          "desfecho",
+          "fechar_alerta",
+          "passo3"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "explicar_recusa",
+      "description": "Transforma um pedido proibido, fora das ferramentas ou fora da trilha em explicação curta com alternativas clicáveis. Use em ranking de pessoas, média de escore clínico, item 9 do PHQ-9, conteúdo de conversa, pessoa fora dos grupos, métrica fora do dicionário, recurso de outra trilha, diagnóstico, decisões de seleção ou qualquer ação que não exista nas ferramentas (pesquisa por gatilho, rastreio opcional, registro de evento, WhatsApp, e-mail, exportar planilha). Nunca fale em erro técnico.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pedido": {
+            "type": "string",
+            "description": "O pedido do profissional, resumido em uma frase."
+          },
+          "regra_violada": {
+            "type": "string",
+            "enum": [
+              "ranking",
+              "media_escore_clinico",
+              "item9",
+              "conteudo_conversa",
+              "fora_rbac",
+              "fora_dicionario",
+              "fora_trilha",
+              "diagnostico",
+              "acao_fora_das_tools",
+              "decisao_selecao"
+            ],
+            "description": "Qual regra o pedido viola."
+          }
+        },
+        "required": [
+          "pedido",
+          "regra_violada"
+        ],
+        "$defs": {}
+      }
+    }
+  }
+]

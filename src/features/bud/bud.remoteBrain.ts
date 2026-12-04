@@ -1,5 +1,6 @@
 import type { CheckinChartSource } from '@/features/checkins/checkins.types';
 
+import { formatCategoriaPermitida } from './bud.constants';
 import { readSseFrames } from './bud.sse';
 import type { BudBrain, BudBrainInput, BudBrainStep, BudTranscriptItem } from './bud.engine.types';
 import type { RemoteBudBrainOptions } from './bud.remoteBrain.types';
@@ -68,7 +69,7 @@ function buildScreenContext(
       preset: PERIOD_PRESETS[context.dashboard.periodo_global] ?? context.dashboard.periodo_global,
     },
     dados_modo: context.dados_modo,
-    categorias_permitidas: context.usuario.categorias_permitidas,
+    categorias_permitidas: context.usuario.categorias_permitidas.map(formatCategoriaPermitida),
     roster: roster.map(({ id, nome, categoria }) => ({ id, nome, categoria })),
     checkins: checkins.map(({ modeloId, nome, itens }) => ({
       modelo_id: modeloId,
@@ -147,6 +148,7 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
       rodada: input.round ?? 1,
       mensagem: lastUserText(input.transcript),
       modo: input.context.modo === 'texto' ? 'texto' : 'ditado',
+      origem: input.context.tela_atual === 'builder' ? 'builder' : 'chat',
       contexto_tela: buildScreenContext(input.context, options.roster, checkins),
       historico: buildHistory(input.transcript, resolver),
       anexos: (input.attachments ?? []).map(({ id, name, mime, storagePath }) => ({
@@ -197,6 +199,21 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
           typeof data.tool_call_id === 'string' &&
           typeof data.tool === 'string'
         ) {
+          if (isRecord(data.resultado) && data.resultado.ok === false) {
+            toolCalls.push({
+              id: data.tool_call_id,
+              nome: 'ferramenta_indisponivel',
+              argumentos: {
+                ferramenta: data.tool,
+                motivo: 'erro_estruturado',
+                argumentos: {
+                  original: data.argumentos,
+                  erro: data.resultado.erro,
+                },
+              },
+            });
+            continue;
+          }
           toolCalls.push(
             fromCanonicalCall(
               data.tool_call_id,

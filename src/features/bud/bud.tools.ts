@@ -246,12 +246,48 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
     },
     explicar_recusa: async ({ regra }, context) =>
       success('explicar_recusa', buildRefusal({ regra, tipo: context.usuario.instituicao_tipo })),
-    ferramenta_indisponivel: async ({ motivo }) =>
-      failure('ferramenta_indisponivel', {
+    prescrever_checkin: async (argumentos) => {
+      const acaoId = deps.createId();
+      store.updateThread(deps.threadKey, {
+        pendingConfirmation: {
+          acao: 'prescrever_checkin',
+          grafico_id: '',
+          acao_id: acaoId,
+          argumentos,
+        },
+      });
+      return success('prescrever_checkin', { acao_id: acaoId, status: 'aguardando_confirmacao' });
+    },
+    registrar_intervencao: async (argumentos) => {
+      const acaoId = deps.createId();
+      store.updateThread(deps.threadKey, {
+        pendingConfirmation: {
+          acao: 'registrar_intervencao',
+          grafico_id: '',
+          acao_id: acaoId,
+          argumentos,
+        },
+      });
+      return success('registrar_intervencao', { acao_id: acaoId, status: 'aguardando_confirmacao' });
+    },
+    ferramenta_indisponivel: async ({ motivo, argumentos }) => {
+      const structured =
+        typeof argumentos === 'object' &&
+        argumentos !== null &&
+        'erro' in argumentos &&
+        typeof (argumentos as { erro?: { mensagem_usuario?: unknown } }).erro?.mensagem_usuario ===
+          'string'
+          ? (argumentos as { erro: { mensagem_usuario: string } }).erro.mensagem_usuario
+          : null;
+      return failure('ferramenta_indisponivel', {
         ok: false,
-        erro: motivo === 'parametro_invalido' ? 'spec_invalido' : motivo,
-        mensagem: UNAVAILABLE_MESSAGES[motivo],
-      }),
+        erro:
+          motivo === 'parametro_invalido' || motivo === 'erro_estruturado'
+            ? 'spec_invalido'
+            : motivo,
+        mensagem: structured ?? UNAVAILABLE_MESSAGES[motivo],
+      });
+    },
   };
 
   const execute = (call: BudToolCall, context: SessionContext): Promise<BudToolOutcome> => {

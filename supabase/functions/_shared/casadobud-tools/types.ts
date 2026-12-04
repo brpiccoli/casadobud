@@ -4,11 +4,17 @@ export type Papel = 'psicologo' | 'gestao' | 'admin_instituicao';
 
 export type TipoInstituicao = 'clube' | 'escola' | 'empresa' | 'clinica' | 'outro';
 
-export type ExecucaoTool = 'cliente' | 'integracao_pendente' | 'acao_clinica_pendente';
+export type ExecucaoTool = 'cliente' | 'servidor' | 'acao_clinica';
 
 export type MotivoIndisponivel = 'trilha_indisponivel' | 'integracao_pendente';
 
 export type JsonSchema = Record<string, unknown>;
+
+export interface ErroToolEstruturado {
+  codigo: string;
+  mensagem_usuario: string;
+  sugestao: string | null;
+}
 
 export interface CatalogTool {
   name: string;
@@ -63,6 +69,8 @@ export interface ChatRequestBody {
   rodada: number;
   mensagem: string;
   modo: 'texto' | 'ditado';
+  /** Mesma função para chat e builder; default chat. */
+  origem: 'chat' | 'builder';
   contexto_tela: ContextoTela;
   historico: HistoricoItem[];
   anexos: AnexoReferencia[];

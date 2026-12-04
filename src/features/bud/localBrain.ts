@@ -5,7 +5,7 @@ import {
 } from '@/features/vocabulary/vocabulary.utils';
 
 import {
-  CATEGORY_LABELS,
+  categoryLabel,
   GRAPH_TYPE_SHORT_LABELS,
   GROUPING_PHRASES,
   METRIC_DEFINITIONS,
@@ -62,7 +62,7 @@ function joinNames(names: string[]): string {
 
 function categoryPhrase(categories: BudCategory[]): string {
   if (categories.includes('elenco_todo')) return 'do elenco todo';
-  return joinNames(categories.map((category) => `do ${CATEGORY_LABELS[category]}`));
+  return joinNames(categories.map((category) => `do ${categoryLabel(category)}`));
 }
 
 function periodPhrase(spec: Pick<GraphSpec, 'periodo'>): string {
@@ -315,7 +315,7 @@ export function createLocalBudBrain({
         );
       case 'forbidden_category':
         return reply(
-          `Você não tem acesso aos dados do ${CATEGORY_LABELS[intent.category]}. Posso olhar: ${describeAllowedCategories(context)}.`,
+          `Você não tem acesso aos dados do ${categoryLabel(intent.category)}. Posso olhar: ${describeAllowedCategories(context)}.`,
         );
       case 'ambiguous_reference':
         return reply('De quem você está falando? Me diz o nome do atleta que eu busco.');

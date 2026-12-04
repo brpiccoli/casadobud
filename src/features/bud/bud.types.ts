@@ -2,20 +2,51 @@ import type { CheckinCategoria } from '@/features/checkins/checkins.types';
 import type { ChartKind, DashboardPeriod } from '@/features/charts/charts.types';
 import type { InstituicaoTipo } from '@/features/vocabulary/vocabulary.types';
 
-export type BudMetric = 'check_ins' | 'sono' | 'humor' | 'engajamento' | 'ritmo';
+export type BudMetric =
+  | 'check_ins'
+  | 'sono'
+  | 'humor'
+  | 'engajamento'
+  | 'ritmo'
+  // Catálogo 2.1 (clube)
+  | 'escore_instrumento'
+  | 'flag_positivo'
+  | 'pct_janela_concluida'
+  | 'dias_atraso'
+  | 'adesao_pesquisa'
+  | 'item_bemestar'
+  | 'composto_bemestar'
+  | 'adesao_checkin'
+  // Catálogo 2.1 (instituição)
+  | 'phq4_faixa'
+  | 'qv_dimensao'
+  | 'eq_vas_mediana'
+  | 'wpai_mediana';
 
-export type BudCategory = 'sub_15' | 'sub_17' | 'elenco_todo';
+/** Legado (placeholder) ou uuid de grupo em runtime (catálogo 2.1). */
+export type BudCategoryLegacy = 'sub_15' | 'sub_17' | 'elenco_todo';
+
+export type BudCategory = BudCategoryLegacy | (string & {});
 
 export type GraphType = 'linha' | 'barras' | 'donut' | 'area' | 'kpi';
 
-export type GraphGrouping = 'dia_semana' | 'data' | 'atleta' | 'grupo';
+export type GraphGrouping =
+  | 'dia_semana'
+  | 'data'
+  | 'atleta'
+  | 'grupo'
+  | 'janela'
+  | 'dominio'
+  | 'faixa';
 
 export type GraphOrigin = 'predefinido' | 'chat';
 
-export type PeriodDays = 7 | 30;
+export type PeriodDays = 7 | 30 | 90;
 
 export type GraphPeriod =
-  { tipo: 'ultimos_dias'; dias: PeriodDays } | { tipo: 'intervalo'; inicio: string; fim: string };
+  | { tipo: 'ultimos_dias'; dias: PeriodDays }
+  | { tipo: 'ciclo' }
+  | { tipo: 'intervalo'; inicio: string; fim: string };
 
 export type GraphAthletes = { modo: 'todos' } | { modo: 'selecao'; ids: string[] };
 
@@ -144,10 +175,14 @@ export interface CurrentSelection {
   atletas: string[];
 }
 
-export interface PendingConfirmation {
-  acao: 'salvar_grafico';
-  grafico_id: string;
-}
+export type PendingConfirmation =
+  | { acao: 'salvar_grafico'; grafico_id: string }
+  | {
+      acao: 'prescrever_checkin' | 'registrar_intervencao';
+      grafico_id: '';
+      acao_id: string;
+      argumentos: unknown;
+    };
 
 export interface BudHistoryMessage {
   papel: 'usuario' | 'bud';
@@ -175,6 +210,8 @@ export type BudToolName =
   | 'abrir_no_builder'
   | 'confirmar_por_voz'
   | 'explicar_recusa'
+  | 'prescrever_checkin'
+  | 'registrar_intervencao'
   | 'ferramenta_indisponivel';
 
 export type BudRefusalRule =
@@ -195,7 +232,10 @@ export interface BudRefusalAlternative {
 }
 
 export type BudUnavailableReason =
-  'trilha_indisponivel' | 'integracao_pendente' | 'parametro_invalido';
+  | 'trilha_indisponivel'
+  | 'integracao_pendente'
+  | 'parametro_invalido'
+  | 'erro_estruturado';
 
 export type VoiceConfirmationAnswer = 'salvar' | 'ajustar';
 
@@ -208,6 +248,8 @@ export interface BudToolArgsMap {
   abrir_no_builder: { id: string };
   confirmar_por_voz: { id: string; resposta: VoiceConfirmationAnswer };
   explicar_recusa: { pedido: string; regra: BudRefusalRule };
+  prescrever_checkin: Record<string, unknown>;
+  registrar_intervencao: Record<string, unknown>;
   ferramenta_indisponivel: {
     ferramenta: string;
     motivo: BudUnavailableReason;
@@ -224,6 +266,8 @@ export interface BudToolResultMap {
   abrir_no_builder: { id: string; rota: string };
   confirmar_por_voz: { id: string; status: 'salvo' | 'ajustando' };
   explicar_recusa: { mensagem: string; alternativas: BudRefusalAlternative[] };
+  prescrever_checkin: { acao_id: string; status: 'aguardando_confirmacao' };
+  registrar_intervencao: { acao_id: string; status: 'aguardando_confirmacao' };
   ferramenta_indisponivel: { ferramenta: string };
 }
 

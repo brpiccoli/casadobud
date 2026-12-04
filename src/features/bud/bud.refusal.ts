@@ -119,4 +119,5 @@ export const UNAVAILABLE_MESSAGES = {
     'Esse dado fica disponível quando o app estiver conectado. Por enquanto dá para olhar check-ins, sono, humor e engajamento.',
   parametro_invalido:
     'Não consegui entender esse recorte. Me diz a métrica, o período e o grupo que você quer ver.',
+  erro_estruturado: 'Não consegui concluir esse pedido agora.',
 } as const;

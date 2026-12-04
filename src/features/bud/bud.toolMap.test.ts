@@ -2,6 +2,14 @@ import { fromCanonicalCall, toCanonicalCall, toCanonicalResult } from './bud.too
 
 const FLAT_QUERY = {
   metrica: 'humor',
+  periodo: { preset: '7d', de: null, ate: null },
+  categoria: ['elenco_todo'],
+  atletas: { modo: 'todos', ids: null },
+  agrupamento: 'grupo',
+};
+
+const LEGACY_QUERY = {
+  metrica: 'humor',
   periodo: { tipo: 'ultimos_dias', dias: 7, inicio: null, fim: null },
   categoria: ['elenco_todo'],
   atletas: { modo: 'todos', ids: null },
@@ -13,7 +21,7 @@ describe('fromCanonicalCall', () => {
     const call = fromCanonicalCall(
       'c1',
       'montar_grafico',
-      { ...FLAT_QUERY, preset_id: 'semaforo_bemestar', titulo: null, tipo: 'barras' },
+      { ...LEGACY_QUERY, preset_id: 'semaforo_bemestar', titulo: null, tipo: 'barras' },
       null,
     );
 
@@ -112,7 +120,167 @@ describe('toCanonicalCall', () => {
     });
 
     expect(canonical.nome).toBe('montar_grafico');
-    expect(canonical.argumentos).toMatchObject({ ...FLAT_QUERY, tipo: 'barras', preset_id: null });
+    expect(canonical.argumentos).toMatchObject({
+      ...FLAT_QUERY,
+      tipo: 'barras',
+      preset_id: null,
+    });
+  });
+
+  it('aceita Periodo 2.1 {preset,de,ate} em montar_grafico', () => {
+    const call = fromCanonicalCall(
+      'c7',
+      'montar_grafico',
+      {
+        ...FLAT_QUERY,
+        metrica: 'composto_bemestar',
+        tipo: 'barras',
+        preset_id: 'semaforo_bemestar',
+        titulo: null,
+        fonte: 'metrica',
+        checkin: null,
+        eixo_x_rotulo: null,
+        eixo_y_rotulo: null,
+        instrumento: null,
+        item: null,
+      },
+      null,
+    );
+    expect(call.nome).toBe('criar_grafico');
+    if (call.nome === 'criar_grafico') {
+      expect(call.argumentos.spec.metrica).toBe('composto_bemestar');
+      expect(call.argumentos.spec.periodo).toEqual({ tipo: 'ultimos_dias', dias: 7 });
+    }
+  });
+
+  it('T01: montar_grafico com categoria uuid e composto_bemestar cria criar_grafico', () => {
+    const call = fromCanonicalCall(
+      't01',
+      'montar_grafico',
+      {
+        preset_id: 'semaforo_bemestar',
+        titulo: 'Semáforo de bem-estar',
+        tipo: 'barras',
+        metrica: 'composto_bemestar',
+        periodo: { preset: '7d', de: null, ate: null },
+        categoria: ['22222222-2222-4222-8222-000000000000'],
+        atletas: { modo: 'todos', ids: null },
+        agrupamento: 'atleta',
+        fonte: 'metrica',
+        checkin: null,
+        eixo_x_rotulo: null,
+        eixo_y_rotulo: null,
+        instrumento: null,
+        item: null,
+      },
+      null,
+    );
+    expect(call.nome).toBe('criar_grafico');
+    if (call.nome === 'criar_grafico') {
+      expect(call.argumentos.spec.categoria).toEqual([
+        '22222222-2222-4222-8222-000000000000',
+      ]);
+      expect(call.argumentos.spec.periodo).toEqual({ tipo: 'ultimos_dias', dias: 7 });
+    }
+  });
+
+  it('ciclo e 90d com de/ate null são períodos válidos', () => {
+    const ciclo = fromCanonicalCall(
+      'c8',
+      'obter_serie',
+      {
+        metrica: 'engajamento',
+        periodo: { preset: 'ciclo', de: null, ate: null },
+        categoria: ['22222222-2222-4222-8222-000000000017'],
+        atletas: { modo: 'todos', ids: null },
+        agrupamento: 'data',
+        fonte: 'metrica',
+        checkin: null,
+        instrumento: null,
+        item: null,
+      },
+      null,
+    );
+    expect(ciclo.nome).toBe('consultar_metricas');
+    if (ciclo.nome === 'consultar_metricas') {
+      expect(ciclo.argumentos.periodo).toEqual({ tipo: 'ciclo' });
+    }
+
+    const ninety = fromCanonicalCall(
+      'c9',
+      'obter_serie',
+      {
+        metrica: 'engajamento',
+        periodo: { preset: '90d', de: null, ate: null },
+        categoria: ['sub_17'],
+        atletas: { modo: 'todos', ids: null },
+        agrupamento: 'data',
+        fonte: 'metrica',
+        checkin: null,
+        instrumento: null,
+        item: null,
+      },
+      null,
+    );
+    expect(ninety.nome).toBe('consultar_metricas');
+    if (ninety.nome === 'consultar_metricas') {
+      expect(ninety.argumentos.periodo).toEqual({ tipo: 'ultimos_dias', dias: 90 });
+    }
+  });
+
+  it('prescrever_checkin e registrar_intervencao abrem caminho clínico', () => {
+    expect(
+      fromCanonicalCall('p1', 'prescrever_checkin', { alvo: { tipo: 'grupo', ids: ['x'] } }, null),
+    ).toMatchObject({ nome: 'prescrever_checkin' });
+    expect(
+      fromCanonicalCall(
+        'r1',
+        'registrar_intervencao',
+        { participante_id: '33333333-3333-4333-8333-000000000001' },
+        null,
+      ),
+    ).toMatchObject({ nome: 'registrar_intervencao' });
+  });
+
+  it('parseCheckin lê categoria_id uuid', () => {
+    const call = fromCanonicalCall(
+      'c10',
+      'montar_grafico',
+      {
+        preset_id: null,
+        titulo: null,
+        tipo: 'linha',
+        metrica: 'composto_bemestar',
+        periodo: { preset: '30d', de: null, ate: null },
+        categoria: ['22222222-2222-4222-8222-000000000017'],
+        atletas: { modo: 'todos', ids: null },
+        agrupamento: 'data',
+        fonte: 'checkin_prescrito',
+        checkin: {
+          modelo_id: '44444444-4444-4444-8444-000000000001',
+          medida: 'composto',
+          alvo_tipo: 'categoria',
+          participante_ids: null,
+          categoria_id: '22222222-2222-4222-8222-000000000017',
+          janela: 'prescricao',
+        },
+        eixo_x_rotulo: null,
+        eixo_y_rotulo: null,
+        instrumento: null,
+        item: null,
+      },
+      null,
+    );
+    expect(call.nome).toBe('criar_grafico');
+    if (call.nome === 'criar_grafico') {
+      expect(call.argumentos.spec.checkin?.alvoRotulo).toBe(
+        '22222222-2222-4222-8222-000000000017',
+      );
+      expect(call.argumentos.spec.checkin?.alvo).toEqual({
+        tipo: 'categoria',
+        categoria: 'Sub-17',
+      });
+    }
   });
 
   it('ferramenta_indisponivel volta ao nome original', () => {
@@ -154,7 +322,15 @@ describe('toCanonicalResult', () => {
       resolver,
     );
 
-    expect(result).toEqual({ ok: false, erro: { codigo: 'SEM_DADOS', mensagem: 'Sem dados' } });
+    expect(result).toEqual({
+      ok: false,
+      erro: {
+        codigo: 'SEM_DADOS',
+        mensagem_usuario: 'Sem dados',
+        sugestao: null,
+        mensagem: 'Sem dados',
+      },
+    });
   });
 });
 
