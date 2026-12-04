@@ -15,11 +15,43 @@ Credenciais e senhas vivem no **user personal store** (fora do git):
 
 `AgentStores/.../u153154990/files/casadobud-acessos.md`
 
-- Ler essa ficha antes de login em Hostinger / Google / GitHub / Netlify / **Supabase CLI** quando a sessão falhar.
+- Ler essa ficha **antes** de login / `gh` / Supabase CLI / Hostinger quando a sessão falhar.
 - **Nunca** commit, Notion, PR ou chat com senhas/tokens.
-- Se o campo estiver `TODO`, parar e pedir ao usuário (não inventar).
+- Campo `TODO` na ficha → pedir ao usuário (não inventar).
 
-### Supabase (casadobud ↔ budmobile)
+## GitHub (casadobud) — mapa verificado
+
+| Canal | Conta efetiva | Serve para |
+| --- | --- | --- |
+| SSH `~/.ssh/id_ed25519_personal` (`Host github.com`) | **`brpiccoli`** | `git push` / `fetch` / `pull` |
+| `GITHUB_TOKEN` / `GH_TOKEN` do shell (`~/.zshrc`) | **`bpiccoli-careplus`** | Careplus only; em `brpiccoli/casadobud` só **pull** |
+| Cursor `vscode.github-authentication` / GitLens cloud | **`bpiccoli-careplus`** | idem — **não** cria PR neste repo |
+| Browser Simple Browser do Cursor em github.com | frequentemente **deslogado** | não assumir cookie `brpiccoli` |
+| `GITHUB_TOKEN_BRPICCOLI` na ficha de acessos | **`brpiccoli`** (quando preenchido) | `gh pr create` / API |
+
+### Playbook PR (`/tocar-board` e agents)
+
+1. Push sempre via SSH (remote `git@github.com:brpiccoli/casadobud.git`).
+2. Antes de qualquer `gh`:
+   ```bash
+   unset GITHUB_TOKEN GH_TOKEN
+   # se a ficha tiver GITHUB_TOKEN_BRPICCOLI:
+   export GH_TOKEN="<valor da ficha>"
+   ```
+3. Confirmar identidade: `gh api user --jq .login` deve imprimir `brpiccoli`.
+4. Se ainda for Careplus / `gh` sem login: **parar** e pedir PAT `brpiccoli` (`repo`) para gravar na ficha, **ou** abrir o compare no browser logado como `brpiccoli`.
+5. Nunca merge/close de PR na rotina `/tocar-board`.
+
+### Contas (resumo)
+
+| Conta | Papel |
+| --- | --- |
+| `bpiccoli98@gmail.com` → GitHub `brpiccoli` | Owner do repo; git via SSH; API via PAT da ficha |
+| `bpiccoli-careplus` + `GITHUB_TOKEN` | Careplus; **não** cria PR neste repo |
+| `rodrigofranck1990@gmail.com` | Backup owner: Netlify, Supabase, Hostinger (Google) |
+| `suporte@falecombud.com.br` | Billing Netlify + Owner Supabase (convite) |
+
+## Supabase (casadobud ↔ budmobile)
 
 - **Projeto único:** `cwruzarryygypeoncbre` (Bud - MVP). Publishable/URL no budmobile `.env` (`EXPO_PUBLIC_SUPABASE_*`) espelham o casadobud `.env.local`.
 - **CLI / migrations / functions:** `SUPABASE_ACCESS_TOKEN` + DB password na ficha de acessos (não estão no budmobile `.env` — só anon/publishable).
@@ -35,27 +67,9 @@ Credenciais e senhas vivem no **user personal store** (fora do git):
 | Notion MCP (`plugin-notion-workspace-notion`) | Query board, fetch/update pages, comments (`Message from AI:`), Status |
 | Figma MCP (`user-Figma`) | `create_session`, `get_design_context`, `get_screenshot`, assets |
 | Supabase | Org Bud / projeto `cwruzarryygypeoncbre` (**mesmo do budmobile**) — types em `src/integrations/supabase/` |
-| GitHub | Repo `brpiccoli/casadobud` — PRs com conta **`brpiccoli`** (`bpiccoli98@gmail.com`); SSH `id_ed25519_personal` |
+| GitHub | Repo `brpiccoli/casadobud` — git SSH `brpiccoli`; API/`gh` só com PAT `brpiccoli` |
 | Netlify | Site `casadobud` · team Bud Free · token `~/.netlify/config.json` · produção = `main` |
 | Hostinger | DNS `casadobud.com.br` / `falecombud.com.br` via hPanel (login Google Rodrigo) |
-
-## Contas (resumo — detalhes/senhas no personal store)
-
-| Conta | Papel |
-| --- | --- |
-| `bpiccoli98@gmail.com` → GitHub `brpiccoli` | Owner do repo; criar PR / merge |
-| `bpiccoli-careplus` + `GITHUB_TOKEN` no shell | Careplus only; **não** cria PR neste repo |
-| `rodrigofranck1990@gmail.com` | Backup owner: Netlify, Supabase, Hostinger (Google) |
-| `suporte@falecombud.com.br` | Billing Netlify + Owner Supabase (convite); mailbox institucional |
-
-### GitHub CLI
-
-Se `GITHUB_TOKEN` no ambiente for Careplus, `gh pr create` falha com 403. Antes de PR:
-
-```bash
-unset GITHUB_TOKEN GH_TOKEN
-# autenticar gh como brpiccoli, ou criar PR no browser logado como brpiccoli
-```
 
 ## Board
 
@@ -94,4 +108,4 @@ Hostinger DNS API (sessão hPanel no browser):
 
 ## Output
 
-Return structured summaries: page id, title, Status, Prioridade, Figma URLs, acceptance bullets, blockers, auth account used.
+Return structured summaries: page id, title, Status, Prioridade, Figma URLs, acceptance bullets, blockers, auth account used (`brpiccoli` SSH vs Careplus API).

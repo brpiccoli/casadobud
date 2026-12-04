@@ -17,12 +17,13 @@ Agent de referência: `casa-platforms`.
 
 | Conta | Uso |
 | --- | --- |
-| `bpiccoli98@gmail.com` / GitHub `brpiccoli` | Repo `brpiccoli/casadobud`, PRs (SSH `id_ed25519_personal`) |
-| `bpiccoli-careplus` + `GITHUB_TOKEN` | Só Careplus; sem `createPullRequest` neste repo |
+| `bpiccoli98@gmail.com` / GitHub `brpiccoli` | Repo `brpiccoli/casadobud`; **git** via SSH `id_ed25519_personal` |
+| `GITHUB_TOKEN_BRPICCOLI` (ficha) | **API/`gh pr create`** como `brpiccoli` (quando preenchido) |
+| `bpiccoli-careplus` + `GITHUB_TOKEN` do `~/.zshrc` | Só Careplus; no casadobud só `pull` — **não** criar PR |
 | `rodrigofranck1990@gmail.com` | Backup owner: Netlify, Supabase, Hostinger |
 | `suporte@falecombud.com.br` | Billing Netlify + Owner Supabase |
 
-Antes de `gh pr create`: `unset GITHUB_TOKEN` se o token for Careplus; usar sessão/`gh` como `brpiccoli`.
+Antes de `gh pr create`: `unset GITHUB_TOKEN GH_TOKEN`; usar `GH_TOKEN=$GITHUB_TOKEN_BRPICCOLI` da ficha (ou `gh auth login` como `brpiccoli`). Confirmar com `gh api user --jq .login` → `brpiccoli`.
 
 ## Supabase (compartilhado com budmobile)
 

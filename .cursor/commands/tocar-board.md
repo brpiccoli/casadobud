@@ -25,7 +25,7 @@ Neste comando **não** peça permissão de novo para:
 
 **Proibido:** merge, close ou delete de PR; `--force` em branches protegidas; `--no-verify`.
 
-Conta GitHub: `brpiccoli` / SSH pessoal. Antes de `gh pr create`: `unset GITHUB_TOKEN` se o token for Careplus.
+Conta GitHub: git = SSH `brpiccoli` (`id_ed25519_personal`). API/`gh` = `unset GITHUB_TOKEN GH_TOKEN` e usar `GITHUB_TOKEN_BRPICCOLI` da ficha personal store `casadobud-acessos.md` (Careplus no `~/.zshrc` **não** cria PR neste repo). Confirmar: `gh api user --jq .login` → `brpiccoli`.
 
 ## Status Notion
 
