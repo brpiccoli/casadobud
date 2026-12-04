@@ -82,7 +82,16 @@ export interface AlertQueueItem {
   nivel: AlertNivel;
   /** SLA relativo (ex.: "há 22 min", "fecha em 4h"). */
   slaLabel?: string;
-  actionLabel: 'abrir' | 'ver';
+  actionLabel: 'abrir' | 'ver' | 'Registrar intervenção';
+  /** Chip "Reaberto · nª vez" quando reabertura_n > 0. */
+  reabertoChip?: string | null;
+  /** Ex.: "2 detecções". */
+  deteccoesLabel?: string | null;
+  /** Popover "Por que este alerta". */
+  why?: {
+    motivoTexto: string;
+    encerramentoAnterior?: { dataLabel: string; forma: string } | null;
+  } | null;
 }
 
 export interface AlertQueueChart extends DashboardChartBase {

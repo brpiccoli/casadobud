@@ -59,11 +59,11 @@ describe('AthleteView', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Radar dos 7 domínios')).toBeInTheDocument();
     expect(screen.getByText('Check-ins')).toBeInTheDocument();
-    expect(screen.getByText('Intervenções')).toBeInTheDocument();
-    expect(screen.getByText('1 alerta aberto')).toBeInTheDocument();
+    expect(screen.getByText('Alertas e intervenções')).toBeInTheDocument();
+    expect(screen.getByText('Alerta vermelho · reaberto')).toBeInTheDocument();
     expect(screen.getByText('Prescrição ativa · check-in diário')).toBeInTheDocument();
     expect(screen.getByText('6 dias abaixo da base · z −1,8')).toBeInTheDocument();
-    expect(screen.getByText('Hoje 10:40 · Presencial')).toBeInTheDocument();
+    expect(screen.getByText(/· Presencial$/)).toBeInTheDocument();
 
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(
@@ -93,7 +93,7 @@ describe('AthleteView', () => {
   it('registra intervenção sem alerta aberto e ela aparece no bloco Intervenções', async () => {
     const { user } = renderAthlete('atl-s17-04');
     await screen.findByRole('heading', { name: 'Lucas Pereira' });
-    expect(screen.getByText('Nenhuma intervenção registrada ainda.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum alerta ou intervenção ainda.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Registrar intervenção' }));
     const dialog = await screen.findByRole('dialog');

@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ROUTES, rosterPath } from '@/constants/routes';
 import { useVocabulary } from '@/contexts/VocabularyContext';
-import { formatAlertCount } from '@/features/athletes/athletes.utils';
+import { formatOpenAlertChip } from '@/features/athletes/athletes.utils';
 import {
   MOCK_CHECKIN_PRESCRITO,
   MOCK_SMHAT_JANELAS,
@@ -176,7 +176,7 @@ export function AthleteView() {
             ) : null}
             {alertasAbertos.length > 0 ? (
               <span className={athleteChipVariants({ tone: 'warning' })}>
-                {formatAlertCount(alertasAbertos.length)}
+                {formatOpenAlertChip(alertasAbertos)}
               </span>
             ) : null}
           </div>
@@ -204,7 +204,12 @@ export function AthleteView() {
           />
         </div>
         <div className={styles.interventions}>
-          <AthleteInterventionsCard intervencoes={data.intervencoes} now={now} />
+          <AthleteInterventionsCard
+            intervencoes={data.intervencoes}
+            alertasAbertos={alertasAbertos}
+            now={now}
+            onRegistrarIntervencao={() => setDialogOpen(true)}
+          />
         </div>
       </div>
 

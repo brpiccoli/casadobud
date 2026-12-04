@@ -14,6 +14,10 @@ export interface AlertaSeed {
   aberto: boolean;
   /** Preenchido quando a pessoa já saiu do vínculo; fila mostra selo e ações limitadas. */
   vinculoRevogadoEm?: string | null;
+  reaberturaN?: number;
+  deteccoes?: number;
+  motivoTexto?: string;
+  encerramentoAnterior?: { dataLabel: string; forma: string } | null;
 }
 
 export interface ParticipanteSeed {

@@ -112,5 +112,6 @@ export const PHQ9_SEVERITY_BANDS: Array<{
 export const CHECKIN_FOOTER_COPY =
   'Cada check-in prescrito fica salvo e vira fonte no Novo gráfico';
 export const INTERVENTIONS_FOOTER_COPY =
-  'Registro auditado · só você vê · casadobud não é prontuário';
-export const INTERVENTIONS_EMPTY_COPY = 'Nenhuma intervenção registrada ainda.';
+  'Vermelho e âmbar reabrem na hora. Azul precisa de nova sequência de 5 respostas; após falso positivo, 14 dias de carência. Cinza reabre na próxima janela vencida. Um alerta encerrado nunca silencia o atleta.';
+export const INTERVENTIONS_EMPTY_COPY = 'Nenhum alerta ou intervenção ainda.';
+export const INTERVENTIONS_CARD_TITLE = 'Alertas e intervenções';

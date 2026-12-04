@@ -47,5 +47,13 @@ export interface AthleteCheckinsCardProps {
 
 export interface AthleteInterventionsCardProps {
   intervencoes: AthleteIntervention[];
+  alertasAbertos?: Array<{
+    id: string;
+    nivel: string;
+    origemLabel: string;
+    reaberturaN?: number;
+    slaLabel?: string;
+  }>;
   now: Date;
+  onRegistrarIntervencao?: () => void;
 }
