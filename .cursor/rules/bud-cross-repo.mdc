@@ -1,0 +1,14 @@
+---
+description: Como consultar falecombud e budmobile a partir da Casa do Bud (caminhos locais e contratos compartilhados)
+alwaysApply: true
+---
+
+# Bud · cross-repo (Casa)
+
+| Projeto | Path |
+| --- | --- |
+| Casa (este) | `/Users/locacao/projects/Bud/casadobud` |
+| Companion | `/Users/locacao/projects/Bud/budmobile` |
+| Site | `/Users/locacao/projects/Bud/falecombud/falecomb` |
+
+Antes de mudar schema Supabase compartilhado, auth, deep links ou copy alinhada ao site/app: consultar o sibling. Board do site: https://app.notion.com/p/97a46692a34d82fa898a01e493102a6c?v=4b146692a34d8375b0d3889e2259bda8

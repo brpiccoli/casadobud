@@ -18,18 +18,29 @@ Resolver cards do board Notion da Casa do Bud no frontend web `casadobud`, alinh
 
 ## Orquestração
 
-- `casa-orchestrator` escolhe o próximo card em `Prioridades` e dispara Dev → Review → Report
+- Slash command `/tocar-board` (`.cursor/commands/tocar-board.md`) inicia a rotina completa da fila
+- `casa-orchestrator` escolhe o próximo card em `Prioridades` e dispara Dev → Review → Report → git/PR
 - Um card por vez; sem parallel entre cards
+- Não retomar cards em `Doing` (branch local do Dev) nesta rotina
 - `casa-platforms` para Notion/Figma/Supabase/GitHub/Netlify/Hostinger (senhas no personal store `casadobud-acessos.md`)
-- `casa-code-reviewer` antes de marcar `Doing`
+- `casa-code-reviewer` antes de marcar `Doing` / abrir PR
 - `casa-status-reporter` resume status/bloqueios ao usuário
 
 ## Autonomia
 
+### Fora de `/tocar-board`
+
 - Pode: ler Notion/Figma/GitHub/Supabase, explorar código, implementar, lint/testes, preparar commit
-- **Sempre pedir permissão explícita antes de `git push` e antes de criar/abrir PR**
+- Pedir permissão explícita antes de `git push` e de criar/abrir PR
 - Commit só quando o usuário pedir
-- Nunca `--force` em branches protegidas; nunca `--no-verify`
+
+### Em `/tocar-board` (autorizado pelo comando)
+
+- Pode criar branch, commit, push e abrir PR **sem** pedir de novo
+- **Não** merge/close/delete de PR
+- Série inteira de `Prioridades`; só parar por dúvida crítica, spec ambígua, Figma UI sem `node-id` ou falta de acesso
+
+Sempre: nunca `--force` em branches protegidas; nunca `--no-verify`.
 
 ## Implementação
 
@@ -37,7 +48,8 @@ Resolver cards do board Notion da Casa do Bud no frontend web `casadobud`, alinh
 - UI: skill `figma-screen-from-design`; sem Figma/`node-id` em card visual → parar e pedir
 - Seguir `project-conventions` (`.tsx` / `.styles.ts` / `.types.ts`, TanStack Query, `@/`)
 - Comentários Notion com prefixo `Message from AI:`
-- Após código pronto + review ok: `Status` → `Doing` (nunca `Done` sozinho)
+- Após código pronto + review ok (+ PR se `/tocar-board`): `Status` → `Doing`
+- `Releasing/Testing` só após publicação (não nesta rotina); nunca `Done` sozinho
 
 ## Parar e perguntar quando
 

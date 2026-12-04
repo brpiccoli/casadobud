@@ -21,10 +21,12 @@ Take one Notion card and implement the frontend changes with minimal diff, match
    - Tokens/theme Bud; reuse `components/ui` and existing layout
 6. **Verify**: lint clean on touched files; focused tests if they exist.
 7. Hand off to review (`casa-code-reviewer`). After review OK:
-   - `Status` → `Doing`
-   - Comment `Message from AI:` with what landed / what was out of scope
+   - If `/tocar-board` (or git already authorized): branch → commit → push → open PR (never merge/close). Include PR URL in the Notion comment.
+   - Else: commit/push/PR only if the user asked.
+   - `Status` → `Doing` (not `Releasing/Testing`; that is post-publish)
+   - Comment `Message from AI:` with what landed / out of scope / branch / PR
 
-8. **Stop gates**: commit only if user asks; always ask before push/PR. Never auto-`Done`.
+8. **Stop gates**: never auto-`Done`; never close/merge PRs. Outside `/tocar-board`, ask before push/PR.
 
 ## Guardrails
 
