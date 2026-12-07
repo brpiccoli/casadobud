@@ -3,6 +3,7 @@ import {
   applyLayoutChange,
   clampLayout,
   findPlacement,
+  isAtMinSize,
   layoutsOverlap,
 } from './charts.layout';
 import { buildDashboardChartsMock } from './charts.mocks';
@@ -40,8 +41,10 @@ describe('charts.layout', () => {
     expect(layoutsOverlap(moved!.layout, fila!.layout)).toBe(false);
   });
 
-  it('mantém o card entre 3 e 12 colunas e entre 2 e 8 linhas ao redimensionar', () => {
-    expect(clampLayout({ x: 0, y: 0, w: 1, h: 1 }, 'bar')).toEqual({ x: 0, y: 0, w: 3, h: 2 });
+  it('aplica o mínimo por tipo ao redimensionar (linha/barras 4×3, donut 3×3, KPI 2×2)', () => {
+    expect(clampLayout({ x: 0, y: 0, w: 1, h: 1 }, 'bar')).toEqual({ x: 0, y: 0, w: 4, h: 3 });
+    expect(clampLayout({ x: 0, y: 0, w: 1, h: 1 }, 'donut')).toEqual({ x: 0, y: 0, w: 3, h: 3 });
+    expect(clampLayout({ x: 0, y: 0, w: 1, h: 1 }, 'kpi')).toEqual({ x: 0, y: 0, w: 2, h: 2 });
     expect(clampLayout({ x: 0, y: 0, w: 20, h: 20 }, 'line')).toEqual({
       x: 0,
       y: 0,
@@ -50,8 +53,9 @@ describe('charts.layout', () => {
     });
   });
 
-  it('deixa o KPI ficar mais baixo que os demais tipos', () => {
-    expect(clampLayout({ x: 0, y: 0, w: 4, h: 1 }, 'kpi').h).toBe(1);
-    expect(clampLayout({ x: 0, y: 0, w: 4, h: 1 }, 'line').h).toBe(2);
+  it('marca o layout no mínimo do tipo', () => {
+    expect(isAtMinSize({ x: 0, y: 0, w: 4, h: 3 }, 'line')).toBe(true);
+    expect(isAtMinSize({ x: 0, y: 0, w: 8, h: 3 }, 'line')).toBe(true);
+    expect(isAtMinSize({ x: 0, y: 0, w: 8, h: 4 }, 'line')).toBe(false);
   });
 });

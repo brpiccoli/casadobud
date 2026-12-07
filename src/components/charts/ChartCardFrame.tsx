@@ -15,6 +15,7 @@ export function ChartCardFrame({
   title,
   tag,
   menu,
+  headerExtra,
   footer,
   footerMeta,
   children,
@@ -26,6 +27,8 @@ export function ChartCardFrame({
   highlighted = false,
   selected = false,
   dragging = false,
+  atMinSize = false,
+  minSizeHint,
   dragHandle,
   resizeHandle,
   onSelect,
@@ -37,7 +40,7 @@ export function ChartCardFrame({
   return (
     <article
       className={cn(
-        chartCardFrameVariants({ editing, highlighted, selected, dragging }),
+        chartCardFrameVariants({ editing, highlighted, selected, dragging, atMinSize }),
         className,
       )}
       onClick={onSelect}
@@ -47,6 +50,7 @@ export function ChartCardFrame({
         {dragHandle}
         {tag}
         <h3 className={styles.title}>{title}</h3>
+        {headerExtra}
         {menu}
       </header>
       <div className={cn(styles.body, bodyClassName)}>{children}</div>
@@ -67,6 +71,7 @@ export function ChartCardFrame({
         )
       ) : null}
       {scopeLabel ? <p className={styles.scope}>Categoria: {scopeLabel}</p> : null}
+      {minSizeHint}
       {resizeHandle}
     </article>
   );

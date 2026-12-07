@@ -7,7 +7,12 @@ import {
   PRESETS_WITHOUT_GROUP_FILTER,
 } from './charts.constants';
 import { findPlacement, sizeForKind } from './charts.layout';
-import type { DashboardChart, DashboardPeriod, KpiTrend } from './charts.types';
+import type {
+  CardDensePeriod,
+  DashboardChart,
+  DashboardPeriod,
+  KpiTrend,
+} from './charts.types';
 
 const PERIOD_VALUE_SCALE: Record<DashboardPeriod, number> = {
   last7Days: 0.88,
@@ -154,6 +159,34 @@ function scaleChartValues(chart: DashboardChart, scale: number): DashboardChart 
   };
 }
 
+export function densePeriodToDashboard(period: CardDensePeriod): DashboardPeriod {
+  if (period === '7d') return 'last7Days';
+  if (period === '90d') return 'last90Days';
+  if (period === 'all') return 'season';
+  return 'last30Days';
+}
+
+export function agrupamentoHintForDensePeriod(period: CardDensePeriod): string | undefined {
+  if (period === '90d' || period === 'all') return 'agrupado por semana';
+  return undefined;
+}
+
+export function setChartDensePeriod(
+  charts: DashboardChart[],
+  chartId: string,
+  densePeriod: CardDensePeriod,
+): DashboardChart[] {
+  return charts.map((chart) => {
+    if (chart.id !== chartId) return chart;
+    return {
+      ...chart,
+      densePeriod,
+      usaPeriodoGlobal: false,
+      agrupamentoHint: agrupamentoHintForDensePeriod(densePeriod),
+    };
+  });
+}
+
 export function applyPeriodToChart(chart: DashboardChart, period: DashboardPeriod): DashboardChart {
   const scaled = scaleChartValues(chart, PERIOD_VALUE_SCALE[period]);
   if (period !== 'last7Days') return scaled;
@@ -165,7 +198,13 @@ export function applyPeriodToCharts(
   charts: DashboardChart[],
   period: DashboardPeriod,
 ): DashboardChart[] {
-  return charts.map((chart) => applyPeriodToChart(chart, period));
+  return charts.map((chart) => {
+    if (chart.densePeriod !== undefined) {
+      return applyPeriodToChart(chart, densePeriodToDashboard(chart.densePeriod));
+    }
+    if (chart.usaPeriodoGlobal === false) return chart;
+    return applyPeriodToChart(chart, period);
+  });
 }
 
 export function acceptsGroupFilter(chart: DashboardChart): boolean {

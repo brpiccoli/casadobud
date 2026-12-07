@@ -3,6 +3,7 @@ import {
   acceptsGroupFilter,
   applyGroupsToCharts,
   applyPeriodToChart,
+  applyPeriodToCharts,
   categoryFilterLabel,
   duplicateChart,
   insertAfter,
@@ -10,6 +11,7 @@ import {
   removeChart,
   renameChart,
   restoreChart,
+  setChartDensePeriod,
 } from './charts.utils';
 
 describe('charts.utils', () => {
@@ -109,6 +111,32 @@ describe('charts.utils', () => {
       expect(categoryFilterLabel([])).toBe('Todas');
       expect(categoryFilterLabel(['Sub-17'])).toBe('Sub-17');
       expect(categoryFilterLabel(['Sub-17', 'Sub-20'])).toBe('2 categorias');
+    });
+  });
+
+  describe('período denso do card reagrupado', () => {
+    const seriesCharts = buildDefaultDashboard({ trilha: 'clube', papel: 'gestao' });
+
+    it('grava a escolha no card e deixa de seguir o período global', () => {
+      const bar = seriesCharts.find((chart) => chart.kind === 'bar')!;
+      const next = setChartDensePeriod([bar], bar.id, '90d');
+      expect(next[0]).toMatchObject({
+        densePeriod: '90d',
+        usaPeriodoGlobal: false,
+        agrupamentoHint: 'agrupado por semana',
+      });
+    });
+
+    it('reconsulta o card pelo período denso sem afetar os demais', () => {
+      const source = seriesCharts.find((chart) => chart.kind === 'bar')!;
+      const otherSource = seriesCharts.find((chart) => chart.kind === 'area')!;
+      const withDense = setChartDensePeriod([source, otherSource], source.id, '7d');
+      const viewed = applyPeriodToCharts(withDense, 'last90Days');
+      const dense = viewed.find((chart) => chart.id === source.id)!;
+      const other = viewed.find((chart) => chart.id === otherSource.id)!;
+
+      expect(dense).toEqual(applyPeriodToChart(withDense[0], 'last7Days'));
+      expect(other).toEqual(applyPeriodToChart(otherSource, 'last90Days'));
     });
   });
 });
