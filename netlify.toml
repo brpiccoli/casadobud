@@ -5,7 +5,14 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# SPA (React Router): todas as rotas caem no index.html
+# Hashed Vite chunks: missing files must 404 (never SPA HTML 200).
+[[redirects]]
+  from = "/assets/*"
+  to = "/assets-not-found"
+  status = 404
+  force = false
+
+# SPA (React Router): demais rotas caem no index.html
 [[redirects]]
   from = "/*"
   to = "/index.html"
