@@ -48,4 +48,10 @@ export const foundationsStyles = {
   axisWidthLabel: 'text-meta text-foreground-subtle',
   axisCard: 'h-[280px] max-w-full',
   skeletonRow: 'flex flex-col gap-2',
+
+  digitandoStack: 'flex flex-col items-start gap-4',
+  digitandoRow: 'flex items-center gap-3',
+  budMark:
+    'flex size-7 shrink-0 items-center justify-center rounded-[14px] bg-mint-soft font-heading text-[15px] text-mint-ink',
+  resumoStack: 'flex flex-col gap-5',
 } as const;
