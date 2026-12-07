@@ -15,8 +15,10 @@ export const COLOR_SWATCHES: ColorSwatch[] = [
   { label: 'taupe', cssVar: '--taupe', className: 'bg-taupe' },
   { label: 'alert · red', cssVar: '--alert-red', className: 'bg-alert-red' },
   { label: 'alert · amber', cssVar: '--alert-amber', className: 'bg-alert-amber' },
+  { label: 'alert · orange', cssVar: '--alert-orange', className: 'bg-alert-orange' },
   { label: 'alert · blue', cssVar: '--alert-blue', className: 'bg-alert-blue' },
   { label: 'alert · gray', cssVar: '--alert-gray', className: 'bg-alert-gray' },
+  { label: 'semaforo · verde', cssVar: '--semaforo-green', className: 'bg-semaforo-green' },
 ];
 
 export const TYPE_SCALE: TypeSample[] = [

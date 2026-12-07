@@ -13,6 +13,7 @@ import { resolveGraphSpec, splitMessageParagraphs } from '@/features/chat/chat.u
 
 import { ChatAttachmentChip } from './ChatAttachmentChip';
 import { ChatInlineChart } from './ChatInlineChart';
+import { Digitando } from './Digitando';
 import { chatThreadStyles as styles } from './ChatThread.styles';
 import type { ChatThreadMessageProps, ChatThreadProps } from './ChatThread.types';
 
@@ -58,7 +59,16 @@ function ChatThreadMessage({
       : [];
   });
 
-  if (!message.text.trim() && charts.length === 0) return null;
+  if (!message.text.trim() && charts.length === 0) {
+    if (message.status === 'streaming') {
+      return (
+        <li className={styles.bud}>
+          <Digitando variant="com_rotulo" rotulo="Montando a resposta" />
+        </li>
+      );
+    }
+    return null;
+  }
 
   const alternatives = message.alternatives ?? [];
   const [lead, ...rest] = paragraphs;
