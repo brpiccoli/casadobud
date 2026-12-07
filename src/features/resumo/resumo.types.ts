@@ -21,6 +21,10 @@ export interface ResumoSerieMini {
   pontos: number[];
   /** Faixa do “normal” (preenchimento em acento a 12%). */
   banda?: { min: number; max: number };
+  /** Frase leiga sob o mini gráfico (Visão do atleta). */
+  frase?: string;
+  /** Texto do “o que é isso?” (tooltip). */
+  explicacao?: string;
 }
 
 export interface ResumoTopicoItem {

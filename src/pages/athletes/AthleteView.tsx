@@ -6,6 +6,10 @@ import { toast } from 'sonner';
 import { AthleteCheckinsCard } from '@/components/athletes/AthleteCheckinsCard';
 import { AthleteInterventionsCard } from '@/components/athletes/AthleteInterventionsCard';
 import { AthleteRadarCard } from '@/components/athletes/AthleteRadarCard';
+import {
+  AthleteResumoHeaderButton,
+  AthleteResumoPanel,
+} from '@/components/athletes/AthleteResumoPanel';
 import { AthleteRevokedPanel } from '@/components/athletes/AthleteRevokedPanel';
 import { AthleteTimelineCard } from '@/components/athletes/AthleteTimelineCard';
 import type { AthleteCardMenuItem } from '@/components/athletes/AthleteCards.types';
@@ -28,6 +32,8 @@ import {
 import { rosterTitle } from '@/features/roster/roster.utils';
 import {
   useAthleteClinicalQuery,
+  useAthleteResumosQuery,
+  useGenerateAthleteResumoMutation,
   useRegisterInterventionMutation,
 } from '@/hooks/useAthleteClinical';
 
@@ -51,6 +57,17 @@ function pendingLabelsFor(participanteId: string): string[] {
   return labels;
 }
 
+function alertChipTone(
+  alertas: Array<{ nivel: string; reaberturaN?: number }>,
+): 'warning' | 'danger' {
+  const first = alertas[0];
+  if (!first) return 'warning';
+  if (first.nivel === 'vermelho' || first.nivel === 'vermelho_urgente' || (first.reaberturaN ?? 0) > 0) {
+    return 'danger';
+  }
+  return 'warning';
+}
+
 export function AthleteView() {
   const { participanteId = '' } = useParams();
   const location = useLocation();
@@ -59,10 +76,19 @@ export function AthleteView() {
   const state = (location.state as AthleteViewLocationState | null) ?? {};
   const [dialogOpen, setDialogOpen] = useState(false);
   const [prescribeOpen, setPrescribeOpen] = useState(false);
+  const [activeResumoId, setActiveResumoId] = useState<string | null>(null);
+  const [resumoPinned, setResumoPinned] = useState(false);
   const query = useAthleteClinicalQuery(participanteId);
+  const resumosQuery = useAthleteResumosQuery(participanteId);
   const registerIntervention = useRegisterInterventionMutation(participanteId);
+  const generateResumo = useGenerateAthleteResumoMutation(participanteId);
   const data = query.data ?? null;
   const now = useMemo(() => new Date(query.dataUpdatedAt), [query.dataUpdatedAt]);
+  const resumos = resumosQuery.data ?? [];
+  const resolvedResumoId =
+    resumoPinned && activeResumoId && resumos.some((item) => item.id === activeResumoId)
+      ? activeResumoId
+      : (resumos[0]?.id ?? null);
 
   useEffect(() => {
     if (trilha !== 'clube' && participanteId) {
@@ -130,6 +156,26 @@ export function AthleteView() {
     );
   };
 
+  const runGenerateResumo = () => {
+    generateResumo.mutate(undefined, {
+      onSuccess: (entry) => {
+        if (!entry) {
+          toast.error('Não foi possível gerar o resumo.');
+          return;
+        }
+        setActiveResumoId(entry.id);
+        setResumoPinned(false);
+        toast.success(`Resumo versão ${entry.version} pronto.`);
+      },
+      onError: () => toast.error('Não foi possível gerar o resumo.'),
+    });
+  };
+
+  const selectResumoVersion = (id: string) => {
+    setActiveResumoId(id);
+    setResumoPinned(true);
+  };
+
   if (vinculoRevogadoEm && vinculoRevogado) {
     const revokedMeta = buildParticipantRevokedView(participante.id);
     return (
@@ -175,17 +221,33 @@ export function AthleteView() {
               </span>
             ) : null}
             {alertasAbertos.length > 0 ? (
-              <span className={athleteChipVariants({ tone: 'warning' })}>
+              <span className={athleteChipVariants({ tone: alertChipTone(alertasAbertos) })}>
                 {formatOpenAlertChip(alertasAbertos)}
               </span>
             ) : null}
           </div>
         </div>
-        <Button className={styles.cta} onClick={() => setDialogOpen(true)}>
-          <Check aria-hidden />
-          Registrar intervenção
-        </Button>
+        <div className={styles.actions}>
+          <AthleteResumoHeaderButton
+            disabled={generateResumo.isPending}
+            onClick={runGenerateResumo}
+          />
+          <Button className={styles.cta} onClick={() => setDialogOpen(true)}>
+            <Check aria-hidden />
+            Registrar intervenção
+          </Button>
+        </div>
       </header>
+
+      {resumos.length > 0 ? (
+        <AthleteResumoPanel
+          versions={resumos}
+          activeId={resolvedResumoId}
+          isGenerating={generateResumo.isPending}
+          onGenerate={runGenerateResumo}
+          onSelectVersion={selectResumoVersion}
+        />
+      ) : null}
 
       <div className={styles.grid}>
         <div className={styles.timeline}>

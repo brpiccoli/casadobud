@@ -2,6 +2,12 @@ import { CircleAlert, Info, TriangleAlert } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import type { ResumoBloco, ResumoSemaforoNivel } from '@/features/resumo/resumo.types';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 import {
   resumoDestaqueVariants,
@@ -75,6 +81,37 @@ function TopicosBlock({
   );
 }
 
+function SerieMiniBlock({
+  bloco,
+  isAtleta,
+}: {
+  bloco: Extract<ResumoBloco, { tipo: 'serie_mini' }>;
+  isAtleta: boolean;
+}) {
+  return (
+    <div className={cn(styles.section, !isAtleta && styles.bodyChatMidItem)}>
+      {isAtleta ? <h3 className={styles.sectionTitle}>{bloco.serie.titulo}</h3> : null}
+      <ResumoSerieMini serie={isAtleta ? { ...bloco.serie, titulo: '' } : bloco.serie} />
+      {bloco.serie.frase ? <p className={styles.serieFrase}>{bloco.serie.frase}</p> : null}
+      {bloco.serie.explicacao ? (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" className={styles.serieHelp}>
+                <Info className="size-[13px]" aria-hidden />
+                o que é isso?
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="max-w-xs text-left">
+              {bloco.serie.explicacao}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ) : null}
+    </div>
+  );
+}
+
 function renderBloco(bloco: ResumoBloco, key: string, isAtleta: boolean) {
   switch (bloco.tipo) {
     case 'kpi':
@@ -92,12 +129,7 @@ function renderBloco(bloco: ResumoBloco, key: string, isAtleta: boolean) {
     case 'semaforo':
       return <SemaforoBlock key={key} titulo={bloco.titulo} itens={bloco.itens} />;
     case 'serie_mini':
-      return (
-        <div key={key} className={cn(styles.section, !isAtleta && styles.bodyChatMidItem)}>
-          {isAtleta ? <h3 className={styles.sectionTitle}>{bloco.serie.titulo}</h3> : null}
-          <ResumoSerieMini serie={isAtleta ? { ...bloco.serie, titulo: '' } : bloco.serie} />
-        </div>
-      );
+      return <SerieMiniBlock key={key} bloco={bloco} isAtleta={isAtleta} />;
     case 'topicos':
       return (
         <div key={key} className={cn(!isAtleta && styles.bodyChatMidItem)}>
@@ -118,7 +150,7 @@ function renderBloco(bloco: ResumoBloco, key: string, isAtleta: boolean) {
   }
 }
 
-export function Resumo({ spec, className }: ResumoProps) {
+export function Resumo({ spec, className, headerAction, footerAction }: ResumoProps) {
   const layout = spec.layout ?? 'chat';
   const isAtleta = layout === 'atleta';
   const tag = spec.tag ?? 'Resumo';
@@ -139,9 +171,14 @@ export function Resumo({ spec, className }: ResumoProps) {
     <article
       className={cn(styles.root, isAtleta ? styles.rootAtleta : styles.rootChat, className)}
     >
-      <header className={styles.header}>
+      <header className={isAtleta ? styles.headerAtleta : styles.header}>
         <span className={styles.tag}>{tag}</span>
-        <h2 className={isAtleta ? styles.titleAtleta : styles.title}>{spec.titulo}</h2>
+        {isAtleta ? (
+          <h2 className={cn(styles.titleAtleta, styles.headerTitleGrow)}>{spec.titulo}</h2>
+        ) : (
+          <h2 className={styles.title}>{spec.titulo}</h2>
+        )}
+        {headerAction}
       </header>
 
       {kpiBlocks.map((bloco, index) => renderBloco(bloco, `kpi-${index}`, isAtleta))}
@@ -163,7 +200,12 @@ export function Resumo({ spec, className }: ResumoProps) {
 
       {destaqueBlocks.map((bloco, index) => renderBloco(bloco, `destaque-${index}`, isAtleta))}
 
-      {spec.rodape ? <footer className={styles.footer}>{spec.rodape}</footer> : null}
+      {spec.rodape || footerAction ? (
+        <footer className={footerAction ? styles.footerRow : styles.footer}>
+          {spec.rodape ? <span>{spec.rodape}</span> : <span />}
+          {footerAction ? <div className={styles.footerAction}>{footerAction}</div> : null}
+        </footer>
+      ) : null}
     </article>
   );
 }

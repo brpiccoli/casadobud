@@ -6,9 +6,15 @@ export const resumoStyles = {
   rootAtleta: 'max-w-none',
 
   header: 'flex flex-col gap-2',
+  headerAtleta: 'flex flex-wrap items-center gap-2.5',
+  headerTitleGrow: 'min-w-0 flex-1 overflow-hidden',
   tag: 'inline-flex w-fit items-center rounded-full bg-mint/12 px-3 py-[5px] text-[10.5px] font-semibold tracking-[0.14em] text-mint-ink uppercase',
   title: 'font-heading text-[20px] leading-normal text-foreground',
-  titleAtleta: 'font-heading text-[17px] leading-normal text-foreground',
+  titleAtleta: 'truncate text-[14.5px] font-medium leading-normal text-foreground',
+  serieFrase: 'text-[13px] leading-[19px] text-muted-foreground',
+  serieHelp: 'mt-1 inline-flex items-center gap-1 text-[12px] leading-[19px] text-muted-foreground underline decoration-solid underline-offset-2',
+  footerRow: 'flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3',
+  footerAction: 'text-[12.5px] leading-normal text-mint-ink',
 
   kpiGrid: 'grid grid-cols-1 gap-2.5 sm:grid-cols-3',
   kpiCard: 'flex flex-col gap-0.5 rounded-[14px] bg-background px-3.5 py-3',

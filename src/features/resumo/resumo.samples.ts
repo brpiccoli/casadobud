@@ -62,6 +62,10 @@ export const RESUMO_ATLETA_SAMPLE: ResumoSpec = {
         titulo: 'O que mudou',
         pontos: [28, 27, 26, 24, 22, 21, 20, 19, 18, 17, 18, 17, 16, 15, 16, 15, 14, 15, 14, 13, 14],
         banda: { min: 22, max: 30 },
+        frase:
+          'Desde a lesão de 12/ago, o bem-estar dele está abaixo do habitual há 6 respostas seguidas.',
+        explicacao:
+          'Comparamos com o normal dele (últimas respostas válidas). “Bem abaixo” equivale a z menor que −1,5.',
       },
     },
     {

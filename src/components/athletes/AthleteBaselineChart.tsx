@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Info } from 'lucide-react';
 import {
   Line,
   LineChart,
@@ -11,7 +12,18 @@ import {
 } from 'recharts';
 
 import { ChartTooltipContent } from '@/components/charts/ChartTooltip';
-import { computeBaselineBand, formatBaselineHighlight } from '@/features/athletes/athletes.utils';
+import {
+  Tooltip as UiTooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { translateZPhrase } from '@/features/athletes/athletes.resumo';
+import {
+  computeBaselineBand,
+  formatBaselineHighlight,
+  formatZ,
+} from '@/features/athletes/athletes.utils';
 import { CHART_COLORS } from '@/features/charts/charts.constants';
 
 import { athleteCardsStyles as styles } from './AthleteCards.styles';
@@ -104,6 +116,24 @@ export function AthleteBaselineChart({ baseline }: AthleteBaselineChartProps) {
         {diasAbaixo > 0 ? (
           <span className={styles.captionHighlight}>
             {formatBaselineHighlight(diasAbaixo, band.z)}
+            <TooltipProvider>
+              <UiTooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="ml-1.5 inline-flex items-center gap-1 align-middle text-[11px] text-muted-foreground underline"
+                    aria-label="O que é o z da linha de base"
+                  >
+                    <Info className="size-3" aria-hidden />
+                    o que é isso?
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-xs text-left">
+                  z {formatZ(band.z)} significa “{translateZPhrase(band.z)}” em relação ao normal
+                  dele (últimas respostas válidas).
+                </TooltipContent>
+              </UiTooltip>
+            </TooltipProvider>
           </span>
         ) : (
           <span>Dentro do habitual</span>
