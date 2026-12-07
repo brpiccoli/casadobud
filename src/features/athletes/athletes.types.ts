@@ -72,6 +72,8 @@ export interface AthleteBaseline {
   serie: number[];
   /** Rótulo do primeiro dia da série (ex.: "21 set"). */
   inicioLabel: string;
+  /** Flag explícita de contexto pós-lesão (não inferir do mês "ago"). */
+  injuryFlag?: boolean;
 }
 
 export interface AthletePrescricao {

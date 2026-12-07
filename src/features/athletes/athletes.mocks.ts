@@ -26,14 +26,15 @@ const RAFAEL_TIMELINE: AthleteTimelinePoint[] = [
   { id: 'j4', label: 'Fim · out', phq9: 11, gad7: 8 },
 ];
 
+/** Ordem canônica (Retrato / Scores 04/12): ansiedade → … → trauma → substâncias. */
 const DEFAULT_RADAR: AthleteRadarPoint[] = [
   { dominio: 'Ansiedade', atual: 62, anterior: 48 },
   { dominio: 'Depressão', atual: 55, anterior: 40 },
   { dominio: 'Sono', atual: 70, anterior: 52 },
   { dominio: 'Alimentação', atual: 30, anterior: 28 },
   { dominio: 'Álcool', atual: 40, anterior: 35 },
+  { dominio: 'Trauma', atual: 22, anterior: 18 },
   { dominio: 'Substâncias', atual: 25, anterior: 20 },
-  { dominio: 'TEPT', atual: 22, anterior: 18 },
 ];
 
 /** 21 dias de base (média ≈ 24,2 · DP ≈ 1,5) e 6 dias abaixo (z ≈ −1,8). */

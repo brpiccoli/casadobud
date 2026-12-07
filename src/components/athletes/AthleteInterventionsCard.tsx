@@ -63,6 +63,12 @@ export function AthleteInterventionsCard({
                     {alerta.origemLabel}
                     {alerta.slaLabel ? ` · ${alerta.slaLabel}` : null}
                   </p>
+                  {alerta.encerramentoAnterior ? (
+                    <p className={styles.rowDetail}>
+                      reaberto após {alerta.encerramentoAnterior.forma.toLowerCase()} ·{' '}
+                      {alerta.encerramentoAnterior.dataLabel}
+                    </p>
+                  ) : null}
                   {onRegistrarIntervencao ? (
                     <button
                       type="button"

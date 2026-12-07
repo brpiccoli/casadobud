@@ -14,6 +14,28 @@
   --animate-orb-breathe: orb-breathe 3.2s ease-in-out infinite;
   --animate-orb-talk: orb-talk 0.9s ease-in-out infinite;
   --animate-caret: caret 1s steps(1) infinite;
+  --animate-digitando: digitando 1.2s ease-in-out infinite;
+  --animate-digitando-pulse: digitando-pulse 1.2s ease-in-out infinite;
+
+  @keyframes digitando {
+    0%,
+    100% {
+      transform: translateY(-3px);
+    }
+    50% {
+      transform: translateY(3px);
+    }
+  }
+
+  @keyframes digitando-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
 
   @keyframes orb-deep {
     0%,
@@ -176,10 +198,13 @@
   --color-alert-red-foreground: var(--alert-red-foreground);
   --color-alert-amber: var(--alert-amber);
   --color-alert-amber-foreground: var(--alert-amber-foreground);
+  --color-alert-orange: var(--alert-orange);
+  --color-alert-orange-foreground: var(--alert-orange-foreground);
   --color-alert-blue: var(--alert-blue);
   --color-alert-blue-foreground: var(--alert-blue-foreground);
   --color-alert-gray: var(--alert-gray);
   --color-alert-gray-foreground: var(--alert-gray-foreground);
+  --color-semaforo-green: var(--semaforo-green);
   --color-overlay: var(--overlay);
   --color-glow: var(--glow);
 
@@ -238,5 +263,17 @@
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+@layer components {
+  .digitando-dot {
+    animation: digitando 1.2s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .digitando-dot {
+      animation: digitando-pulse 1.2s ease-in-out infinite !important;
+    }
   }
 }
