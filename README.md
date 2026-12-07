@@ -15,7 +15,7 @@ cp .env.example .env.local   # preencha com a URL e a publishable key do Supabas
 npm run dev
 ```
 
-O login usa as contas do Supabase do app. Só entram os emails listados em `VITE_ALLOWED_EMAILS` (separados por vírgula; vazio libera qualquer conta). É uma trava apenas no front, provisória até existir o cadastro de staff no banco.
+O login usa as contas do Supabase do app. Só entram os emails listados em `VITE_ALLOWED_EMAILS` (separados por vírgula; vazio libera qualquer conta), mais `suporte@falecombud.com.br` (ops Bud, sempre liberado no front). É uma trava provisória no front; no banco a conta também precisa de `casadobud.membro` ativo.
 
 E-mail de recuperação (marca `acesso@falecombud.com.br`, templates PT-BR): ver `docs/supabase-auth-email.md` e `supabase/templates/`. SMTP Resend + colar templates no Dashboard Auth exigem passo humano no console.
 
