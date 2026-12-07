@@ -115,6 +115,25 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
     const validation = validateGraphSpec(spec, allowedCategories(context));
     if (!validation.ok) return { ok: false, outcome: failure(nome, validation) };
 
+    if (validation.spec.fonte === 'anexo') {
+      // Série do anexo já foi lida no servidor (ler_anexo); o card mostra placeholder local.
+      return {
+        ok: true,
+        spec: {
+          ...validation.spec,
+          series: [
+            {
+              id: 'anexo',
+              rotulo: validation.spec.titulo || 'Anexo',
+              categoria: validation.spec.categoria[0] ?? 'elenco_todo',
+              pontos: [],
+              resumo: { valor: 0, variacao: 0 },
+            },
+          ],
+        },
+      };
+    }
+
     if (isCheckinSource(validation.spec) && validation.spec.checkin) {
       if (!deps.checkin) {
         return {
@@ -206,7 +225,16 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
       return success('ajustar_grafico', { id, versao: prepared.spec.versao });
     },
     salvar_grafico: async ({ id }, context) => {
-      if (!findDraft(id)) return notFound('salvar_grafico', id);
+      const draft = findDraft(id);
+      if (!draft) return notFound('salvar_grafico', id);
+      const spec = getActiveSpec(draft);
+      if (spec?.fonte === 'anexo') {
+        return failure('salvar_grafico', {
+          ok: false,
+          erro: 'anexo_nao_salvavel',
+          mensagem: 'O anexo vale só nesta conversa e não pode ir para o dashboard.',
+        });
+      }
 
       if (context.confirmacao_pendente?.grafico_id !== id) {
         store.updateThread(deps.threadKey, { pendingConfirmation: buildPendingConfirmation(id) });
@@ -270,15 +298,22 @@ export function createBudToolExecutor(deps: BudToolExecutorDeps): BudGraphAction
       });
       return success('registrar_intervencao', { acao_id: acaoId, status: 'aguardando_confirmacao' });
     },
-    ferramenta_indisponivel: async ({ motivo, argumentos }) => {
-      const structured =
-        typeof argumentos === 'object' &&
-        argumentos !== null &&
-        'erro' in argumentos &&
-        typeof (argumentos as { erro?: { mensagem_usuario?: unknown } }).erro?.mensagem_usuario ===
-          'string'
-          ? (argumentos as { erro: { mensagem_usuario: string } }).erro.mensagem_usuario
+    ferramenta_indisponivel: async ({ ferramenta, motivo, argumentos }) => {
+      const payload =
+        typeof argumentos === 'object' && argumentos !== null
+          ? (argumentos as {
+              erro?: { mensagem_usuario?: unknown };
+              resultado?: { ok?: unknown };
+            })
           : null;
+      if (payload?.resultado && payload.resultado.ok === true) {
+        return success('ferramenta_indisponivel', {
+          ferramenta,
+          resultado: payload.resultado,
+        });
+      }
+      const structured =
+        typeof payload?.erro?.mensagem_usuario === 'string' ? payload.erro.mensagem_usuario : null;
       return failure('ferramenta_indisponivel', {
         ok: false,
         erro:

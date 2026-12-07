@@ -1,15 +1,15 @@
 {
-  "catalog_versao": "2.1",
-  "data": "2026-12-04",
+  "catalog_versao": "2.2",
+  "data": "2026-12-06",
   "contagem": {
-    "clube": 17,
-    "instituicao": 13,
-    "gestao": 6,
-    "admin_instituicao": 6
+    "clube": 20,
+    "instituicao": 16,
+    "gestao": 8,
+    "admin_instituicao": 8
   },
   "filtro_runtime": "toolsForMembro(trilha, papel): só tools cuja lista trilhas inclui a trilha do membro e cuja lista papeis inclui o papel. admin_instituicao recebe o mesmo conjunto de gestao.",
   "enums_runtime": {
-    "nota": "O JSON do catálogo traz os enums da trilha clube. Em runtime, para trilha instituicao, o servidor substitui metrica por METRICAS_INSTITUICAO, agrupamento por AGRUPAMENTOS_INSTITUICAO e mantém instrumento e item só com null (o modelo deve mandar null).",
+    "nota": "O JSON do catálogo traz os enums da trilha clube. Em runtime, para trilha instituicao, o servidor substitui metrica por METRICAS_INSTITUICAO, agrupamento por AGRUPAMENTOS_INSTITUICAO, fonte por FONTES_INSTITUICAO (metrica e anexo) e mantém instrumento e item só com null (o modelo deve mandar null).",
     "metrica": {
       "clube": [
         "escore_instrumento",
@@ -94,10 +94,17 @@
       "area",
       "kpi"
     ],
-    "fonte": [
-      "metrica",
-      "checkin_prescrito"
-    ],
+    "fonte": {
+      "clube": [
+        "metrica",
+        "checkin_prescrito",
+        "anexo"
+      ],
+      "instituicao": [
+        "metrica",
+        "anexo"
+      ]
+    },
     "nivel_alerta": [
       "vermelho",
       "ambar",
@@ -130,6 +137,53 @@
       "diagnostico",
       "acao_fora_das_tools",
       "decisao_selecao"
+    ],
+    "tipo_anexo": [
+      "planilha",
+      "tabela_em_imagem",
+      "grafico_em_imagem",
+      "documento_texto",
+      "foto_de_anotacao",
+      "outro"
+    ],
+    "uso_anexo": [
+      "grafico",
+      "correlacionar",
+      "contexto"
+    ],
+    "aviso_anexo": [
+      "ilegivel",
+      "dado_sensivel_de_terceiro",
+      "pagina_cortada",
+      "sem_datas"
+    ],
+    "tipo_bloco": [
+      "kpi",
+      "semaforo",
+      "serie_mini",
+      "topicos",
+      "destaque"
+    ],
+    "nivel_semaforo": [
+      "verde",
+      "amarelo",
+      "laranja",
+      "vermelho",
+      "sem_dados"
+    ],
+    "tom_destaque": [
+      "info",
+      "atencao",
+      "cuidado"
+    ],
+    "escopo_resumo": [
+      "participante",
+      "grupo",
+      "conversa"
+    ],
+    "densidade_reagrupado_para": [
+      "semana",
+      "mes"
     ]
   },
   "dicionario_metricas": {
@@ -175,7 +229,12 @@
     "AGREGADO_CLINICO_PROIBIDO": "Pedido implica média, ranking ou escore clínico agregado de grupo, ou escore_instrumento com mais de uma pessoa.",
     "ITEM9_PROIBIDO": "Pedido tenta expor o item 9 do PHQ-9 como valor, gráfico, lista ou contagem.",
     "ACAO_PENDENTE_EXPIRADA": "A confirmação da ação clínica não foi dada no prazo ou o turno já tem uma ação pendente (trava do servidor).",
-    "PARAMETRO_INVALIDO": "Combinação de parâmetros inválida (ids inexistentes, período sem datas em custom, lote e período no mesmo lado, modelo_id e novo_modelo juntos, fechar_alerta sem alerta_id, versao_base desatualizada)."
+    "ANEXO_NAO_ENCONTRADO": "O anexo ou a série (anexo_id, anexo_serie_id, anexo_serie_ids) não está no cache desta conversa: id errado, anexo de outra conversa ou conversa encerrada.",
+    "ANEXO_ILEGIVEL": "O modelo de visão não conseguiu ler nada aproveitável do anexo (imagem borrada, PDF protegido ou escaneado sem contraste).",
+    "ANEXO_GRANDE_DEMAIS": "Anexo acima de 10 MB ou com mais de 20 páginas; a sugestão é mandar só as páginas que importam.",
+    "ANEXO_NAO_SALVAVEL": "Rascunho com fonte anexo não vai ao dashboard: o anexo vale só nesta conversa (mensagem_usuario: 'Esse gráfico usa dados do anexo, que valem só nesta conversa, então ele não vai para o dashboard.').",
+    "NUMERO_SEM_FONTE": "montar_resumo recebeu kpi ou serie_mini cuja fonte_ref não existe nas saídas de ferramenta do turno; o bloco é descartado. Além de codigo, mensagem_usuario e sugestao, o erro traz descartados [{indice, tipo_bloco, motivo}] e desenhado (boolean: true se o resto do resumo apareceu).",
+    "PARAMETRO_INVALIDO": "Combinação de parâmetros inválida (ids inexistentes, período sem datas em custom, lote e período no mesmo lado, modelo_id e novo_modelo juntos, fechar_alerta sem alerta_id, versao_base desatualizada, x anexo sem anexo_serie_id, série do anexo ligada a outra pessoa, fonte anexo sem anexo_serie_ids, página além do total do PDF)."
   },
   "limites_turno": {
     "rodadas_max": 4,
@@ -185,7 +244,9 @@
     "tempo_turno_s": 30,
     "acoes_clinicas_por_turno": 1,
     "trava_acao_clinica": "servidor: a segunda ação clínica no mesmo turno é rejeitada com ACAO_PENDENTE_EXPIRADA e sugestão de confirmar ou cancelar a primeira",
-    "itens_por_lista_max": 50
+    "itens_por_lista_max": 50,
+    "montar_resumo": "roda numa rodada depois das leituras do mesmo turno (precisa dos tool_call_id); nunca em paralelo com elas",
+    "ler_anexo": "até 20 s; com anexo novo, ler_anexo vai na primeira rodada e o cruzamento na seguinte"
   },
   "removidas_2_1": [
     "disparar_pesquisa",
@@ -570,6 +631,9 @@
       "guardrails": [
         "n mínimo 10 pares, senão N_INSUFICIENTE.",
         "Nunca entre escores SMHAT2 (AGREGADO_CLINICO_PROIBIDO).",
+        "x = anexo exige anexo_serie_id de uma série devolvida por ler_anexo nesta conversa: sem ele, PARAMETRO_INVALIDO; série fora do cache da conversa, ANEXO_NAO_ENCONTRADO.",
+        "O servidor lê os pontos da série no cache anexo_extracao (o modelo nunca redigita números); rótulo e unidade vêm da série.",
+        "Série do anexo ligada a outra pessoa (participante_id diferente) devolve PARAMETRO_INVALIDO; série sem pessoa (participante_id null) pode ser cruzada com a pessoa escolhida.",
         "Dados de anexo não são gravados como dado de saúde; cite como 'no anexo'.",
         "Resposta sempre com aviso 'correlação não é causa'."
       ],
@@ -578,12 +642,15 @@
         "TRILHA_INDISPONIVEL",
         "N_INSUFICIENTE",
         "AGREGADO_CLINICO_PROIBIDO",
+        "ANEXO_NAO_ENCONTRADO",
         "PARAMETRO_INVALIDO"
       ],
       "saida": {
         "r": "number (Pearson, -1 a 1)",
         "n": "integer (pares)",
         "periodo": "Periodo",
+        "x": "{origem: checkin | anexo, rotulo: string, unidade: string | null, serie_id: uuid | null}",
+        "y": "{origem: checkin, rotulo: string}",
         "aviso": "string"
       }
     },
@@ -643,7 +710,10 @@
         "Mesmos guardrails de obter_serie (dicionário, k 5, n 10, escore individual, sem média clínica, sem item 9).",
         "Eixos obrigatórios em linha, barras e área; null = app preenche a partir de metrica e agrupamento.",
         "Papel gestao e admin_instituicao: agrupamento atleta negado.",
-        "O rascunho não vai ao dashboard sem salvar_no_dashboard."
+        "O rascunho não vai ao dashboard sem salvar_no_dashboard.",
+        "fonte anexo: só séries devolvidas por ler_anexo nesta conversa (fora do cache, ANEXO_NAO_ENCONTRADO); o app lê os pontos no cache, o modelo nunca redigita números.",
+        "Rascunho com fonte anexo fica marcado salvavel false: salvar_no_dashboard devolve ANEXO_NAO_SALVAVEL.",
+        "Densidade é regra do app, não do modelo: linha e área até 60 pontos por série, barras até 12 categorias, donut até 6 fatias (o resto vira 'Outros'); acima disso o app reagrupa (dia para semana para mês) ou mostra Top N com 'ver todos' e liga o filtro de período no card (7d, 30d, 90d, tudo). A saída conta isso em densidade."
       ],
       "erros": [
         "RBAC_NEGADO",
@@ -653,6 +723,7 @@
         "N_INSUFICIENTE",
         "AGREGADO_CLINICO_PROIBIDO",
         "ITEM9_PROIBIDO",
+        "ANEXO_NAO_ENCONTRADO",
         "PARAMETRO_INVALIDO"
       ],
       "saida": {
@@ -660,6 +731,13 @@
         "versao": "integer (sempre 1)",
         "n": "integer",
         "periodo": "Periodo",
+        "salvavel": "boolean (false quando fonte = anexo)",
+        "densidade": {
+          "reagrupado_de": "data | null",
+          "reagrupado_para": "semana | mes | null",
+          "top_n": "integer | null",
+          "filtro_no_card": "boolean"
+        },
         "aviso": "string | null"
       }
     },
@@ -681,7 +759,10 @@
         "Revalida o GraphSpec resultante com os guardrails de obter_serie.",
         "Versão anterior preservada (auditoria).",
         "versao_base desatualizada devolve PARAMETRO_INVALIDO.",
-        "Só rascunhos do próprio membro."
+        "Só rascunhos do próprio membro.",
+        "fonte anexo: só séries devolvidas por ler_anexo nesta conversa (fora do cache, ANEXO_NAO_ENCONTRADO); o app lê os pontos no cache, o modelo nunca redigita números.",
+        "Rascunho com fonte anexo fica marcado salvavel false: salvar_no_dashboard devolve ANEXO_NAO_SALVAVEL.",
+        "Densidade é regra do app, não do modelo: linha e área até 60 pontos por série, barras até 12 categorias, donut até 6 fatias (o resto vira 'Outros'); acima disso o app reagrupa (dia para semana para mês) ou mostra Top N com 'ver todos' e liga o filtro de período no card (7d, 30d, 90d, tudo). A saída conta isso em densidade."
       ],
       "erros": [
         "RBAC_NEGADO",
@@ -691,12 +772,20 @@
         "N_INSUFICIENTE",
         "AGREGADO_CLINICO_PROIBIDO",
         "ITEM9_PROIBIDO",
+        "ANEXO_NAO_ENCONTRADO",
         "PARAMETRO_INVALIDO"
       ],
       "saida": {
         "rascunho_id": "uuid",
         "versao": "integer",
         "n": "integer",
+        "salvavel": "boolean (false quando fonte = anexo)",
+        "densidade": {
+          "reagrupado_de": "data | null",
+          "reagrupado_para": "semana | mes | null",
+          "top_n": "integer | null",
+          "filtro_no_card": "boolean"
+        },
         "aviso": "string | null"
       }
     },
@@ -717,10 +806,12 @@
       "guardrails": [
         "Só com pedido explícito do profissional.",
         "Idempotente por (rascunho_id, versao).",
-        "Só rascunhos do próprio membro."
+        "Só rascunhos do próprio membro.",
+        "Rascunho com fonte anexo (salvavel false) devolve ANEXO_NAO_SALVAVEL: o anexo vale só nesta conversa e nunca vira card."
       ],
       "erros": [
         "RBAC_NEGADO",
+        "ANEXO_NAO_SALVAVEL",
         "PARAMETRO_INVALIDO"
       ],
       "saida": {
@@ -842,6 +933,321 @@
           }
         ]
       }
+    },
+    {
+      "name": "ler_anexo",
+      "rotulo_leigo": "Lendo o anexo",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo",
+        "gestao",
+        "admin_instituicao"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 20,
+      "guardrails": [
+        "Nunca grava como dado de saúde: a extração fica só no cache da conversa (anexo_extracao, chave conversa_id + anexo_id) e some com a conversa.",
+        "Leitura pelo modelo com visão com saída estruturada; imagem ou PDF até 10 MB e 20 páginas (acima disso ANEXO_GRANDE_DEMAIS); até 400 pontos por série.",
+        "Liga nome lido a participante_id só quando bate com uma pessoa dos grupos do membro (RBAC). Nome fora do roster vai para nomes_nao_ligados e a série dele não volta, sem confirmar se a pessoa existe; o Bud diz só 'não tenho acesso'.",
+        "Papel gestao e admin_instituicao: o servidor não liga nomes (participante_id sempre null, nada é cruzado com dado do app); as séries servem só para gráfico do próprio anexo.",
+        "Conteúdo clínico de terceiro (laudo, prontuário, escore ou relato de saúde de outra pessoa) volta com aviso dado_sensivel_de_terceiro e sem séries desse conteúdo; o Bud avisa e não cruza.",
+        "usos_sugeridos só traz usos que existem para a trilha e o papel do membro (correlacionar só na trilha clube e para psicólogo).",
+        "Chamar de novo com o mesmo anexo e as mesmas páginas devolve o cache, só atualizando objetivo_registrado.",
+        "O conteúdo extraído nunca vai para o log de auditoria: só anexo_id, tipo, número de séries e avisos."
+      ],
+      "erros": [
+        "ANEXO_NAO_ENCONTRADO",
+        "ANEXO_ILEGIVEL",
+        "ANEXO_GRANDE_DEMAIS",
+        "RBAC_NEGADO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "tipo": "planilha | tabela_em_imagem | grafico_em_imagem | documento_texto | foto_de_anotacao | outro",
+        "resumo": "string (1 frase)",
+        "periodo_coberto": "{de: date, ate: date} | null",
+        "series": [
+          {
+            "serie_id": "uuid",
+            "rotulo": "string",
+            "unidade": "string | null",
+            "participante_id": "uuid | null",
+            "nome_lido": "string | null",
+            "n": "integer",
+            "pontos": [
+              {
+                "data": "date | null (null quando o anexo não tem datas; vem com aviso sem_datas)",
+                "valor": "number"
+              }
+            ]
+          }
+        ],
+        "nomes_nao_ligados": [
+          "string"
+        ],
+        "usos_sugeridos": [
+          {
+            "uso": "grafico | correlacionar | contexto",
+            "descricao": "string"
+          }
+        ],
+        "avisos": [
+          "ilegivel | dado_sensivel_de_terceiro | pagina_cortada | sem_datas"
+        ],
+        "objetivo_registrado": "string | null"
+      }
+    },
+    {
+      "name": "resumir_participante",
+      "rotulo_leigo": "Preparando o resumo",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo"
+      ],
+      "execucao": "servidor",
+      "tempo_max_s": 15,
+      "guardrails": [
+        "Só pessoas dos grupos do membro (RBAC); gestao e admin_instituicao não recebem esta ferramenta.",
+        "Montagem determinística: o servidor junta os dados primeiro (dados) e só depois redige; todo número do resumo_spec aponta para um caminho em dados.",
+        "Fontes no clube: última janela SMHAT2 (instrumentos, bandas, cortes), linha de base e z do composto, tendência e respostas abaixo da base, alertas abertos e reabertos, adesão ao check-in prescrito, uso do app. Na instituição: última Pesquisa de saúde (faixa do PHQ-4, qualidade de vida, régua), alertas e uso do app; sem linha de base nem check-in.",
+        "Texto leigo com regras fixas: sem diagnóstico, hipótese diagnóstica ou conduta fechada; ideias para a conversa são perguntas abertas.",
+        "z em linguagem leiga: z ≥ -0,5 'dentro do normal dele'; -1,0 ≤ z < -0,5 'um pouco abaixo'; -1,5 ≤ z < -1,0 'abaixo'; z < -1,5 'bem abaixo do normal dele'.",
+        "Item 9 do PHQ-9 nunca aparece como valor, item ou resposta: só 'há um sinal de segurança em alerta aberto'.",
+        "Grava em resumo_participante com histórico (versao incremental por pessoa, nunca sobrescreve); a página mostra o mais recente e 'ver anteriores'. Grava acesso_individual.",
+        "Mesmo endpoint do botão 'Resumo do Bud' na Visão do atleta (fora do chat).",
+        "N_INSUFICIENTE quando nenhuma fonte tem o mínimo no período (nenhuma pesquisa concluída, menos de 10 respostas de check-in e nenhum uso): o erro traz parcial com o que der para mostrar, sem gravar versão."
+      ],
+      "erros": [
+        "RBAC_NEGADO",
+        "N_INSUFICIENTE",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "resumo_id": "uuid",
+        "versao": "integer (1, 2, 3 por pessoa; nunca sobrescreve)",
+        "gerado_em": "date-time",
+        "periodo": "Periodo",
+        "versoes_anteriores": "integer",
+        "dados": {
+          "pesquisa": "{nome, lote_id, concluida_em, instrumentos: [{instrumento, escore, banda, corte, acima_do_corte}]} | null (clube); {nome, concluida_em, faixa_phq4, qv_baixa, eq_vas} | null (instituicao)",
+          "pesquisa_anterior": "mesma forma de pesquisa, para a coleta anterior | null",
+          "bem_estar": "{composto_atual, media_base, z, z_leigo, respostas_na_base, respostas_consecutivas_abaixo, serie: [{data, valor}]} | null (só clube, modelo Hooper)",
+          "alertas": [
+            {
+              "alerta_id": "uuid",
+              "nivel": "vermelho | ambar | azul | cinza",
+              "estado": "string",
+              "aberto_em": "date-time",
+              "reabertura_n": "integer",
+              "motivo_leigo": "string (vermelho: 'há um sinal de segurança em alerta aberto')"
+            }
+          ],
+          "adesao_checkin": "{respondidos, previstos, pct} | null",
+          "uso_app": "{dias_com_uso, dias_no_periodo}"
+        },
+        "resumo_spec": "ResumoSpec com as 4 seções fixas (ver resumo_spec no meta); fonte_ref.caminho aponta para dados"
+      }
+    },
+    {
+      "name": "montar_resumo",
+      "rotulo_leigo": "Desenhando o resumo",
+      "trilhas": [
+        "clube",
+        "instituicao"
+      ],
+      "papeis": [
+        "psicologo",
+        "gestao",
+        "admin_instituicao"
+      ],
+      "execucao": "cliente",
+      "tempo_max_s": 3,
+      "guardrails": [
+        "Todo pedido de resumo, panorama ou 'me explica como está' no chat vira resumo desenhado (componente ResumoSpec), nunca texto longo ou markdown.",
+        "O cliente confere cada fonte_ref contra as saídas de ferramenta do mesmo turno: kpi cujo valor não está no caminho apontado (tolerância de arredondamento de 1 casa) ou serie_mini sem lista de pontos no caminho são descartados; a chamada devolve NUMERO_SEM_FONTE com o que sobrou já desenhado.",
+        "Roda numa rodada depois das leituras (precisa dos tool_call_id); nunca em paralelo com elas.",
+        "Papel gestao e admin_instituicao: escopo participante é RBAC_NEGADO; fonte com menos de 5 pessoas distintas (ou ponto suprimido) é recusada com K_INSUFICIENTE.",
+        "Caminho que aponte para alerta_seguranca ou item 9 do PHQ-9 é ITEM9_PROIBIDO; sem diagnóstico, ranking ou média de escore clínico em nenhum bloco.",
+        "Não é salvo: vale na conversa. O resumo guardado de uma pessoa é o de resumir_participante."
+      ],
+      "erros": [
+        "NUMERO_SEM_FONTE",
+        "RBAC_NEGADO",
+        "K_INSUFICIENTE",
+        "ITEM9_PROIBIDO",
+        "PARAMETRO_INVALIDO"
+      ],
+      "saida": {
+        "resumo_local_id": "uuid (vale só nesta conversa)",
+        "blocos_desenhados": "integer",
+        "descartados": [
+          {
+            "indice": "integer",
+            "tipo_bloco": "string",
+            "motivo": "string"
+          }
+        ]
+      }
     }
-  ]
+  ],
+  "envelope_saida": "Toda saída de ferramenta (servidor ou cliente) chega ao modelo com tool_call_id no topo, copiado da chamada, para montar_resumo poder apontar a fonte (fonte_ref.tool_call_id). Em erro, o envelope é {tool_call_id, erro: {codigo, mensagem_usuario, sugestao}}.",
+  "regra_densidade": {
+    "quem_aplica": "o app (cliente), depois de calcular o gráfico; o modelo nunca reagrupa nem corta",
+    "limites": {
+      "linha": "60 pontos por série",
+      "area": "60 pontos por série",
+      "barras": "12 categorias",
+      "donut": "6 fatias (o resto vira 'Outros')",
+      "kpi": "não se aplica"
+    },
+    "acima_do_limite": [
+      "série temporal: reagrupa de dia para semana e, se ainda passar, para mês (reagrupado_de data, reagrupado_para semana | mes)",
+      "categorias: mostra Top N pelo critério do gráfico com 'ver todos' (top_n)",
+      "em qualquer caso liga o filtro de período no card: 7d, 30d, 90d, tudo (filtro_no_card true)"
+    ],
+    "saida": {
+      "reagrupado_de": "data | null",
+      "reagrupado_para": "semana | mes | null",
+      "top_n": "integer | null",
+      "filtro_no_card": "boolean"
+    },
+    "frase_do_bud": "Agrupei por semana para caber; dá pra filtrar o período no próprio gráfico."
+  },
+  "resumo_spec": {
+    "descricao": "Formato único do resumo desenhado no chat e na Visão do atleta. resumir_participante devolve um ResumoSpec com 4 seções fixas; montar_resumo gera um ResumoSpec com 1 seção sem título. O cliente renderiza com o componente ResumoSpec; nenhum resumo é mostrado como texto longo ou markdown.",
+    "forma": {
+      "versao_spec": "1",
+      "titulo": "string",
+      "subtitulo": "string | null (período e data de geração, ex. '05/11 a 04/12 · gerado em 04/12 às 10:00')",
+      "escopo": "{tipo: participante | grupo | conversa, ids: uuid[] | null}",
+      "secoes": [
+        {
+          "titulo": "string | null",
+          "blocos": [
+            "Bloco"
+          ]
+        }
+      ],
+      "rodape": "string (fontes usadas e 'Escore de triagem não é diagnóstico.')"
+    },
+    "secoes_fixas_resumir_participante": [
+      "Como está agora",
+      "O que mudou",
+      "Pontos de atenção",
+      "Ideias para a conversa"
+    ],
+    "ordem": "Seções na ordem fixa; dentro da seção, blocos na ordem recebida. Bloco destaque de tom cuidado sempre sobe para o topo de 'Pontos de atenção'. Seção sem bloco mostra 'Sem dados neste período'.",
+    "blocos": {
+      "kpi": {
+        "campos": "tipo_bloco, rotulo, valor, unidade, contexto, fonte_ref",
+        "render": "número grande em Fraunces, rótulo e contexto em Instrument Sans; cartão cream"
+      },
+      "semaforo": {
+        "campos": "tipo_bloco, rotulo, nivel, explicacao",
+        "render": "bolinha na cor do nível + nome do nível por extenso + explicação; a cor nunca aparece sozinha"
+      },
+      "serie_mini": {
+        "campos": "tipo_bloco, rotulo, fonte_ref",
+        "render": "linha sage sem eixos, último ponto marcado em mint; aplica a regra de densidade (até 60 pontos)"
+      },
+      "topicos": {
+        "campos": "tipo_bloco, titulo, itens (1 a 5)",
+        "render": "título em Fraunces e itens como frases com marcador gráfico do componente (não markdown)"
+      },
+      "destaque": {
+        "campos": "tipo_bloco, tom, texto",
+        "render": "faixa de largura total; info fundo mint, atencao fundo amarelo claro, cuidado borda vermelha com ícone, sem número"
+      }
+    },
+    "fonte_ref": "{tool_call_id, caminho}; no resumir_participante o tool_call_id é o da própria chamada e o caminho aponta para dados",
+    "tokens_visuais": {
+      "mint": "#A8D8CB",
+      "cream": "#EAE4D9",
+      "sage": "#333E39",
+      "fonte_titulos": "Fraunces",
+      "fonte_corpo": "Instrument Sans",
+      "uso": "fundo dos cartões cream, texto e linhas sage, acento e último ponto mint"
+    },
+    "semaforo": {
+      "verde": "dentro do normal ou sem pendência",
+      "amarelo": "um pouco abaixo ou algo a acompanhar",
+      "laranja": "abaixo ou acima do corte em algum instrumento",
+      "vermelho": "bem abaixo do normal dele ou alerta vermelho aberto (sem valor)",
+      "sem_dados": "cinza; sem linha de base ou sem dado no período",
+      "cores": "tokens de status do design system do app; sem_dados em cinza"
+    },
+    "mapa_z": {
+      "z >= -0,5": {
+        "leigo": "dentro do normal dele",
+        "nivel": "verde"
+      },
+      "-1,0 <= z < -0,5": {
+        "leigo": "um pouco abaixo",
+        "nivel": "amarelo"
+      },
+      "-1,5 <= z < -1,0": {
+        "leigo": "abaixo",
+        "nivel": "laranja"
+      },
+      "z < -1,5": {
+        "leigo": "bem abaixo do normal dele",
+        "nivel": "vermelho"
+      },
+      "sem base": {
+        "leigo": "ainda sem linha de base",
+        "nivel": "sem_dados"
+      }
+    },
+    "layout": "uma coluna no celular; a partir de 768 px, kpis em duas colunas e demais blocos em largura total"
+  },
+  "formato_resposta": {
+    "regra_do_modelo": "até 3 parágrafos curtos, uma ideia por parágrafo, separados por linha em branco; sem markdown (títulos, negrito, itálico, tabelas, listas com marcador ou número)",
+    "divisao_em_bolhas": "o servidor separa o texto final por linha em branco; máximo 3 bolhas; parágrafos além do terceiro são unidos à terceira bolha",
+    "saneamento": "o servidor remove marcas de markdown que escaparem (# no início da linha, **, __, marcador de lista no início da linha) antes de dividir",
+    "pausa_entre_bolhas_s": {
+      "min": 0.6,
+      "max": 1.4,
+      "regra": "proporcional ao tamanho da próxima bolha: 0,6 s + 0,004 s por caractere, limitado a 1,4 s"
+    },
+    "indicador_digitando": "três pontos em onda entre as bolhas e enquanto as ferramentas rodam; durante ferramenta, ao lado do rótulo leigo da ferramenta em execução (ex.: 'Lendo o anexo')",
+    "bolhas_proprias": "gráfico, quadro de confirmação de ação clínica e resumo desenhado são bolhas próprias, mostradas assim que a ferramenta termina e antes das bolhas de texto; o texto não descreve o que já aparece nelas",
+    "streaming": "o cliente só mostra uma bolha de texto quando o parágrafo fecha (linha em branco ou fim da resposta)"
+  },
+  "persistencia_2_2": {
+    "resumo_participante": {
+      "colunas": {
+        "id": "uuid pk",
+        "participante_id": "uuid fk",
+        "versao": "integer (incremental por participante_id; unique (participante_id, versao))",
+        "gerado_em": "timestamptz",
+        "gerado_por": "uuid (membro) ",
+        "periodo": "jsonb (Periodo)",
+        "fontes": "jsonb {janela_ids: uuid[], alerta_ids: uuid[], checkin_ids: uuid[]}",
+        "resumo_spec": "jsonb (ResumoSpec)"
+      },
+      "regras": "só insert (nunca update ou delete); RLS pelos grupos do membro; a Visão do atleta lê o maior versao e lista os anteriores"
+    },
+    "anexo_extracao": {
+      "chave": "(conversa_id, anexo_id)",
+      "conteudo": "saída de ler_anexo, inclusive pontos das séries",
+      "regras": "cache da conversa, não é tabela de dado de saúde; apagado junto com a conversa; nunca entra em backup analítico nem em log"
+    }
+  },
+  "novas_2_2": [
+    "ler_anexo",
+    "resumir_participante",
+    "montar_resumo"
+  ],
+  "alteradas_2_2": {
+    "correlacionar": "Sai o campo antigo da série digitada pelo modelo (array de {data, valor}) e anexo_rotulo; entra anexo_serie_id (uuid | null) vindo de ler_anexo. x = anexo exige anexo_serie_id. Mínimo 10 pares mantido. Saída ganha x e y com rótulo. Erro novo ANEXO_NAO_ENCONTRADO.",
+    "montar_grafico": "fonte ganha anexo com o campo novo anexo_serie_ids (1 a 4 uuid | null). Saída ganha salvavel e densidade. Erro novo ANEXO_NAO_ENCONTRADO.",
+    "ajustar_grafico": "mudancas.fonte ganha anexo e mudancas ganha anexo_serie_ids. Saída ganha salvavel e densidade. Erro novo ANEXO_NAO_ENCONTRADO.",
+    "salvar_no_dashboard": "Parâmetros iguais. Rascunho com fonte anexo devolve o erro novo ANEXO_NAO_SALVAVEL."
+  }
 }

@@ -135,6 +135,8 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
         return {
           series: spec.series,
           ilustrativo: isIllustrativeData(input.context.dados_modo),
+          fonte: spec.fonte ?? 'metrica',
+          salvavel: spec.fonte !== 'anexo',
         };
       },
     };
@@ -207,6 +209,23 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
           typeof data.tool_call_id === 'string' &&
           typeof data.tool === 'string'
         ) {
+          // Tools servidor já resolvidas no edge (seed/stub 2.2) — não reexecutar no cliente.
+          if (isRecord(data.resultado) && data.execucao === 'servidor') {
+            toolCalls.push({
+              id: data.tool_call_id,
+              nome: 'ferramenta_indisponivel',
+              argumentos: {
+                ferramenta: data.tool,
+                motivo: data.resultado.ok === false ? 'erro_estruturado' : 'integracao_pendente',
+                argumentos: {
+                  original: data.argumentos,
+                  resultado: data.resultado,
+                  ...(data.resultado.ok === false ? { erro: data.resultado.erro } : {}),
+                },
+              },
+            });
+            continue;
+          }
           const rotulo =
             typeof data.rotulo_leigo === 'string' ? data.rotulo_leigo : undefined;
           if (isRecord(data.resultado) && data.resultado.ok === false) {
@@ -234,6 +253,12 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
           );
           toolCalls.push(call);
           input.onToolStart?.(call, rotulo);
+        }
+        if (frame.event === 'texto.bolha' && typeof data.t === 'string') {
+          // Bolhas 2.2: o cliente pode trocar o texto acumulado no fim; deltas já vieram.
+          if (typeof data.i === 'number' && data.i === 0) text = data.t;
+          else if (text) text = `${text}\n\n${data.t}`;
+          else text = data.t;
         }
         if (frame.event === 'erro') {
           throw new RemoteBudChatError(

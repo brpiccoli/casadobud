@@ -4,11 +4,21 @@ import {
   ACOES_CLINICAS,
   CATALOG_VERSAO,
   TOOLS_LEITURA_ANALISE,
+  TOOLS_SERVIDOR,
   erroEstruturado,
   findCatalogTool,
   motivoIndisponivel,
   toOpenAiTools,
 } from '../_shared/casadobud-tools/catalog.ts';
+import {
+  carregarAnexoExtracoes,
+  persistirAnexoExtracao,
+} from '../_shared/casadobud-tools/anexoCache.ts';
+import {
+  executarToolServidor,
+  type AnexoExtracaoCache,
+  type TurnToolContext,
+} from '../_shared/casadobud-tools/execute.ts';
 import {
   OPENAI_CHAT_URL,
   OPENAI_MODEL,
@@ -17,18 +27,18 @@ import {
   consumeCompletionStream,
   createDashFilter,
   parseToolArguments,
-  type AnexoConteudo,
   type StreamedToolCall,
 } from '../_shared/casadobud-tools/openai.ts';
 import {
   PROMPT_VERSAO,
   VOCABULARIO_PADRAO,
+  anexosParaPrompt,
   buildSystemPrompt,
+  formatarBolhasResposta,
   type Vocabulario,
 } from '../_shared/casadobud-tools/prompt.ts';
 import {
   MAX_ACOES_CLINICAS_TURNO,
-  MAX_ANEXO_BYTES,
   MAX_PARALELAS_LEITURA,
   TEMPO_TURNO_S,
   calcularCustoUsd,
@@ -46,9 +56,10 @@ import type {
   Trilha,
 } from '../_shared/casadobud-tools/types.ts';
 
-const ANEXOS_BUCKET = 'casadobud-anexos';
-
 const HEARTBEAT_MS = 10_000;
+
+/** Cache em memória por conversa (some com o processo; DB anexo_extracao na migração 2.2). */
+const ANEXO_EXTRACAO_POR_CONVERSA = new Map<string, Map<string, AnexoExtracaoCache>>();
 
 const TURN_TIMEOUT_MS = TEMPO_TURNO_S * 1000;
 
@@ -92,42 +103,14 @@ function formatAgoraBrt(now: Date): string {
   }).format(now);
 }
 
-function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  const chunk = 0x8000;
-  for (let index = 0; index < bytes.length; index += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+function cacheAnexosDaConversa(conversaId: string | null): Map<string, AnexoExtracaoCache> {
+  const key = conversaId ?? '_sem_conversa';
+  let cache = ANEXO_EXTRACAO_POR_CONVERSA.get(key);
+  if (!cache) {
+    cache = new Map();
+    ANEXO_EXTRACAO_POR_CONVERSA.set(key, cache);
   }
-  return btoa(binary);
-}
-
-/** Até 3 bolhas por parágrafo; excedente concatenado na última (lote 2 #28). */
-function splitAssistantBolhas(text: string): string[] {
-  const parts = text
-    .split(/\n\s*\n/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (parts.length <= 3) return parts;
-  return [...parts.slice(0, 2), parts.slice(2).join('\n\n')];
-}
-
-async function carregarAnexos(
-  supabase: SupabaseClient,
-  userId: string,
-  anexos: ChatRequestBody['anexos'],
-): Promise<AnexoConteudo[]> {
-  const conteudos: AnexoConteudo[] = [];
-  for (const anexo of anexos) {
-    if (!anexo.storage_path.startsWith(`${userId}/`)) continue;
-    const { data, error } = await supabase.storage.from(ANEXOS_BUCKET).download(anexo.storage_path);
-    if (error || !data || data.size > MAX_ANEXO_BYTES) continue;
-    conteudos.push({
-      nome: anexo.nome,
-      mime: anexo.mime,
-      base64: toBase64(new Uint8Array(await data.arrayBuffer())),
-    });
-  }
-  return conteudos;
+  return cache;
 }
 
 function resolverVocabulario(contexto: ContextoRow): Vocabulario {
@@ -168,23 +151,17 @@ function registrarTurnoParams(body: ChatRequestBody) {
   };
 }
 
-function erroPendenteIntegracao(): ErroToolEstruturado {
-  return erroEstruturado(
-    'INTEGRACAO_PENDENTE',
-    'Isso fica disponível quando o app estiver conectado.',
-    'Enquanto isso, posso montar um gráfico com o que já temos ou olhar outro recorte.',
-  ).erro;
-}
-
 function aplicarLimitesDoServidor(
   calls: StreamedToolCall[],
   historico: ChatRequestBody['historico'],
   membro: MembroAtual,
+  toolCtx: TurnToolContext,
 ): {
   call: StreamedToolCall;
   argumentos: unknown;
   erro: ErroToolEstruturado | null;
   motivo: ReturnType<typeof motivoIndisponivel>;
+  resultado: Record<string, unknown> | null;
 }[] {
   const clinicasJaNoTurno = contarAcoesClinicasDoTurno(historico, ACOES_CLINICAS);
   let clinicasNestaRodada = 0;
@@ -192,7 +169,6 @@ function aplicarLimitesDoServidor(
 
   return calls.map((call) => {
     const argumentos = parseToolArguments(call.arguments);
-    const tool = findCatalogTool(call.name);
     const motivo = motivoIndisponivel(call.name, membro.trilha, membro.papel);
 
     if (ACOES_CLINICAS.has(call.name)) {
@@ -206,6 +182,7 @@ function aplicarLimitesDoServidor(
             'Já há uma ação clínica neste turno. Confirme ou cancele a primeira antes de pedir outra.',
             'Abra o quadro de confirmação da ação anterior, ou peça só uma ação por vez.',
           ).erro,
+          resultado: null,
         };
       }
       clinicasNestaRodada += 1;
@@ -223,20 +200,38 @@ function aplicarLimitesDoServidor(
             'Pedidos demais de uma vez. Divida a pergunta.',
             'Peça até 5 consultas de leitura por resposta.',
           ).erro,
+          resultado: null,
         };
       }
     }
 
-    if (motivo === 'integracao_pendente' && tool?.execucao === 'servidor') {
+    if (motivo === 'trilha_indisponivel') {
       return {
         call,
         argumentos,
         motivo,
-        erro: erroPendenteIntegracao(),
+        erro: erroEstruturado(
+          'TRILHA_INDISPONIVEL',
+          'Isso não faz parte do acompanhamento desta instituição.',
+          null,
+        ).erro,
+        resultado: null,
       };
     }
 
-    return { call, argumentos, motivo, erro: null };
+    if (TOOLS_SERVIDOR.has(call.name)) {
+      const resultado = executarToolServidor(call.id, call.name, argumentos, toolCtx);
+      const erro =
+        resultado.ok === false &&
+        typeof resultado.erro === 'object' &&
+        resultado.erro !== null &&
+        'codigo' in (resultado.erro as object)
+          ? (resultado.erro as ErroToolEstruturado)
+          : null;
+      return { call, argumentos, motivo: null, erro, resultado };
+    }
+
+    return { call, argumentos, motivo: null, erro: null, resultado: null };
   });
 }
 
@@ -245,10 +240,11 @@ async function executarTurno(
   emitter: Emitter,
   membro: MembroAtual,
   vocabulario: Vocabulario,
-  userId: string,
+  userId: string, // reserved: ler_anexo baixará o arquivo do storage do usuário
   body: ChatRequestBody,
   signal: AbortSignal,
 ): Promise<void> {
+  void userId;
   console.info('casadobud-chat turno', {
     PROMPT_VERSAO,
     CATALOG_VERSAO,
@@ -269,9 +265,22 @@ async function executarTurno(
     return;
   }
 
+  let conversaId = body.conversa_id;
+  if (!conversaId) {
+    const { data: turnoRow } = await supabase
+      .schema('casadobud')
+      .from('chat_turno')
+      .select('conversa_id')
+      .eq('id', turnoId)
+      .maybeSingle();
+    if (turnoRow && typeof turnoRow.conversa_id === 'string') {
+      conversaId = turnoRow.conversa_id;
+    }
+  }
+
   emitter.send('turno.inicio', {
     turno_id: turnoId,
-    conversa_id: body.conversa_id,
+    conversa_id: conversaId,
     prompt_versao: PROMPT_VERSAO,
     catalog_versao: CATALOG_VERSAO,
     origem: body.origem,
@@ -290,17 +299,29 @@ async function executarTurno(
     return;
   }
 
-  const anexos = await carregarAnexos(supabase, userId, body.anexos);
+  // 2.2: o modelo do chat NÃO recebe o arquivo; só ler_anexo lê no servidor.
+  // Cache em memória + casadobud.anexo_extracao (serie_id sobrevive a cold start).
+  const anexoCache = cacheAnexosDaConversa(conversaId);
+  if (conversaId) {
+    await carregarAnexoExtracoes(supabase, conversaId, anexoCache);
+  }
+  const anexosPrompt = anexosParaPrompt(
+    body.anexos,
+    new Set(anexoCache.keys()),
+    new Map(
+      [...anexoCache.entries()].map(([id, extracao]) => [id, extracao.objetivo_registrado]),
+    ),
+  );
   const limiteAtingido = limiteDoTurnoAtingido(body.rodada, body.historico);
   const systemPrompt = buildSystemPrompt({
     membro,
     vocabulario,
     contexto: body.contexto_tela,
     agoraBrt: formatAgoraBrt(new Date()),
-    temAnexos: anexos.length > 0,
+    anexosConversa: anexosPrompt,
     limiteAtingido,
   });
-  const messages = buildMessages(systemPrompt, body.historico, anexos);
+  const messages = buildMessages(systemPrompt, body.historico, []);
   const tools = toOpenAiTools(membro.trilha, membro.papel);
   const payload = buildCompletionPayload({
     messages,
@@ -308,6 +329,13 @@ async function executarTurno(
     toolChoice: limiteAtingido ? 'none' : 'auto',
     userId,
   });
+  const toolCtx: TurnToolContext = {
+    membro,
+    contexto: body.contexto_tela,
+    anexos: body.anexos,
+    anexoExtracoes: anexoCache,
+    dadosModo: body.contexto_tela.dados_modo,
+  };
 
   let response: Response;
   try {
@@ -351,7 +379,7 @@ async function executarTurno(
   const rest = dashFilter.flush();
   if (rest) emitter.send('texto.delta', { t: rest });
 
-  const liberadas = aplicarLimitesDoServidor(result.toolCalls, body.historico, membro);
+  const liberadas = aplicarLimitesDoServidor(result.toolCalls, body.historico, membro, toolCtx);
   for (const item of liberadas) {
     const tool = findCatalogTool(item.call.name);
     emitter.send('tool.inicio', {
@@ -359,25 +387,41 @@ async function executarTurno(
       tool: item.call.name,
       rotulo_leigo: tool?.rotuloLeigo ?? 'Conferindo as regras',
       argumentos: item.argumentos,
-      motivo_indisponivel: item.erro ? null : item.motivo,
+      motivo_indisponivel: item.motivo,
       erro: item.erro,
-      resultado: item.erro ? { ok: false, erro: item.erro } : undefined,
+      resultado: item.resultado ?? (item.erro ? { ok: false, erro: item.erro } : undefined),
+      execucao: tool?.execucao ?? 'cliente',
     });
+
+    if (conversaId && item.call.name === 'ler_anexo' && item.resultado?.ok === true) {
+      const anexoId =
+        typeof item.argumentos === 'object' &&
+        item.argumentos !== null &&
+        'anexo_id' in item.argumentos &&
+        typeof (item.argumentos as { anexo_id?: unknown }).anexo_id === 'string'
+          ? (item.argumentos as { anexo_id: string }).anexo_id
+          : null;
+      const extracao = anexoId ? anexoCache.get(anexoId) : undefined;
+      if (extracao) {
+        await persistirAnexoExtracao(supabase, conversaId, membro.membro_id, extracao);
+      }
+    }
   }
 
-  // Lote 2 #28: divisão em bolhas no servidor (até 3; excedente na última).
-  // Persistência de mensagem.bolhas[] no schema fica no card Modelo de dados.
-  const bolhas = splitAssistantBolhas(result.text);
+  const bolhas = formatarBolhasResposta(result.text);
+  const textoPersistido = bolhas.join('\n\n');
   for (let indice = 0; indice < bolhas.length; indice += 1) {
     emitter.send('bolha.nova', { indice, texto: bolhas[indice] });
   }
-
-  if (result.text.trim()) {
+  if (textoPersistido) {
     await supabase.schema('casadobud').rpc('fn_chat_registrar_mensagem', {
       p_turno_id: turnoId,
       p_papel: 'assistant',
-      p_conteudo: result.text,
+      p_conteudo: textoPersistido,
     });
+    for (const [index, bolha] of bolhas.entries()) {
+      emitter.send('texto.bolha', { i: index, t: bolha, n: bolhas.length });
+    }
   }
 
   const custo = calcularCustoUsd(result.usage.tokensIn, result.usage.tokensOut);
