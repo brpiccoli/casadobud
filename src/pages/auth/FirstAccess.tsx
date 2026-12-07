@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Lock, Mail } from 'lucide-react';
+import { AlertCircle, Building2, Loader2, Lock, Mail, User } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 
 import { AuthField } from '@/components/auth/AuthField';
@@ -21,11 +21,17 @@ import { authPageStyles as styles } from './auth.styles';
 
 export function FirstAccess() {
   const { updatePassword, session } = useAuth();
-  const { email, profile } = useCurrentStaff();
+  const { email, profile, displayName } = useCurrentStaff();
   const navigate = useNavigate();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const accountEmail = email || session?.user.email || null;
+  const accountName =
+    displayName?.trim() ||
+    profile?.name?.trim() ||
+    (typeof session?.user.user_metadata?.full_name === 'string'
+      ? session.user.user_metadata.full_name.trim()
+      : null);
   const institutionName =
     profile?.company_name?.trim() ||
     (typeof session?.user.user_metadata?.company_name === 'string'
@@ -91,6 +97,9 @@ export function FirstAccess() {
         ) : null}
 
         <div className={styles.fields}>
+          {accountName ? (
+            <AuthField label="Nome" type="text" icon={User} value={accountName} readOnly tabIndex={-1} />
+          ) : null}
           {accountEmail ? (
             <AuthField
               label="Email"
@@ -101,12 +110,23 @@ export function FirstAccess() {
               tabIndex={-1}
             />
           ) : null}
+          {institutionName ? (
+            <AuthField
+              label="Instituição"
+              type="text"
+              icon={Building2}
+              value={institutionName}
+              readOnly
+              tabIndex={-1}
+            />
+          ) : null}
           <AuthField
             label={`Nova senha (mínimo ${PASSWORD_MIN_LENGTH} caracteres)`}
             type="password"
             icon={Lock}
             autoComplete="new-password"
             error={errors.password?.message}
+            disabled={isSubmitting}
             {...register('password')}
           />
           <AuthField
@@ -115,12 +135,20 @@ export function FirstAccess() {
             icon={Lock}
             autoComplete="new-password"
             error={errors.confirmPassword?.message}
+            disabled={isSubmitting}
             {...register('confirmPassword')}
           />
         </div>
 
         <Button type="submit" size="xl" className={styles.submit} disabled={isSubmitting}>
-          {isSubmitting ? 'Salvando…' : 'Definir senha e entrar'}
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Salvando…
+            </>
+          ) : (
+            'Definir senha e entrar'
+          )}
         </Button>
       </form>
     </AuthLayout>
