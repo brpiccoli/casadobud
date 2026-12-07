@@ -18,6 +18,7 @@ import { withChartDensity } from '@/features/charts/densidade';
 import { K_ANONIMATO } from '@/features/integration';
 import { cn } from '@/lib/utils';
 
+import { resolveCategoryTickInterval } from './ChartAxes.utils';
 import { ChartBarsAllCategoriesDialog } from './ChartBarsAllCategoriesDialog';
 import { ChartCardDensePeriod } from './ChartCardDensePeriod';
 import { ChartCardFrame } from './ChartCardFrame';
@@ -76,8 +77,11 @@ export function ChartCard({
     chart.kind === 'engagement';
   const hideLegend =
     plotWidth !== null && plotWidth < CHART_LEGEND_HIDE_WIDTH_PX;
-  const tickInterval =
-    plotWidth !== null && plotWidth < CHART_LEGEND_HIDE_WIDTH_PX ? 'preserveStartEnd' : 0;
+  const seriesPointCount =
+    chart.kind === 'line' || chart.kind === 'bar' || chart.kind === 'area'
+      ? chart.points.length
+      : 0;
+  const tickInterval = resolveCategoryTickInterval(seriesPointCount, plotWidth);
 
   const sourceMeta = chart.footerMeta;
   const activeN = typeof sourceMeta?.n === 'number' ? sourceMeta.n : undefined;

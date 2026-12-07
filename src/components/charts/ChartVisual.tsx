@@ -18,6 +18,8 @@ import { CHART_COLORS } from '@/features/charts/charts.constants';
 import type { DonutChart, SeriesChart } from '@/features/charts/charts.types';
 
 import { CategoryAxis, ValueAxis } from './ChartAxes';
+import type { CategoryTickInterval } from './ChartAxes.types';
+import { resolveCategoryTickInterval } from './ChartAxes.utils';
 import { chartCardStyles as styles } from './ChartCard.styles';
 import { ChartTooltipContent } from './ChartTooltip';
 import type { ChartVisualProps, HighlightDotProps } from './ChartVisual.types';
@@ -41,7 +43,7 @@ function LineVisual({
 }: {
   chart: SeriesChart;
   showAxis?: boolean;
-  tickInterval?: number | 'preserveStartEnd';
+  tickInterval: CategoryTickInterval;
 }) {
   const hasComparison = chart.points.some((point) => point.comparison !== undefined);
 
@@ -97,7 +99,7 @@ function BarVisual({
 }: {
   chart: SeriesChart;
   showAxis?: boolean;
-  tickInterval?: number | 'preserveStartEnd';
+  tickInterval: CategoryTickInterval;
 }) {
   const hasComparison = chart.points.some((point) => point.comparison !== undefined);
 
@@ -156,7 +158,7 @@ function AreaVisual({
 }: {
   chart: SeriesChart;
   showAxis?: boolean;
-  tickInterval?: number | 'preserveStartEnd';
+  tickInterval: CategoryTickInterval;
 }) {
   const gradientId = useId();
   const hasComparison = chart.points.some((point) => point.comparison !== undefined);
@@ -245,13 +247,21 @@ export function ChartVisual({
   if (chart.kind === 'donut') return <DonutVisual chart={chart} showCenter={showCenter} />;
 
   const axisVisible = showAxis ?? Boolean(chart.eixoX || chart.eixoY);
+  const resolvedTickInterval =
+    tickInterval ?? resolveCategoryTickInterval(chart.points.length);
 
   switch (chart.kind) {
     case 'line':
-      return <LineVisual chart={chart} showAxis={axisVisible} tickInterval={tickInterval} />;
+      return (
+        <LineVisual chart={chart} showAxis={axisVisible} tickInterval={resolvedTickInterval} />
+      );
     case 'bar':
-      return <BarVisual chart={chart} showAxis={axisVisible} tickInterval={tickInterval} />;
+      return (
+        <BarVisual chart={chart} showAxis={axisVisible} tickInterval={resolvedTickInterval} />
+      );
     case 'area':
-      return <AreaVisual chart={chart} showAxis={axisVisible} tickInterval={tickInterval} />;
+      return (
+        <AreaVisual chart={chart} showAxis={axisVisible} tickInterval={resolvedTickInterval} />
+      );
   }
 }

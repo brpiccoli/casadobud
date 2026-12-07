@@ -1,9 +1,12 @@
 export type AxisDomain = [number | string, number | string];
 
+export type CategoryTickInterval = number | 'preserveStartEnd';
+
 export interface CategoryAxisProps {
   show?: boolean;
   label?: string;
-  interval?: number | 'preserveStartEnd';
+  /** Default `preserveStartEnd` evita sobreposição quando o caller não calcula o intervalo. */
+  interval?: CategoryTickInterval;
 }
 
 export interface ValueAxisProps {

@@ -8,7 +8,11 @@ import {
 import { AXIS_TICK, bottomAxisLabel, leftAxisLabel } from './ChartAxes.utils';
 import type { CategoryAxisProps, ValueAxisProps } from './ChartAxes.types';
 
-export function CategoryAxis({ show, label, interval = 0 }: CategoryAxisProps) {
+export function CategoryAxis({
+  show,
+  label,
+  interval = 'preserveStartEnd',
+}: CategoryAxisProps) {
   if (!show) return null;
   return (
     <XAxis
@@ -17,6 +21,7 @@ export function CategoryAxis({ show, label, interval = 0 }: CategoryAxisProps) {
       tickLine={false}
       tick={AXIS_TICK}
       interval={interval}
+      minTickGap={12}
       height={label ? AXIS_LABEL_X_HEIGHT : AXIS_LABEL_X_HEIGHT_PLAIN}
       label={bottomAxisLabel(label)}
     />
