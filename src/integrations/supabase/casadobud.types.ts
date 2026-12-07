@@ -1,6 +1,6 @@
 /**
- * Tipos do schema `casadobud` (espelho das migrações Onda 0 + ajustes 03/12).
- * TODO(Bruno): substituir por saída de `supabase gen types` após aplicar no branch remoto.
+ * Tipos do schema `casadobud` (espelho das migrações Onda 0 + lotes 03/12–06/12).
+ * TODO(Bruno): substituir por `supabase gen types` após `db push` no branch remoto.
  */
 
 export type CasadobudTipoInstituicao = 'clube' | 'escola' | 'empresa' | 'clinica' | 'outro';
@@ -83,6 +83,7 @@ export interface CasadobudIntervencao {
   participante_id: string;
   membro_id: string;
   alerta_id: string | null;
+  fechou_alerta_id: string | null;
   tipo: CasadobudIntervencaoTipo;
   quando: string;
   nota: string;
@@ -91,6 +92,51 @@ export interface CasadobudIntervencao {
   passo3_desfecho: CasadobudPasso3Desfecho | null;
   janela_id: string | null;
   criado_em: string;
+}
+
+export type CasadobudInstrumentoSmhat =
+  | 'gad7'
+  | 'phq9'
+  | 'assq'
+  | 'edeqs'
+  | 'audit'
+  | 'pcptsd5'
+  | 'cageaid';
+
+export interface CasadobudSmhatEscore {
+  janela_id: string;
+  instrumento: CasadobudInstrumentoSmhat;
+  escore: number | null;
+  banda: string | null;
+  flag_positivo: boolean | null;
+  corte: number;
+  calculo_versao: string;
+  calculado_em: string;
+}
+
+/** #36 · versões append-only do Resumo do participante. */
+export interface CasadobudResumoParticipante {
+  id: string;
+  participante_id: string;
+  versao: number;
+  gerado_em: string;
+  gerado_por: string;
+  periodo: { preset?: string; de?: string | null; ate?: string | null };
+  fontes: {
+    janela_ids?: string[];
+    alerta_ids?: string[];
+    checkin_ids?: string[];
+  };
+  resumo_spec: Record<string, unknown>;
+}
+
+/** #35 · cache de ler_anexo (some com a conversa). */
+export interface CasadobudAnexoExtracao {
+  conversa_id: string;
+  anexo_id: string;
+  extracao: Record<string, unknown>;
+  criado_em: string;
+  atualizado_em: string;
 }
 
 /** GraphSpec: eixos obrigatórios em linha/barras/área personalizados. */
@@ -115,24 +161,33 @@ export interface CasadobudFnMembroAtual {
   grupos: string[];
 }
 
-/** RPCs / outbox confirmados nas migrações 03/12. */
+/** RPCs / outbox confirmados nas migrações 03/12–06/12. */
 export type CasadobudRpcName =
   | 'prescrever_checkin'
   | 'revogar_vinculo'
   | 'enviar_smhat2'
   | 'enviar_smhat_lembrete'
   | 'registrar_intervencao'
+  | 'registrar_resumo_participante'
   | 'fn_checkin_serie'
   | 'fn_checkin_fontes'
-  | 'fn_graph_spec_eixos_ok';
+  | 'fn_checkin_base'
+  | 'fn_graph_spec_eixos_ok'
+  | 'fn_aplicar_k_anonimato'
+  | 'fn_aplicar_k_complementar'
+  | 'fn_aplicar_n_serie'
+  | 'fn_metrica_grupo_ativos'
+  | 'fn_alerta_detectar';
 
 export type CasadobudOutboxEvent =
   | 'alerta.criado'
   | 'alerta.reconhecido'
   | 'alerta.escalado'
   | 'alerta.contato_registrado'
+  | 'alerta.reaberto'
   | 'checkin.prescrito'
   | 'checkin.respondido'
   | 'smhat.enviada'
   | 'smhat.lembrete'
-  | 'vinculo.revogado';
+  | 'vinculo.revogado'
+  | 'intervencao.registrada';
