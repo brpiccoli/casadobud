@@ -1,5 +1,5 @@
-import catalogJson from './catalogo_2_1.json' with { type: 'json' };
-import catalogMetaJson from './catalogo_2_1_meta.json' with { type: 'json' };
+import catalogJson from './catalogo_2_2.json' with { type: 'json' };
+import catalogMetaJson from './catalogo_2_2_meta.json' with { type: 'json' };
 
 import type {
   CatalogTool,
@@ -11,7 +11,7 @@ import type {
   Trilha,
 } from './types.ts';
 
-export const CATALOG_VERSAO = '2.1';
+export const CATALOG_VERSAO = '2.2';
 
 export const TOOLS_REMOVIDAS_2_1: readonly string[] = [
   'disparar_pesquisa',
@@ -27,6 +27,12 @@ export const TOOLS_REMOVIDAS_03_12: readonly string[] = [
   'disparar_pesquisa',
   'disparar_rastreio_opcional',
   'registrar_evento',
+];
+
+export const TOOLS_NOVAS_2_2: readonly string[] = [
+  'ler_anexo',
+  'resumir_participante',
+  'montar_resumo',
 ];
 
 type CatalogFunctionEntry = {
@@ -54,6 +60,7 @@ type CatalogMetaFile = {
     instrumento: Record<Trilha, string[]>;
     item: Record<Trilha, string[]>;
     agrupamento: Record<Trilha, string[]>;
+    fonte?: Record<Trilha, string[]>;
   };
   dicionario_metricas: Record<Trilha, Record<string, string>>;
   tools: CatalogMetaTool[];
@@ -123,6 +130,7 @@ function parametersForTrilha(base: JsonSchema, trilha: Trilha): JsonSchema {
     trilha === 'instituicao' ? ([null] as const) : ([...enums.instrumento.clube, null] as const);
   const item = trilha === 'instituicao' ? ([null] as const) : ([...enums.item.clube, null] as const);
   const agrupamento = enums.agrupamento[trilha];
+  const fonte = enums.fonte?.[trilha];
 
   setEnumAtPath(parameters, ['metrica'], metrica);
   setEnumAtPath(parameters, ['instrumento'], [...instrumento]);
@@ -132,6 +140,10 @@ function parametersForTrilha(base: JsonSchema, trilha: Trilha): JsonSchema {
   setEnumAtPath(parameters, ['mudancas', 'properties', 'instrumento'], [...instrumento]);
   setEnumAtPath(parameters, ['mudancas', 'properties', 'item'], [...item]);
   setEnumAtPath(parameters, ['mudancas', 'properties', 'agrupamento'], agrupamento);
+  if (fonte) {
+    setEnumAtPath(parameters, ['fonte'], fonte);
+    setEnumAtPath(parameters, ['mudancas', 'properties', 'fonte'], fonte);
+  }
 
   return parameters;
 }
@@ -164,9 +176,16 @@ export const ACOES_CLINICAS = new Set(
 );
 
 export const TOOLS_LEITURA_ANALISE = new Set(
-  CATALOGO.filter((tool) => tool.execucao === 'servidor' || tool.name === 'obter_serie').map(
-    (tool) => tool.name,
-  ),
+  CATALOGO.filter(
+    (tool) =>
+      tool.execucao === 'servidor' ||
+      tool.name === 'obter_serie' ||
+      tool.name === 'montar_resumo',
+  ).map((tool) => tool.name),
+);
+
+export const TOOLS_SERVIDOR = new Set(
+  CATALOGO.filter((tool) => tool.execucao === 'servidor').map((tool) => tool.name),
 );
 
 export function findCatalogTool(name: string): CatalogTool | undefined {
@@ -182,6 +201,10 @@ export function toolsForMembro(trilha: Trilha, papel: Papel): CatalogTool[] {
   );
 }
 
+/**
+ * Cliente e ação clínica rodam no app. Servidor: seed/stub no edge (Onda 5 = dados reais).
+ * Só marca indisponível quando a tool não existe para a trilha/papel.
+ */
 export function motivoIndisponivel(
   name: string,
   trilha: Trilha,
@@ -191,8 +214,6 @@ export function motivoIndisponivel(
   if (!tool) return 'trilha_indisponivel';
   const disponivel = toolsForMembro(trilha, papel).some((candidate) => candidate.name === name);
   if (!disponivel) return 'trilha_indisponivel';
-  // Leituras no servidor ainda dependem da Onda 5 / seed; ações clínicas seguem no cliente (modal).
-  if (tool.execucao === 'servidor') return 'integracao_pendente';
   return null;
 }
 
@@ -233,4 +254,11 @@ export function erroEstruturado(
   sugestao: string | null = null,
 ): { ok: false; erro: { codigo: string; mensagem_usuario: string; sugestao: string | null } } {
   return { ok: false, erro: { codigo, mensagem_usuario, sugestao } };
+}
+
+export function comEnvelope(
+  toolCallId: string,
+  resultado: Record<string, unknown>,
+): Record<string, unknown> {
+  return { tool_call_id: toolCallId, ...resultado };
 }

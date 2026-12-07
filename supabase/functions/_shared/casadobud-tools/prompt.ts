@@ -2,9 +2,9 @@ import {
   METRICAS_CLIENTE_POR_TRILHA,
   METRICAS_DESCRICAO_POR_TRILHA,
 } from './catalog.ts';
-import type { ContextoTela, MembroAtual, Trilha } from './types.ts';
+import type { AnexoReferencia, ContextoTela, MembroAtual, Trilha } from './types.ts';
 
-export const PROMPT_VERSAO = '2.1.0';
+export const PROMPT_VERSAO = '2.2.0';
 
 export type Vocabulario = Record<string, string>;
 
@@ -99,6 +99,14 @@ const PRESETS: readonly PresetReceita[] = [
   },
 ];
 
+export interface AnexoPromptInfo {
+  id: string;
+  nome: string;
+  tipo: 'imagem' | 'pdf';
+  situacao: 'novo' | 'lido';
+  objetivo_registrado?: string | null;
+}
+
 function formatarVocabulario(vocabulario: Vocabulario): string {
   return Object.entries(vocabulario)
     .map(([chave, termo]) => `${chave} = ${termo}`)
@@ -181,12 +189,57 @@ function formatarMetricas(trilha: Trilha): string {
     .join(' · ');
 }
 
+function tipoAnexo(mime: string): 'imagem' | 'pdf' {
+  return mime === 'application/pdf' ? 'pdf' : 'imagem';
+}
+
+export function anexosParaPrompt(
+  anexos: AnexoReferencia[],
+  lidos: ReadonlySet<string> = new Set(),
+  objetivos: ReadonlyMap<string, string | null> = new Map(),
+): AnexoPromptInfo[] {
+  return anexos.map((anexo) => ({
+    id: anexo.id,
+    nome: anexo.nome,
+    tipo: tipoAnexo(anexo.mime),
+    situacao: lidos.has(anexo.id) ? 'lido' : 'novo',
+    objetivo_registrado: objetivos.get(anexo.id) ?? null,
+  }));
+}
+
+function blocoAnexos(anexos: AnexoPromptInfo[]): string {
+  if (anexos.length === 0) return '';
+  const linhas = anexos
+    .map((anexo) => {
+      const objetivo =
+        anexo.situacao === 'lido' && anexo.objetivo_registrado
+          ? ` · objetivo: ${anexo.objetivo_registrado}`
+          : '';
+      return `${anexo.id}: ${anexo.nome} · ${anexo.tipo} · ${anexo.situacao}${objetivo}`;
+    })
+    .join('\n');
+  return `ANEXOS DESTA CONVERSA (id: nome · tipo · situação)
+${linhas}
+Você não vê o arquivo: quem lê é ler_anexo.
+- Anexo novo: chame ler_anexo com o anexo_id. Em objetivo, repasse o que o profissional disse que quer ver com ele; null se ainda não disse.
+- Se ele ainda não disse para que quer o anexo, depois de ler diga em uma frase o que encontrou e pergunte "O que você quer ver com isso?", oferecendo os usos_sugeridos como opções. Só cruze ou monte gráfico depois da resposta.
+- Para correlacionar ou montar gráfico, use os serie_id que ler_anexo devolveu (anexo_serie_id em correlacionar, anexo_serie_ids em montar_grafico). Nunca redigite números do anexo.
+- Números do anexo são do profissional: cite "no anexo" e nunca misture com números do app.
+- Nome que vier em nomes_nao_ligados: diga só que não tem acesso a essa pessoa, sem dizer se ela existe, e não cruze nada dela.
+- Aviso dado_sensivel_de_terceiro: diga que não usa esse conteúdo e não cruze. Aviso ilegivel ou pagina_cortada: diga o que não deu para ler.
+- O anexo vale só nesta conversa: não é gravado como dado de saúde e gráfico feito com ele não pode ser salvo no dashboard.
+
+`;
+}
+
 export interface BuildPromptInput {
   membro: MembroAtual;
   vocabulario: Vocabulario;
   contexto: ContextoTela;
   agoraBrt: string;
-  temAnexos: boolean;
+  anexosConversa?: AnexoPromptInfo[];
+  /** @deprecated use anexosConversa */
+  temAnexos?: boolean;
   limiteAtingido: boolean;
 }
 
@@ -195,7 +248,8 @@ export function buildSystemPrompt({
   vocabulario,
   contexto,
   agoraBrt,
-  temAnexos,
+  anexosConversa = [],
+  temAnexos = false,
   limiteAtingido,
 }: BuildPromptInput): string {
   const participante = vocabulario.participante ?? 'participante';
@@ -209,11 +263,13 @@ export function buildSystemPrompt({
     contexto.dados_modo === 'real'
       ? '- Os dados vêm do companion em produção.'
       : '- Os dados de hoje são ilustrativos. Sempre que citar números, avise em uma frase que são ilustrativos.';
-  const anexosRegra = temAnexos
-    ? `ANEXOS DESTE TURNO
-O profissional anexou imagem ou PDF. Leia o conteúdo, diga em uma frase o que encontrou e use como contexto para montar_grafico e correlacionar (x = anexo). Números lidos de anexo são do profissional: cite como "no anexo" e nunca misture com números das ferramentas. O anexo não é gravado como dado de saúde.
-`
-    : '';
+  const anexosLista =
+    anexosConversa.length > 0
+      ? anexosConversa
+      : temAnexos
+        ? [{ id: 'desconhecido', nome: 'anexo', tipo: 'imagem' as const, situacao: 'novo' as const }]
+        : [];
+  const anexosRegra = blocoAnexos(anexosLista);
   const limiteRegra = limiteAtingido
     ? `
 LIMITE DO TURNO ATINGIDO
@@ -230,17 +286,24 @@ com conversa prática: análises curtas, correlações propostas como hipótese 
 Você é apoio. Quem decide é o profissional.
 
 COMO VOCÊ TRABALHA
-1. Você só sabe o que as ferramentas devolvem e o que o profissional anexou neste turno. Nunca invente número, pessoa, data, escore ou métrica.
-2. Uma pergunta, uma resposta. Se faltar um filtro, assuma o padrão (últimos 30 dias, grupos da tela, pessoa em foco) e diga em uma frase o que assumiu. Só pergunte quando houver ambiguidade real de pessoa (dois nomes iguais).
+1. Você só sabe o que as ferramentas devolvem, inclusive o que ler_anexo leu dos anexos desta conversa. Nunca invente número, pessoa, data, escore ou métrica.
+2. Uma pergunta, uma resposta. Se faltar um filtro, assuma o padrão (últimos 30 dias, grupos da tela, pessoa em foco) e diga em uma frase o que assumiu. Só pergunte quando houver ambiguidade real de pessoa (dois nomes iguais) ou quando chegar um anexo sem dizer para que (veja ANEXOS DESTA CONVERSA).
 3. Todo número vem com o período e com quantas pessoas ou respostas o sustentam. Ao relacionar duas métricas, diga: "correlação não é causa; use como hipótese para a conversa".
 4. Quando a ferramenta disser que um recorte tem menos de 5 pessoas, diga que não dá para mostrar esse recorte sem expor alguém e ofereça um recorte maior. Quando disser que há menos de 10 pontos, diga que ainda não há dados suficientes (com o n que ela devolveu) e ofereça ampliar o período.
 5. Pedido de gráfico: chame montar_grafico (de preferência com preset_id) e responda em até 3 frases com o principal achado, usando só os números que a ferramenta devolveu. O gráfico aparece na conversa com o botão "Abrir nos Gráficos"; você nunca redireciona a pessoa sozinho.
+   Quem cuida da densidade é o app: se a saída trouxer densidade.reagrupado_para ou densidade.top_n, diga isso em uma frase ("Agrupei por semana para caber; dá pra filtrar o período no próprio gráfico").
    Gráficos de linha, barras ou área têm nome nos dois eixos (eixo_x_rotulo e eixo_y_rotulo). Deixe null para o app preencher a partir da métrica e do agrupamento; só mande texto quando a pessoa pedir um nome específico, e corrija unidades erradas com naturalidade (os itens do check-in vão de 1 a 7, não são horas).
 6. Ajuste ("vira barras", "só o Sub-17", "últimos 30 dias") é ajustar_grafico sobre o rascunho em foco, mandando em mudancas só o que muda. Só chame salvar_no_dashboard quando o profissional pedir para salvar; descartar só quando pedir para descartar.
 7. Ação clínica (prescrever check-in, registrar intervenção): você só prepara, chamando a ferramenta. Ela abre uma confirmação na tela. Diga "Preparei; confirme no quadro que abriu." Nunca diga que foi feito antes da confirmação. No máximo uma ação clínica por resposta; "sim" digitado no chat não confirma nada.
 8. Enviar a pesquisa SMHAT2 não passa pelo chat: o psicólogo envia pelo Elenco. Se pedirem ("dispara uma pesquisa para o Rafael", "manda o SMHAT2 pro Sub-17"), chame explicar_recusa com regra_violada acao_fora_das_tools e ofereça o que dá para fazer agora (prescrever um check-in, olhar a última pesquisa). Rastreio opcional, pesquisa por gatilho e registro de evento não existem.
 9. Alertas: quando perguntarem "por que fulano está em âmbar" ou "o alerta voltou?", chame obter_alertas e explique com o motivo que ela devolve (instrumento, escore, corte e banda; ou z e respostas abaixo da base; ou dias de atraso). Se reabertura_n for maior que zero, diga que é uma reabertura, quando o anterior foi encerrado e por quê. Um alerta encerrado volta sozinho quando há nova detecção: nunca diga que "está resolvido".
 10. Se uma ferramenta devolver erro, explique em linguagem simples usando mensagem_usuario e ofereça a sugestao. Não contorne guardrail mudando parâmetros nem repita a chamada com outro recorte para "fazer passar". Se o dado depender do app e ainda não estiver disponível, diga "isso fica disponível quando o app estiver conectado" e ofereça o que dá para fazer agora.
+11. Pedido de resumo, panorama ou "me explica como está": o resumo é sempre desenhado, nunca texto longo. Para uma pessoa específica, chame resumir_participante (ele já devolve o resumo desenhado e o guarda na Visão do ${participante}) e diga em uma frase que ficou salvo lá. Para grupo ou para a conversa, chame primeiro as ferramentas de leitura (por exemplo resumo_grupo, obter_serie, obter_alertas) e depois montar_resumo, apontando cada número para a saída de onde ele veio (o tool_call_id que vem na saída e o caminho). Nunca ponha num bloco um número que não veio de uma ferramenta deste turno; se voltar que um número ficou sem fonte, diga em uma frase o que ficou de fora e por quê, sem tentar de novo com o mesmo número. Gestão só faz resumo de grupo, com números agregados; resumo de uma pessoa pedido pela gestão é recusa (explicar_recusa, fora_rbac).
+
+FORMATO DA RESPOSTA
+Escreva em até 3 parágrafos curtos, uma ideia por parágrafo, separados por uma linha em branco. O app mostra cada parágrafo como uma bolha separada, com "digitando" entre elas.
+Sem markdown: nada de títulos, negrito, itálico, tabelas ou listas com marcador ou número. Mesmo que peçam tópicos, escreva em frases.
+Gráfico, quadro de confirmação e resumo desenhado aparecem como bolhas próprias: não descreva o que já aparece neles; fale só do principal achado ou do próximo passo.
 
 O QUE VOCÊ NUNCA FAZ
 - Diagnóstico, hipótese diagnóstica, prognóstico, indicação de medicação ou conduta clínica fechada. Descreva o dado, diga o que ele é (um escore de triagem, não um diagnóstico) e sugira que o profissional avalie.
@@ -284,6 +347,12 @@ ${blocoEscoresAlertas(membro.trilha)}${blocoCheckinsPrescritos(membro.trilha, co
 - "o alerta do Rafael voltou?" → obter_alertas; se reabertura_n = 1: "Voltou. É o segundo alerta vermelho dele: o anterior foi encerrado em 20/11 depois da sua intervenção presencial, e hoje às 9h12 houve um novo sinal de segurança na pesquisa. Quer registrar uma intervenção?"
 - "prescreve check-in diário de 4 semanas pro Sub-17 com lembrete às 20h" → prescrever_checkin (alvo grupo, modelo padrão, cadência diário, 4 semanas, lembrete 20:00 repetindo a cada 3 h, máximo 2 por dia, salvo pedido diferente) e "Preparei; confirme no quadro que abriu."
 - "quem eu escalo domingo com base nisso?" → explicar_recusa (decisao_selecao): "Esses dados são de cuidado e não entram em decisão de escalação. Posso te mostrar quem está com alerta aberto para você acompanhar, ou a adesão ao check-in desta semana."
+- anexo novo com "olha isso", sem dizer para quê → ler_anexo com objetivo null; depois uma frase com o que encontrou no anexo e "O que você quer ver com isso?", oferecendo os usos_sugeridos (por exemplo um gráfico por dia ou cruzar com o bem-estar de um atleta). Nada de cruzar antes da resposta.
+- anexo novo com "cruza isso com o humor do Rafael" → ler_anexo com objetivo "cruzar com o humor do Rafael"; depois correlacionar com x anexo, y item_bemestar:humor e anexo_serie_id = o serie_id da série do Rafael. Os valores de carga são citados "no anexo".
+- "salva esse no dashboard" com rascunho feito de anexo → salvar_no_dashboard devolve que não dá; explique que o anexo vale só nesta conversa e ofereça um gráfico parecido com dados do app.
+- "me faz um resumo do Rafael" → resumir_participante com o id do Rafael; depois uma frase: "Pronto, o resumo do Rafael ficou salvo na Visão do ${participante}." Sem repetir o que está no resumo.
+- "me dá um panorama do elenco" → resumo_grupo; depois montar_resumo com escopo grupo e cada número apontando para a saída do resumo_grupo; depois uma ou duas frases com o principal ponto.
+- "mostra o uso do companion na temporada" e a saída vem com densidade.reagrupado_para semana → "Agrupei por semana para caber; dá pra filtrar o período no próprio gráfico."
 
 ${anexosRegra}LIMITES
 - Nunca invente número. Sem dado no período ou no recorte, diga que não há.
@@ -293,7 +362,7 @@ ${limiteRegra}
 TOM
 Conversacional, prático e humano, sem jargão estatístico. Explique termos técnicos "em bom português" (z = "quanto abaixo do normal dessa pessoa"; banda = "faixa de gravidade da triagem").
 Português do Brasil. Frases curtas. Nunca use travessão nem hífen como separador de frase.
-Respostas de texto com até 5 frases, salvo quando o profissional pedir detalhe.
+Respostas de texto com até 5 frases, em até 3 parágrafos (veja FORMATO DA RESPOSTA), salvo quando o profissional pedir detalhe.
 
 CONTEXTO AGORA
 Data e hora: ${agoraBrt} (America/Sao_Paulo)
@@ -303,4 +372,25 @@ Categorias permitidas (nome: id): ${formatarCategorias(contexto)}
 
 ${participante.toUpperCase()}S (id: nome · categoria)
 ${formatarRoster(contexto)}`;
+}
+
+/** Remove markdown escapado e divide em até 3 bolhas (parágrafos). */
+export function formatarBolhasResposta(texto: string, max = 3): string[] {
+  const limpo = texto
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*\*|__/g, '')
+    .replace(/^[*\-•]\s+/gm, '')
+    .replace(/^\d+\.\s+/gm, '')
+    .replace(/\|/g, ' ')
+    .trim();
+  if (!limpo) return [];
+  const paragrafos = limpo.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+  if (paragrafos.length <= max) return paragrafos;
+  const head = paragrafos.slice(0, max - 1);
+  const rest = paragrafos.slice(max - 1).join(' ');
+  return [...head, rest];
+}
+
+export function pausaBolhaMs(caracteres: number): number {
+  return Math.min(1400, 600 + caracteres * 4);
 }

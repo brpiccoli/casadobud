@@ -48,6 +48,7 @@ const ERROR_CODES: Record<string, string> = {
   categoria_nao_permitida: 'RBAC_NEGADO',
   tipo_fora_do_enum: 'PARAMETRO_INVALIDO',
   spec_invalido: 'PARAMETRO_INVALIDO',
+  anexo_nao_salvavel: 'ANEXO_NAO_SALVAVEL',
   grafico_nao_encontrado: 'NAO_ENCONTRADO',
   sem_dados: 'SEM_DADOS',
   fora_do_modo_voz: 'PARAMETRO_INVALIDO',
@@ -249,6 +250,9 @@ function parsePatch(value: unknown): GraphSpecPatch | null {
   } else if (value.fonte === 'metrica') {
     patch.fonte = 'metrica';
     patch.checkin = undefined;
+  } else if (value.fonte === 'anexo') {
+    patch.fonte = 'anexo';
+    patch.checkin = undefined;
   }
   return Object.keys(patch).length > 0 ? patch : null;
 }
@@ -284,15 +288,41 @@ export function fromCanonicalCall(
         : invalidCall(id, nome, argumentos);
     }
     case 'montar_grafico': {
+      if (!isString(argumentos.tipo)) return invalidCall(id, nome, argumentos);
+      const eixoX = parseAxis(argumentos.eixo_x_rotulo);
+      const eixoY = parseAxis(argumentos.eixo_y_rotulo);
+      if (argumentos.fonte === 'anexo') {
+        const serieIds = Array.isArray(argumentos.anexo_serie_ids)
+          ? argumentos.anexo_serie_ids.filter(isString)
+          : [];
+        if (serieIds.length === 0) return invalidCall(id, nome, argumentos);
+        return {
+          id,
+          nome: 'criar_grafico',
+          argumentos: {
+            spec: {
+              metrica: 'engajamento',
+              periodo: { tipo: 'ultimos_dias', dias: 30 },
+              categoria: ['elenco_todo'],
+              atletas: { modo: 'todos' },
+              agrupamento: 'data',
+              origem: 'chat',
+              tipo: argumentos.tipo as GraphType,
+              fonte: 'anexo',
+              ...(isString(argumentos.titulo) ? { titulo: argumentos.titulo } : {}),
+              ...(eixoX ? { eixo_x: eixoX } : {}),
+              ...(eixoY ? { eixo_y: eixoY } : {}),
+            },
+          },
+        };
+      }
       const query = parseQuery(argumentos);
-      if (!query || !isString(argumentos.tipo)) return invalidCall(id, nome, argumentos);
+      if (!query) return invalidCall(id, nome, argumentos);
       const checkin =
         argumentos.fonte === 'checkin_prescrito' ? parseCheckin(argumentos.checkin) : null;
       if (argumentos.fonte === 'checkin_prescrito' && !checkin) {
         return invalidCall(id, nome, argumentos);
       }
-      const eixoX = parseAxis(argumentos.eixo_x_rotulo);
-      const eixoY = parseAxis(argumentos.eixo_y_rotulo);
       return {
         id,
         nome: 'criar_grafico',
@@ -335,6 +365,17 @@ export function fromCanonicalCall(
       return { id, nome: 'prescrever_checkin', argumentos };
     case 'registrar_intervencao':
       return { id, nome: 'registrar_intervencao', argumentos };
+    case 'montar_resumo':
+      // Cliente desenha ResumoSpec; stub aceita o payload e devolve ok.
+      return {
+        id,
+        nome: 'ferramenta_indisponivel',
+        argumentos: {
+          ferramenta: 'montar_resumo',
+          motivo: 'integracao_pendente',
+          argumentos: { resultado: { ok: true, ...argumentos }, original: argumentos },
+        },
+      };
     default:
       return {
         id,
@@ -469,9 +510,24 @@ export function toCanonicalResult(
     case 'ajustar_grafico': {
       const { id, versao } = outcome.dados;
       const version = resolver.getVersion(id, versao);
+      const fonteAnexo =
+        isRecord(version) && (version.fonte === 'anexo' || version.salvavel === false);
       return {
         ok: true,
-        dados: { rascunho_id: id, versao, ...(isRecord(version) ? version : {}) },
+        dados: {
+          rascunho_id: id,
+          versao,
+          salvavel: !fonteAnexo,
+          densidade: {
+            reagrupado_de: null,
+            reagrupado_para: null,
+            top_n: null,
+            filtro_no_card: true,
+          },
+          ...(isRecord(version) ? version : {}),
+          // Garante salvavel=false mesmo se version espalhar salvavel omitido.
+          ...(fonteAnexo ? { salvavel: false } : {}),
+        },
       };
     }
     case 'salvar_grafico':
@@ -486,6 +542,11 @@ export function toCanonicalResult(
       };
     case 'explicar_recusa':
       return { ok: true, dados: outcome.dados };
+    case 'ferramenta_indisponivel': {
+      const dados = outcome.dados as { ferramenta: string; resultado?: unknown };
+      if (isRecord(dados.resultado)) return dados.resultado as CanonicalToolResult;
+      return { ok: true, dados };
+    }
     default:
       return { ok: true, dados: outcome.dados };
   }

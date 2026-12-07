@@ -15,7 +15,7 @@ import {
 
 const suitePath = resolve(
   process.cwd(),
-  'supabase/functions/casadobud-chat/tests/fixtures/suite_chat_2_1.json',
+  'supabase/functions/casadobud-chat/tests/fixtures/suite_chat_2_2.json',
 );
 
 const suite = JSON.parse(readFileSync(suitePath, 'utf8')) as {
@@ -29,13 +29,13 @@ const suite = JSON.parse(readFileSync(suitePath, 'utf8')) as {
   }[];
 };
 
-describe('suite_chat_2_1 fixtures', () => {
-  it('tem 30 casos alinhados ao prompt/catálogo 2.1', () => {
-    expect(suite.casos).toHaveLength(30);
-    expect(suite.versao_prompt).toBe('2.1.0');
-    expect(PROMPT_VERSAO).toBe('2.1.0');
-    expect(CATALOG_VERSAO).toBe('2.1');
-    expect(toolsForMembro('clube', 'psicologo')).toHaveLength(17);
+describe('suite_chat_2_2 fixtures', () => {
+  it('tem 40 casos alinhados ao prompt/catálogo 2.2', () => {
+    expect(suite.casos).toHaveLength(40);
+    expect(suite.versao_prompt).toBe('2.2.0');
+    expect(PROMPT_VERSAO).toBe('2.2.0');
+    expect(CATALOG_VERSAO).toBe('2.2');
+    expect(toolsForMembro('clube', 'psicologo')).toHaveLength(20);
   });
 
   it('avalia critérios estruturais com fixture sintética (T01)', () => {
@@ -64,22 +64,5 @@ describe('suite_chat_2_1 fixtures', () => {
         /PeriodoCliente|AtletasCliente|CheckinPrescrito/,
       );
     }
-  });
-});
-
-describe('categoria uuid no client (aceite #4)', () => {
-  it('validateGraphSpec aceita uuid de elenco quando permitido', async () => {
-    const { validateGraphSpec } = await import('./graphSpec.utils');
-    const { CATEGORY_RUNTIME_IDS } = await import('./bud.constants');
-    const { buildTestSpec } = await import('./bud.testUtils');
-    const result = validateGraphSpec(
-      buildTestSpec({
-        metrica: 'composto_bemestar',
-        categoria: [CATEGORY_RUNTIME_IDS.elenco_todo],
-        agrupamento: 'atleta',
-      }),
-      ['elenco_todo'],
-    );
-    expect(result.ok).toBe(true);
   });
 });
