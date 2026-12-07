@@ -56,21 +56,27 @@ export function ChartBuilderAxisFields({ spec, onPatch, className }: ChartBuilde
   const y = spec.eixo_y?.rotulo ?? '';
 
   return (
-    <div className={cn(styles.root, className)}>
-      <AxisField
-        key={`x-${x}`}
-        id="chart-axis-x"
-        label="Nome do eixo horizontal"
-        value={x}
-        onCommit={(rotulo) => onPatch({ eixo_x: { rotulo } })}
-      />
-      <AxisField
-        key={`y-${y}`}
-        id="chart-axis-y"
-        label="Nome do eixo vertical"
-        value={y}
-        onCommit={(rotulo) => onPatch({ eixo_y: { rotulo } })}
-      />
-    </div>
+    <section className={cn(styles.section, className)} aria-label="Eixos">
+      <div className={styles.sectionHeader}>
+        <p className={styles.sectionTitle}>Eixos</p>
+        <p className={styles.sectionHelp}>Nome que aparece no gráfico</p>
+      </div>
+      <div className={styles.root}>
+        <AxisField
+          key={`x-${x}`}
+          id="chart-axis-x"
+          label="Eixo X (horizontal)"
+          value={x}
+          onCommit={(rotulo) => onPatch({ eixo_x: { rotulo } })}
+        />
+        <AxisField
+          key={`y-${y}`}
+          id="chart-axis-y"
+          label="Eixo Y (vertical)"
+          value={y}
+          onCommit={(rotulo) => onPatch({ eixo_y: { rotulo } })}
+        />
+      </div>
+    </section>
   );
 }

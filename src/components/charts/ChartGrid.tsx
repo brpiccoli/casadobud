@@ -57,6 +57,7 @@ export function ChartGrid({
   onDensePeriodChange,
   onAlertOpen,
   onPrescribeCheckin,
+  onLocalPeriodChange,
 }: ChartGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -199,6 +200,11 @@ export function ChartGrid({
               onDensePeriodChange={onDensePeriodChange}
               onAlertOpen={onAlertOpen}
               onPrescribeCheckin={onPrescribeCheckin}
+              onLocalPeriodChange={
+                onLocalPeriodChange
+                  ? (period) => onLocalPeriodChange(chart.id, period)
+                  : undefined
+              }
             />
           </div>
         );

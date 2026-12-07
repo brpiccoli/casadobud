@@ -408,6 +408,13 @@ export function ChartsDashboard() {
           onDensePeriodChange={handleDensePeriodChange}
           onAlertOpen={handleAlertOpen}
           onPrescribeCheckin={() => setPrescribeOpen(true)}
+          onLocalPeriodChange={(chartId, period) => {
+            updateCharts((current) =>
+              current.map((item) =>
+                item.id === chartId ? { ...item, periodoLocal: period } : item,
+              ),
+            );
+          }}
         />
       ) : null}
 

@@ -14,9 +14,11 @@ import {
   NEW_CHART_FOOTER,
   NEW_CHART_TAG,
 } from '@/features/charts/charts.constants';
+import { withChartDensity } from '@/features/charts/densidade';
 import { K_ANONIMATO } from '@/features/integration';
 import { cn } from '@/lib/utils';
 
+import { ChartBarsAllCategoriesDialog } from './ChartBarsAllCategoriesDialog';
 import { ChartCardDensePeriod } from './ChartCardDensePeriod';
 import { ChartCardFrame } from './ChartCardFrame';
 import { ChartCardMenu } from './ChartCardMenu';
@@ -35,7 +37,7 @@ function formatKNotice(kHidden?: number): string | undefined {
 }
 
 export function ChartCard({
-  chart,
+  chart: sourceChart,
   onAction,
   className,
   editing = false,
@@ -52,9 +54,12 @@ export function ChartCard({
   hideMenu = false,
   onAlertOpen,
   onPrescribeCheckin,
+  onLocalPeriodChange,
 }: ChartCardProps) {
   const plotRef = useRef<HTMLDivElement>(null);
   const [plotWidth, setPlotWidth] = useState<number | null>(null);
+  const [allCategoriesOpen, setAllCategoriesOpen] = useState(false);
+  const chart = withChartDensity(sourceChart, sourceChart.periodoLocal ?? 'tudo');
   const showNew = Boolean(chart.isNew);
   const tagLabel = showNew ? NEW_CHART_TAG : CHART_ORIGIN_LABELS[chart.origin];
   const tagTone =
@@ -107,11 +112,16 @@ export function ChartCard({
           period: chart.densePeriod ? undefined : sourceMeta.period,
         };
 
+  const overflowPoints = chart.kind === 'bar' ? chart.overflowPoints : undefined;
+  const showVerTodos =
+    chart.kind === 'bar' &&
+    Boolean(overflowPoints && overflowPoints.length > chart.points.length);
+
   const menu =
     hideMenu || editing ? null : (
       <ChartCardMenu
         chartTitle={chart.title}
-        onAction={(action) => onAction(action, chart)}
+        onAction={(action) => onAction(action, sourceChart)}
         showRemoveTrilha={status === 'TRILHA_INDISPONIVEL'}
       />
     );
@@ -191,6 +201,9 @@ export function ChartCard({
     scopeLabel: chart.groupScope,
     footerMeta: agrupamentoFooter ? undefined : footerMeta,
     footer: agrupamentoFooter ?? (footerMeta ? undefined : footer),
+    showLocalPeriod: Boolean(chart.showLocalPeriod) && chart.densePeriod === undefined,
+    localPeriod: chart.periodoLocal,
+    onLocalPeriodChange,
   };
 
   if (status === 'ERRO') {
@@ -304,27 +317,49 @@ export function ChartCard({
   }
 
   return (
-    <ChartCardFrame {...frameProps}>
-      {status === 'K_ANONIMATO' && footerMeta?.notices && !agrupamentoHint ? (
-        <p className="mb-2 text-meta text-muted-foreground">{footerMeta.notices}</p>
-      ) : null}
-      {chart.kind !== 'donut' && chart.legend && !hideLegend ? (
-        <div className={styles.legend}>
-          <span className={styles.legendItem}>
-            <span className={cn(styles.legendDot, 'bg-chart-1')} aria-hidden />
-            {chart.legend.value}
-          </span>
-          {chart.legend.comparison ? (
+    <>
+      <ChartCardFrame {...frameProps}>
+        {status === 'K_ANONIMATO' && footerMeta?.notices && !agrupamentoHint ? (
+          <p className="mb-2 text-meta text-muted-foreground">{footerMeta.notices}</p>
+        ) : null}
+        {chart.kind !== 'donut' && chart.legend && !hideLegend ? (
+          <div className={styles.legend}>
             <span className={styles.legendItem}>
-              <span className={cn(styles.legendDot, 'bg-chart-2')} aria-hidden />
-              {chart.legend.comparison}
+              <span className={cn(styles.legendDot, 'bg-chart-1')} aria-hidden />
+              {chart.legend.value}
             </span>
-          ) : null}
+            {chart.legend.comparison ? (
+              <span className={styles.legendItem}>
+                <span className={cn(styles.legendDot, 'bg-chart-2')} aria-hidden />
+                {chart.legend.comparison}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        <div ref={plotRef} className={styles.plot}>
+          <ChartVisual chart={chart} showAxis={showAxis} tickInterval={tickInterval} />
         </div>
+        {showVerTodos && overflowPoints ? (
+          <button
+            type="button"
+            className={styles.verTodos}
+            onClick={(event) => {
+              event.stopPropagation();
+              setAllCategoriesOpen(true);
+            }}
+          >
+            Ver todos ({overflowPoints.length})
+          </button>
+        ) : null}
+      </ChartCardFrame>
+      {overflowPoints ? (
+        <ChartBarsAllCategoriesDialog
+          open={allCategoriesOpen}
+          title={chart.title}
+          points={overflowPoints}
+          onOpenChange={setAllCategoriesOpen}
+        />
       ) : null}
-      <div ref={plotRef} className={styles.plot}>
-        <ChartVisual chart={chart} showAxis={showAxis} tickInterval={tickInterval} />
-      </div>
-    </ChartCardFrame>
+    </>
   );
 }

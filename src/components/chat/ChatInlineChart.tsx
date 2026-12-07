@@ -5,6 +5,7 @@ import { chartCardStyles, kpiTrendVariants } from '@/components/charts/ChartCard
 import { ChartVisual } from '@/components/charts/ChartVisual';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/ui/tag';
+import { withChartDensity } from '@/features/charts/densidade';
 import {
   CHAT_GRAPH_TAG,
   CHAT_OPEN_IN_CHARTS,
@@ -16,11 +17,12 @@ import { chatInlineChartStyles as styles } from './ChatInlineChart.styles';
 import type { ChatInlineChartProps } from './ChatInlineChart.types';
 
 export function ChatInlineChart({
-  chart,
+  chart: sourceChart,
   versionLabel = 'v1',
   onOpen,
   onSave,
 }: ChatInlineChartProps) {
+  const chart = withChartDensity(sourceChart);
   const footer = (
     <>
       <div className={styles.actions}>

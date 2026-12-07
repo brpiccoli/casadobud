@@ -544,7 +544,7 @@ export function toCanonicalResult(
       return { ok: true, dados: outcome.dados };
     case 'ferramenta_indisponivel': {
       const dados = outcome.dados as { ferramenta: string; resultado?: unknown };
-      if (isRecord(dados.resultado)) return dados.resultado as CanonicalToolResult;
+      if (isRecord(dados.resultado)) return dados.resultado as unknown as CanonicalToolResult;
       return { ok: true, dados };
     }
     default:

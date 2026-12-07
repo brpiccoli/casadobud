@@ -3,6 +3,10 @@ import { cva } from 'class-variance-authority';
 export const chartCardStyles = {
   header: 'flex items-center gap-2.5 px-4.5 pt-4 pb-1.5',
   title: 'min-w-0 flex-1 truncate text-body-lg font-medium text-foreground',
+  localPeriod: 'ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-full bg-chip p-0.5',
+  localPeriodChip:
+    'rounded-full px-2.5 py-1 text-[12px] leading-none text-muted-foreground transition-colors',
+  localPeriodChipOn: 'bg-foreground text-background',
   body: 'relative flex min-h-0 flex-1 flex-col overflow-hidden px-4.5 pt-2.5 pb-2',
   plot: 'relative flex min-h-0 min-w-0 flex-1 items-center justify-center',
   footer: 'truncate px-4.5 pt-2 pb-3.5 text-meta text-foreground-subtle',
@@ -16,6 +20,8 @@ export const chartCardStyles = {
   legend: 'mb-2 flex flex-wrap items-center gap-3 text-meta text-muted-foreground',
   legendItem: 'inline-flex items-center gap-1.5',
   legendDot: 'size-1.5 rounded-full',
+  verTodos:
+    'mt-1 self-start text-meta text-mint-ink underline-offset-2 hover:underline',
   dragHandle: '-ml-1 touch-none text-muted-foreground hover:text-foreground',
   resizeHandle:
     'absolute right-1.5 bottom-1.5 z-10 size-3.5 cursor-se-resize touch-none rounded-br border-r-[2.5px] border-b-[2.5px] border-foreground-subtle',

@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 
+import { ChartLocalPeriodSelect } from './ChartLocalPeriodSelect';
 import { chartCardFrameVariants, chartCardStyles as styles } from './ChartCard.styles';
 import type { ChartCardFooterMeta, ChartCardFrameProps } from './ChartCard.types';
 
@@ -32,6 +33,9 @@ export function ChartCardFrame({
   dragHandle,
   resizeHandle,
   onSelect,
+  localPeriod,
+  onLocalPeriodChange,
+  showLocalPeriod = false,
 }: ChartCardFrameProps) {
   const metaParts = footerMeta ? formatFooterMeta(footerMeta) : [];
   const hasMeta = metaParts.length > 0;
@@ -51,6 +55,9 @@ export function ChartCardFrame({
         {tag}
         <h3 className={styles.title}>{title}</h3>
         {headerExtra}
+        {showLocalPeriod ? (
+          <ChartLocalPeriodSelect value={localPeriod} onChange={onLocalPeriodChange} />
+        ) : null}
         {menu}
       </header>
       <div className={cn(styles.body, bodyClassName)}>{children}</div>

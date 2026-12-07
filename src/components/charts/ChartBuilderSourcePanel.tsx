@@ -302,10 +302,7 @@ export function ChartBuilderSourcePanel({
           </div>
         </section>
 
-        <section className={styles.section}>
-          <p className={styles.sectionLabel}>Eixos</p>
-          <ChartBuilderAxisFields spec={spec} onPatch={onPatch} />
-        </section>
+        <ChartBuilderAxisFields spec={spec} onPatch={onPatch} />
       </div>
 
       <footer className={styles.footer}>

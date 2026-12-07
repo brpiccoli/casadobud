@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useVocabulary } from '@/contexts/VocabularyContext';
 import { toDashboardChart } from '@/features/bud/graphSpec.utils';
 import { NEW_CHART_FOOTER } from '@/features/charts/charts.constants';
+import { withChartDensity } from '@/features/charts/densidade';
 import { readDashboardCharts } from '@/features/charts/charts.service';
 import { createBrowserVoiceIO } from '@/features/voice/browserVoice';
 import { VOICE_INITIAL_STATE } from '@/features/voice/voice.constants';
@@ -44,7 +45,9 @@ export function useVoiceSession(threadKey: string) {
       saveToDashboard: async (spec) => {
         const id = crypto.randomUUID();
         await latest.current.addDashboardChart(
-          toDashboardChart(spec, { id, footer: NEW_CHART_FOOTER, isNew: true }),
+          withChartDensity(
+            toDashboardChart(spec, { id, footer: NEW_CHART_FOOTER, isNew: true }),
+          ),
         );
         return id;
       },

@@ -328,6 +328,12 @@ export function toDashboardChart(
     ? agrupamentoHintForDensePeriod(densePeriod)
     : undefined;
 
+  const points = (primary?.pontos ?? []).map((point, index) => ({
+    label: point.rotulo,
+    value: point.valor,
+    comparison: comparison?.pontos[index]?.valor,
+  }));
+
   return {
     ...base,
     ...(emptyCheckin ? { status: 'SEM_DADOS' as const } : {}),
@@ -335,11 +341,8 @@ export function toDashboardChart(
     layout: defaultLayoutForKind(kind),
     eixoX: spec.eixo_x?.rotulo,
     eixoY: spec.eixo_y?.rotulo,
-    points: (primary?.pontos ?? []).map((point, index) => ({
-      label: point.rotulo,
-      value: point.valor,
-      comparison: comparison?.pontos[index]?.valor,
-    })),
+    points,
+    rawPoints: points,
     highlightIndex: comparison ? undefined : findPeakIndex(primary),
     legend: comparison ? { value: primary.rotulo, comparison: comparison.rotulo } : undefined,
     ...(densePeriod
