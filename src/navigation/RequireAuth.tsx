@@ -12,11 +12,7 @@ export function RequireAuth() {
   const location = useLocation();
 
   if (loading) {
-    return sessionOffline ? (
-      <SplashScreen title="Sem conexão" subtitle="Tentando de novo…" />
-    ) : (
-      <SplashScreen />
-    );
+    return sessionOffline ? <SplashScreen variant="offline" /> : <SplashScreen />;
   }
 
   if (!session) {
@@ -25,12 +21,7 @@ export function RequireAuth() {
   }
 
   if (profilePending) {
-    return (
-      <SplashScreen
-        title="Reconectando…"
-        subtitle="Suas conversas e gráficos continuam de onde pararam"
-      />
-    );
+    return <SplashScreen variant="reconnect" />;
   }
 
   return <Outlet />;

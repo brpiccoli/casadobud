@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Lock, Mail } from 'lucide-react';
+import { AlertCircle, Loader2, Lock, Mail } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { AuthField } from '@/components/auth/AuthField';
@@ -48,12 +48,16 @@ export function Login() {
 
   const conjunto = t('conjunto');
   const emailPlaceholder = t('email_exemplo');
+  const subtitle =
+    conjunto === 'elenco'
+      ? 'Entre para acompanhar o seu elenco.'
+      : `Entre para acompanhar ${conjunto}.`;
 
   return (
     <>
       <AuthLayout
         title="Bem-vindo"
-        subtitle={`Entre para acompanhar ${conjunto === 'elenco' ? 'o seu elenco' : conjunto}.`}
+        subtitle={subtitle}
         footer={
           <>
             Ainda não tem acesso?{' '}
@@ -79,6 +83,7 @@ export function Login() {
               autoComplete="email"
               placeholder={emailPlaceholder}
               error={errors.email?.message}
+              disabled={isSubmitting}
               {...register('email')}
             />
             <AuthField
@@ -89,6 +94,7 @@ export function Login() {
               placeholder="••••••••"
               error={errors.password?.message}
               invalid={Boolean(submitError) && !errors.password}
+              disabled={isSubmitting}
               {...register('password')}
             />
           </div>
@@ -100,7 +106,14 @@ export function Login() {
           </div>
 
           <Button type="submit" size="xl" className={styles.submit} disabled={isSubmitting}>
-            {isSubmitting ? 'Entrando…' : 'Entrar'}
+            {isSubmitting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                Entrando…
+              </>
+            ) : (
+              'Entrar'
+            )}
           </Button>
         </form>
       </AuthLayout>
