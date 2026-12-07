@@ -2,6 +2,7 @@ import type { PointerEvent, ReactNode } from 'react';
 
 import type {
   AlertQueueItem,
+  ChartLocalPeriod,
   DashboardChart,
   DashboardPeriod,
 } from '@/features/charts/charts.types';
@@ -28,6 +29,8 @@ export interface ChartCardProps {
   onAlertOpen?: (item: AlertQueueItem) => void;
   onPrescribeCheckin?: () => void;
   onNewChartSlot?: () => void;
+  /** Builder/dashboard: troca o período local do card (densidade). */
+  onLocalPeriodChange?: (period: ChartLocalPeriod) => void;
 }
 
 export interface ChartCardMenuProps {
@@ -67,6 +70,9 @@ export interface ChartCardFrameProps {
   dragHandle?: ReactNode;
   resizeHandle?: ReactNode;
   onSelect?: () => void;
+  localPeriod?: ChartLocalPeriod;
+  onLocalPeriodChange?: (period: ChartLocalPeriod) => void;
+  showLocalPeriod?: boolean;
 }
 
 export interface DeleteChartDialogProps {
@@ -110,6 +116,7 @@ export interface ChartGridProps {
   onPrescribeCheckin?: () => void;
   showNewChartSlot?: boolean;
   onNewChartSlot?: () => void;
+  onLocalPeriodChange?: (chartId: string, period: ChartLocalPeriod) => void;
 }
 
 export interface ChartEditToolbarProps {

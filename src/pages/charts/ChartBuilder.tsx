@@ -33,6 +33,8 @@ import {
   TEMPLATE_WELCOME,
   buildTemplateSpec,
 } from '@/features/charts/charts.templates';
+import type { ChartLocalPeriod } from '@/features/charts/charts.types';
+import { withChartDensity } from '@/features/charts/densidade';
 import { CHAT_STREAM_DELAY_MS } from '@/features/chat/chat.constants';
 import { runChatTurn } from '@/features/chat/chat.turn';
 import { buildStaffConversationFromThread, isThreadStreaming } from '@/features/chat/chat.utils';
@@ -101,6 +103,7 @@ export function ChartBuilder() {
   const [renaming, setRenaming] = useState(false);
   const [leftView, setLeftView] = useState<LeftView>('auto');
   const [creating, setCreating] = useState(() => Boolean(template && !graphId));
+  const [periodoLocal, setPeriodoLocal] = useState<ChartLocalPeriod>('tudo');
   const bootstrapped = useRef(false);
   const showParticipants = papel === 'psicologo';
   const checkinEnabled = tipo === 'clube' && showParticipants;
@@ -233,7 +236,10 @@ export function ChartBuilder() {
     if (!graphId || !spec) return;
     const dashboardId = crypto.randomUUID();
     await addDashboardChart(
-      toDashboardChart(spec, { id: dashboardId, footer: NEW_CHART_FOOTER, isNew: true }),
+      withChartDensity(
+        toDashboardChart(spec, { id: dashboardId, footer: NEW_CHART_FOOTER, isNew: true }),
+        periodoLocal,
+      ),
     );
     chat.store.setDraftStatus(graphId, 'saved', dashboardId);
     navigate(ROUTES.charts, { state: { savedChartId: dashboardId } });
@@ -262,10 +268,13 @@ export function ChartBuilder() {
 
   const chart =
     spec && graphId
-      ? toDashboardChart(spec, {
-          id: graphId,
-          footer: checkinChartFooter(spec) ?? BUILDER_CHART_FOOTER,
-        })
+      ? {
+          ...toDashboardChart(spec, {
+            id: graphId,
+            footer: checkinChartFooter(spec) ?? BUILDER_CHART_FOOTER,
+          }),
+          periodoLocal,
+        }
       : null;
 
   return (
@@ -367,6 +376,7 @@ export function ChartBuilder() {
               className={styles.card}
               showAxis
               hideMenu
+              onLocalPeriodChange={setPeriodoLocal}
             />
           ) : (
             <div className={styles.empty}>

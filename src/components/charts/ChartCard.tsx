@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 
 import { EmptyState } from '@/components/feedback/EmptyState';
@@ -11,9 +12,11 @@ import {
   NEW_CHART_FOOTER,
   NEW_CHART_TAG,
 } from '@/features/charts/charts.constants';
+import { withChartDensity } from '@/features/charts/densidade';
 import { K_ANONIMATO } from '@/features/integration';
 import { cn } from '@/lib/utils';
 
+import { ChartBarsAllCategoriesDialog } from './ChartBarsAllCategoriesDialog';
 import { ChartCardFrame } from './ChartCardFrame';
 import { ChartCardMenu } from './ChartCardMenu';
 import { ChartComplianceJanela } from './ChartComplianceJanela';
@@ -31,7 +34,7 @@ function formatKNotice(kHidden?: number): string | undefined {
 }
 
 export function ChartCard({
-  chart,
+  chart: sourceChart,
   onAction,
   className,
   editing = false,
@@ -46,7 +49,10 @@ export function ChartCard({
   hideMenu = false,
   onAlertOpen,
   onPrescribeCheckin,
+  onLocalPeriodChange,
 }: ChartCardProps) {
+  const [allCategoriesOpen, setAllCategoriesOpen] = useState(false);
+  const chart = withChartDensity(sourceChart, sourceChart.periodoLocal ?? 'tudo');
   const showNew = Boolean(chart.isNew);
   const tagLabel = showNew ? NEW_CHART_TAG : CHART_ORIGIN_LABELS[chart.origin];
   const tagTone =
@@ -80,11 +86,16 @@ export function ChartCard({
           notices: humanNotice,
         };
 
+  const overflowPoints = chart.kind === 'bar' ? chart.overflowPoints : undefined;
+  const showVerTodos =
+    chart.kind === 'bar' &&
+    Boolean(overflowPoints && overflowPoints.length > chart.points.length);
+
   const menu =
     hideMenu || editing ? null : (
       <ChartCardMenu
         chartTitle={chart.title}
-        onAction={(action) => onAction(action, chart)}
+        onAction={(action) => onAction(action, sourceChart)}
         showRemoveTrilha={status === 'TRILHA_INDISPONIVEL'}
       />
     );
@@ -143,6 +154,9 @@ export function ChartCard({
     scopeLabel: chart.groupScope,
     footerMeta,
     footer: footerMeta ? undefined : footer,
+    showLocalPeriod: Boolean(chart.showLocalPeriod),
+    localPeriod: chart.periodoLocal,
+    onLocalPeriodChange,
   };
 
   if (status === 'ERRO') {
@@ -159,9 +173,7 @@ export function ChartCard({
   }
 
   const kFullyBlocked =
-    status === 'K_ANONIMATO' &&
-    activeN !== undefined &&
-    activeN < K_ANONIMATO;
+    status === 'K_ANONIMATO' && activeN !== undefined && activeN < K_ANONIMATO;
 
   if (statusCopy && (status !== 'K_ANONIMATO' || kFullyBlocked)) {
     const description = [statusCopy.description, kFullyBlocked ? humanNotice : null]
@@ -175,7 +187,7 @@ export function ChartCard({
           className="border-0 bg-transparent py-4"
           action={
             status === 'TRILHA_INDISPONIVEL' ? (
-              <Button variant="ghost" size="sm" onClick={() => onAction('delete', chart)}>
+              <Button variant="ghost" size="sm" onClick={() => onAction('delete', sourceChart)}>
                 Remover do dashboard
               </Button>
             ) : undefined
@@ -258,27 +270,49 @@ export function ChartCard({
   }
 
   return (
-    <ChartCardFrame {...frameProps}>
-      {status === 'K_ANONIMATO' && footerMeta?.notices ? (
-        <p className="mb-2 text-meta text-muted-foreground">{footerMeta.notices}</p>
-      ) : null}
-      {chart.kind !== 'donut' && chart.legend ? (
-        <div className={styles.legend}>
-          <span className={styles.legendItem}>
-            <span className={cn(styles.legendDot, 'bg-chart-1')} aria-hidden />
-            {chart.legend.value}
-          </span>
-          {chart.legend.comparison ? (
+    <>
+      <ChartCardFrame {...frameProps}>
+        {status === 'K_ANONIMATO' && footerMeta?.notices ? (
+          <p className="mb-2 text-meta text-muted-foreground">{footerMeta.notices}</p>
+        ) : null}
+        {chart.kind !== 'donut' && chart.legend ? (
+          <div className={styles.legend}>
             <span className={styles.legendItem}>
-              <span className={cn(styles.legendDot, 'bg-chart-2')} aria-hidden />
-              {chart.legend.comparison}
+              <span className={cn(styles.legendDot, 'bg-chart-1')} aria-hidden />
+              {chart.legend.value}
             </span>
-          ) : null}
+            {chart.legend.comparison ? (
+              <span className={styles.legendItem}>
+                <span className={cn(styles.legendDot, 'bg-chart-2')} aria-hidden />
+                {chart.legend.comparison}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        <div className={styles.plot}>
+          <ChartVisual chart={chart} showAxis={showAxis} />
         </div>
+        {showVerTodos && overflowPoints ? (
+          <button
+            type="button"
+            className={styles.verTodos}
+            onClick={(event) => {
+              event.stopPropagation();
+              setAllCategoriesOpen(true);
+            }}
+          >
+            Ver todos ({overflowPoints.length})
+          </button>
+        ) : null}
+      </ChartCardFrame>
+      {overflowPoints ? (
+        <ChartBarsAllCategoriesDialog
+          open={allCategoriesOpen}
+          title={chart.title}
+          points={overflowPoints}
+          onOpenChange={setAllCategoriesOpen}
+        />
       ) : null}
-      <div className={styles.plot}>
-        <ChartVisual chart={chart} showAxis={showAxis} />
-      </div>
-    </ChartCardFrame>
+    </>
   );
 }

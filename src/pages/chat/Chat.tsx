@@ -45,6 +45,7 @@ import {
 } from '@/hooks/useStaffConversationMutations';
 import { useStaffConversationsQuery } from '@/hooks/useStaffConversationsQuery';
 import { toDashboardChart } from '@/features/bud/graphSpec.utils';
+import { withChartDensity } from '@/features/charts/densidade';
 import { formatLongWeekdayDate } from '@/utils/dateFormat';
 
 import { chatPageStyles as styles } from './Chat.styles';
@@ -146,11 +147,13 @@ export function Chat() {
         const spec = draft?.versions[draft.activeIndex];
         if (spec) {
           void addDashboardChart(
-            toDashboardChart(spec, {
-              id: result.savedGraphId,
-              footer: 'Salvo agora · criado com o Bud',
-              isNew: true,
-            }),
+            withChartDensity(
+              toDashboardChart(spec, {
+                id: result.savedGraphId,
+                footer: 'Salvo agora · criado com o Bud',
+                isNew: true,
+              }),
+            ),
           );
           toast.success('Gráfico salvo no dashboard', {
             duration: SAVED_CHART_TOAST_DURATION_MS,
@@ -220,11 +223,13 @@ export function Chat() {
       return;
     }
     void addDashboardChart(
-      toDashboardChart(spec, {
-        id: crypto.randomUUID(),
-        footer: 'Salvo agora · criado com o Bud',
-        isNew: true,
-      }),
+      withChartDensity(
+        toDashboardChart(spec, {
+          id: crypto.randomUUID(),
+          footer: 'Salvo agora · criado com o Bud',
+          isNew: true,
+        }),
+      ),
     ).then(() => {
       toast.success('Gráfico salvo no dashboard', {
         duration: SAVED_CHART_TOAST_DURATION_MS,

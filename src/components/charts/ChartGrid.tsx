@@ -59,6 +59,7 @@ export function ChartGrid({
   onPrescribeCheckin,
   showNewChartSlot = false,
   onNewChartSlot,
+  onLocalPeriodChange,
 }: ChartGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -193,6 +194,11 @@ export function ChartGrid({
               onResizePointerDown={(event, axis) => beginDrag(event, chart, 'resize', axis)}
               onAlertOpen={onAlertOpen}
               onPrescribeCheckin={onPrescribeCheckin}
+              onLocalPeriodChange={
+                onLocalPeriodChange
+                  ? (period) => onLocalPeriodChange(chart.id, period)
+                  : undefined
+              }
             />
           </div>
         );

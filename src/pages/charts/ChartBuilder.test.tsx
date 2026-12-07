@@ -122,14 +122,15 @@ describe('construtor de gráfico', () => {
     expect(
       await screen.findByRole('heading', { name: 'Barras · rascunho' }, { timeout: 8_000 }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText('Nome do eixo horizontal')).toHaveValue('Dia da semana');
-    expect(screen.getByLabelText('Nome do eixo vertical')).toHaveValue('Check-ins');
+    expect(screen.getByLabelText('Eixo X (horizontal)')).toHaveValue('Dia da semana');
+    expect(screen.getByLabelText('Eixo Y (vertical)')).toHaveValue('Check-ins');
+    expect(screen.getByText('Nome que aparece no gráfico')).toBeInTheDocument();
   }, 20_000);
 
   it('editar o nome do eixo gera uma nova versão e não aceita eixo vazio', async () => {
     const { user } = renderBuilder('/graficos/novo', { template: 'linha' });
 
-    const vertical = await screen.findByLabelText('Nome do eixo vertical', {}, { timeout: 8_000 });
+    const vertical = await screen.findByLabelText('Eixo Y (vertical)', {}, { timeout: 8_000 });
     await user.clear(vertical);
     await user.type(vertical, 'Atletas ativos');
     await user.tab();
@@ -139,11 +140,11 @@ describe('construtor de gráfico', () => {
       expect(getActiveSpec(drafts[0])?.eixo_y?.rotulo).toBe('Atletas ativos');
     });
 
-    await user.clear(screen.getByLabelText('Nome do eixo vertical'));
+    await user.clear(screen.getByLabelText('Eixo Y (vertical)'));
     await user.tab();
 
     expect(await screen.findByText('Dê um nome ao eixo.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Nome do eixo vertical')).toHaveValue('Atletas ativos');
+    expect(screen.getByLabelText('Eixo Y (vertical)')).toHaveValue('Atletas ativos');
   }, 20_000);
 
   it('o chat do construtor usa a mesma conversa do chat principal', async () => {

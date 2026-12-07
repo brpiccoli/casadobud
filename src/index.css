@@ -14,6 +14,28 @@
   --animate-orb-breathe: orb-breathe 3.2s ease-in-out infinite;
   --animate-orb-talk: orb-talk 0.9s ease-in-out infinite;
   --animate-caret: caret 1s steps(1) infinite;
+  --animate-digitando: digitando 1.2s ease-in-out infinite;
+  --animate-digitando-pulse: digitando-pulse 1.2s ease-in-out infinite;
+
+  @keyframes digitando {
+    0%,
+    100% {
+      transform: translateY(-3px);
+    }
+    50% {
+      transform: translateY(3px);
+    }
+  }
+
+  @keyframes digitando-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
 
   @keyframes orb-deep {
     0%,
@@ -238,5 +260,17 @@
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+@layer components {
+  .digitando-dot {
+    animation: digitando 1.2s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .digitando-dot {
+      animation: digitando-pulse 1.2s ease-in-out infinite !important;
+    }
   }
 }

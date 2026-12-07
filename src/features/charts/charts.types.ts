@@ -2,6 +2,9 @@ export type ChartOrigin = 'preset' | 'custom' | 'padrao';
 
 export type DashboardPeriod = 'last7Days' | 'last30Days' | 'last90Days' | 'season' | 'custom';
 
+/** Seletor local do card quando a densidade reagrupa (não muda o período do dashboard). */
+export type ChartLocalPeriod = '7d' | '30d' | '90d' | 'tudo';
+
 export type ChartCardStatus =
   'ok' | 'SEM_DADOS' | 'N_INSUFICIENTE' | 'K_ANONIMATO' | 'TRILHA_INDISPONIVEL' | 'ERRO';
 
@@ -42,6 +45,10 @@ interface DashboardChartBase {
   presetId?: string;
   /** Escopo do filtro de categoria na leitura: categorias escolhidas ou "todos". Nunca gravado. */
   groupScope?: string;
+  /** Período só deste card (densidade); não altera o período global do dashboard. */
+  periodoLocal?: ChartLocalPeriod;
+  /** Mostra 7d · 30d · 90d · Tudo no cabeçalho quando a série cheia passou do limite. */
+  showLocalPeriod?: boolean;
 }
 
 export interface ChartLegend {
@@ -55,6 +62,10 @@ export interface SeriesChart extends DashboardChartBase {
   eixoX?: string;
   eixoY?: string;
   points: ChartPoint[];
+  /** Série completa antes do filtro/densidade local (para o seletor 7d/30d/90d/Tudo). */
+  rawPoints?: ChartPoint[];
+  /** Lista completa (top + resto) quando barras passaram de BARRAS_MAX — “Ver todos”. */
+  overflowPoints?: ChartPoint[];
   highlightIndex?: number;
   legend?: ChartLegend;
 }

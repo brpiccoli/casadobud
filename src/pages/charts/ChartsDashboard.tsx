@@ -421,6 +421,13 @@ export function ChartsDashboard() {
           onPrescribeCheckin={() => setPrescribeOpen(true)}
           showNewChartSlot={trilha === 'clube' && papel === 'psicologo'}
           onNewChartSlot={() => setNewChartOpen(true)}
+          onLocalPeriodChange={(chartId, period) => {
+            updateCharts((current) =>
+              current.map((item) =>
+                item.id === chartId ? { ...item, periodoLocal: period } : item,
+              ),
+            );
+          }}
         />
       ) : null}
 

@@ -4,6 +4,7 @@ import { ChartVisual } from '@/components/charts/ChartVisual';
 import { Tag } from '@/components/ui/tag';
 import { PLACEHOLDER_DATA_NOTICE } from '@/features/bud/bud.constants';
 import { toDashboardChart } from '@/features/bud/graphSpec.utils';
+import { withChartDensity } from '@/features/charts/densidade';
 import { CHART_COLORS, CHART_ORIGIN_LABELS } from '@/features/charts/charts.constants';
 import type { SeriesChart } from '@/features/charts/charts.types';
 import { VOICE_COPY } from '@/features/voice/voice.constants';
@@ -58,7 +59,9 @@ function VoiceBarChart({ chart, revealed }: { chart: SeriesChart; revealed: numb
 }
 
 export function VoiceBuildCard({ spec, revealed, building }: VoiceBuildCardProps) {
-  const chart = toDashboardChart(spec, { id: spec.id, footer: PLACEHOLDER_DATA_NOTICE });
+  const chart = withChartDensity(
+    toDashboardChart(spec, { id: spec.id, footer: PLACEHOLDER_DATA_NOTICE }),
+  );
   const total = countRevealSteps(spec);
   const progress = total === 0 ? 0 : Math.min(revealed / total, 1);
 

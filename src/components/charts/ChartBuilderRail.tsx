@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { ChevronRight, Sparkles } from 'lucide-react';
 
 import { ChatComposer } from '@/components/chat/ChatComposer';
+import { Digitando } from '@/components/chat/Digitando';
 import { Chip } from '@/components/ui/chip';
 import { Tag } from '@/components/ui/tag';
 import { versionChipLabel } from '@/features/charts/charts.builder';
@@ -9,6 +10,8 @@ import { isThreadStreaming } from '@/features/chat/chat.utils';
 
 import { chartBuilderRailStyles as styles } from './ChartBuilderRail.styles';
 import type { ChartBuilderRailProps } from './ChartBuilderRail.types';
+
+const ADJUSTING_LABEL = 'Ajustando o gráfico';
 
 export function ChartBuilderRail({
   title,
@@ -29,7 +32,7 @@ export function ChartBuilderRail({
     const root = threadRef.current;
     if (!root) return;
     root.scrollTop = root.scrollHeight;
-  }, [messages]);
+  }, [messages, busy]);
 
   return (
     <aside className={styles.root}>
@@ -40,7 +43,7 @@ export function ChartBuilderRail({
           ) : (
             <Sparkles className={styles.chipIcon} aria-hidden />
           )}
-          {fromChat ? 'Vindo do Chat' : 'Novo gráfico'}
+          {fromChat ? 'Vindo do Chat' : 'Criar com o Bud'}
         </Tag>
         <h2 className={styles.title}>{title}</h2>
       </header>
@@ -54,6 +57,7 @@ export function ChartBuilderRail({
             </p>
           );
         })}
+        {busy ? <Digitando variant="com_rotulo" rotulo={ADJUSTING_LABEL} /> : null}
       </div>
 
       {draft ? (

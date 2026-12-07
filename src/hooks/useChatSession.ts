@@ -9,6 +9,7 @@ import type { BudStore } from '@/features/bud/bud.store';
 import type { BudScreen, SessionContext } from '@/features/bud/bud.types';
 import { toDashboardChart } from '@/features/bud/graphSpec.utils';
 import { NEW_CHART_FOOTER } from '@/features/charts/charts.constants';
+import { withChartDensity } from '@/features/charts/densidade';
 import { addDashboardChart } from '@/features/charts/charts.service';
 import { createRemoteBudBrain } from '@/features/bud/bud.remoteBrain';
 import { fetchCheckinChartSources } from '@/features/checkins/checkins.service';
@@ -53,7 +54,9 @@ export function useChatSession(): ChatSession {
             : undefined,
         saveToDashboard: async (spec) => {
           const id = crypto.randomUUID();
-          const chart = toDashboardChart(spec, { id, footer: NEW_CHART_FOOTER, isNew: true });
+          const chart = withChartDensity(
+            toDashboardChart(spec, { id, footer: NEW_CHART_FOOTER, isNew: true }),
+          );
           const next = await addDashboardChart(userId, chart);
           syncPeriodCaches(queryClient, userId, next);
           return id;
