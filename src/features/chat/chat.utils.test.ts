@@ -1,6 +1,7 @@
 import type { BudChatMessage, GraphDraft } from '@/features/bud/bud.engine.types';
 import { buildTestSpec } from '@/features/bud/bud.testUtils';
 
+import { bolhaPauseMs, splitIntoBolhas } from './chat.bolhas';
 import {
   appendTranscript,
   buildChatHistory,
@@ -66,6 +67,23 @@ describe('buildConversationPreview', () => {
 describe('splitMessageParagraphs', () => {
   it('separa blocos e ignora vazios', () => {
     expect(splitMessageParagraphs('Lead.\n\n\nCorpo.\n\n')).toEqual(['Lead.', 'Corpo.']);
+  });
+});
+
+describe('splitIntoBolhas', () => {
+  it('limita a 3 bolhas e junta o excedente na última', () => {
+    expect(splitIntoBolhas('A.\n\nB.\n\nC.\n\nD.\n\nE.')).toEqual(['A.', 'B.', 'C.\n\nD.\n\nE.']);
+  });
+
+  it('mantém menos de 3', () => {
+    expect(splitIntoBolhas('Só uma.')).toEqual(['Só uma.']);
+  });
+});
+
+describe('bolhaPauseMs', () => {
+  it('fica entre 600 e 1400 ms', () => {
+    expect(bolhaPauseMs('oi')).toBeGreaterThanOrEqual(600);
+    expect(bolhaPauseMs('x'.repeat(400))).toBeLessThanOrEqual(1400);
   });
 });
 
