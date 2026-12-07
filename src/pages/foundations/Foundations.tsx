@@ -13,7 +13,9 @@ import { ChartLinha } from '@/components/charts/ChartLinha';
 import { ChartMatrizAlertas } from '@/components/charts/ChartMatrizAlertas';
 import { ChartVisual } from '@/components/charts/ChartVisual';
 import { ChatComposer } from '@/components/chat/ChatComposer';
+import { Digitando } from '@/components/chat/Digitando';
 import { EmptyState, ErrorState } from '@/components/feedback';
+import { Resumo } from '@/components/resumo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -49,6 +51,7 @@ import {
   HORIZONTAL_BARS_CHART,
   TYPE_SCALE,
 } from '@/features/foundations/foundations.constants';
+import { RESUMO_ATLETA_SAMPLE, RESUMO_CHAT_SAMPLE } from '@/features/resumo';
 import { useCssVariable } from '@/hooks/useCssVariable';
 import { cn } from '@/lib/utils';
 
@@ -266,6 +269,38 @@ function FeedbackPanel() {
   );
 }
 
+function DigitandoPanel() {
+  return (
+    <Panel title="Digitando">
+      <div className={styles.digitandoStack}>
+        <div className={styles.digitandoRow}>
+          <span className={styles.budMark} aria-hidden>
+            b
+          </span>
+          <Digitando variant="sozinho" />
+        </div>
+        <div className={styles.digitandoRow}>
+          <span className={styles.budMark} aria-hidden>
+            b
+          </span>
+          <Digitando variant="com_rotulo" rotulo="Montando o gráfico" />
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function ResumoPanel() {
+  return (
+    <Panel title="Resumo (ResumoSpec)" wide>
+      <div className={styles.resumoStack}>
+        <Resumo spec={RESUMO_CHAT_SAMPLE} />
+        <Resumo spec={RESUMO_ATLETA_SAMPLE} />
+      </div>
+    </Panel>
+  );
+}
+
 function ChartSpecsPanel() {
   return (
     <Panel title="Barras horizontais e matriz de alertas">
@@ -437,8 +472,10 @@ export function Foundations() {
         <IconsPanel />
         <ChartAnatomyPanel />
         <FeedbackPanel />
+        <DigitandoPanel />
         <ChartSpecsPanel />
         <AxisLabelsPanel />
+        <ResumoPanel />
         <OverlaysPanel />
       </div>
     </main>
