@@ -13,6 +13,7 @@ import { COMING_SOON_MESSAGE } from '@/constants/feedback';
 import { ROUTES, chartBuilderPath, conversationPath } from '@/constants/routes';
 import { SAVED_CHART_TOAST_DURATION_MS } from '@/features/charts/charts.constants';
 import {
+  CHAT_CLINICAL_UNAVAILABLE,
   CHAT_DISCLAIMER,
   CHAT_DICTATION_TITLE,
   CHAT_EMPTY_TITLE,
@@ -24,6 +25,7 @@ import {
   CHAT_ATTACHMENT_MAX_COUNT,
   CHAT_ATTACHMENT_REJECTION_MESSAGES,
 } from '@/features/chat/chat.attachments';
+import { confirmClinicalAction } from '@/features/chat/chat.clinical';
 import { runChatTurn, seedChatThread } from '@/features/chat/chat.turn';
 import type { ChatAttachment } from '@/features/chat/chat.types';
 import {
@@ -64,6 +66,7 @@ export function Chat() {
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [todayLabel] = useState(() => formatLongWeekdayDate(new Date()));
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+  const [scrollToEndToken, setScrollToEndToken] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const dictation = useDictation();
 
@@ -116,6 +119,7 @@ export function Chat() {
     setDraft('');
     setAttachments([]);
     setLastFailedPrompt(trimmed);
+    setScrollToEndToken((token) => token + 1);
 
     const turn = runChatTurn({
       session: chat,
@@ -232,6 +236,68 @@ export function Chat() {
     });
   };
 
+  const handleConfirmClinical = (messageId: string) => {
+    if (!conversationId) return;
+    const thread = chat.store.getThread(conversationId);
+    const message = thread.messages.find((item) => item.id === messageId);
+    const action = message?.clinicalAction;
+    if (!action || action.status === 'loading') return;
+
+    chat.store.updateMessage(conversationId, messageId, {
+      clinicalAction: { ...action, status: 'loading', errorKind: undefined },
+    });
+
+    void confirmClinicalAction(action.acaoId).then((result) => {
+      if (!result.ok) {
+        chat.store.updateMessage(conversationId, messageId, {
+          clinicalAction: {
+            ...action,
+            status: 'error',
+            errorKind: result.reason,
+          },
+        });
+        if (result.reason === 'unavailable') {
+          toast.info(CHAT_CLINICAL_UNAVAILABLE);
+        }
+        return;
+      }
+      chat.store.updateMessage(conversationId, messageId, {
+        clinicalAction: { ...action, status: 'done', errorKind: undefined },
+      });
+      chat.store.updateThread(conversationId, { pendingConfirmation: null });
+      chat.store.appendMessage(conversationId, {
+        id: crypto.randomUUID(),
+        role: 'bud',
+        text:
+          action.acao === 'prescrever_checkin'
+            ? 'Prescrição registrada. Já aparece na visão da pessoa e no acompanhamento.'
+            : 'Intervenção registrada. Já aparece na visão da pessoa e no acompanhamento.',
+        bolhas: [
+          action.acao === 'prescrever_checkin'
+            ? 'Prescrição registrada. Já aparece na visão da pessoa e no acompanhamento.'
+            : 'Intervenção registrada. Já aparece na visão da pessoa e no acompanhamento.',
+        ],
+        visibleBolhaCount: 1,
+        status: 'done',
+        graphIds: [],
+        redirectGraphId: null,
+        confirmationGraphId: null,
+      });
+      persistConversation(conversationId);
+    });
+  };
+
+  const handleCancelClinical = (messageId: string) => {
+    if (!conversationId) return;
+    const thread = chat.store.getThread(conversationId);
+    const message = thread.messages.find((item) => item.id === messageId);
+    if (!message?.clinicalAction) return;
+    chat.store.updateMessage(conversationId, messageId, {
+      clinicalAction: undefined,
+    });
+    chat.store.updateThread(conversationId, { pendingConfirmation: null });
+  };
+
   const composer = dictating ? (
     <ChatDictationBar
       levels={dictation.levels}
@@ -317,6 +383,9 @@ export function Chat() {
               onOpenGraph={handleOpenGraph}
               onSaveGraph={handleSaveGraph}
               onPickAlternative={handleSubmit}
+              onConfirmClinical={handleConfirmClinical}
+              onCancelClinical={handleCancelClinical}
+              scrollToEndToken={scrollToEndToken}
               onRetry={
                 lastFailedPrompt
                   ? () => {
@@ -328,7 +397,9 @@ export function Chat() {
               }
             />
           )}
-          <div className={composerClassName}>{composer}</div>
+          <div className={styles.composerShell}>
+            <div className={composerClassName}>{composer}</div>
+          </div>
         </div>
       )}
 

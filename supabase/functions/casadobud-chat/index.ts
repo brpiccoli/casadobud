@@ -101,6 +101,16 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+/** Até 3 bolhas por parágrafo; excedente concatenado na última (lote 2 #28). */
+function splitAssistantBolhas(text: string): string[] {
+  const parts = text
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length <= 3) return parts;
+  return [...parts.slice(0, 2), parts.slice(2).join('\n\n')];
+}
+
 async function carregarAnexos(
   supabase: SupabaseClient,
   userId: string,
@@ -353,6 +363,13 @@ async function executarTurno(
       erro: item.erro,
       resultado: item.erro ? { ok: false, erro: item.erro } : undefined,
     });
+  }
+
+  // Lote 2 #28: divisão em bolhas no servidor (até 3; excedente na última).
+  // Persistência de mensagem.bolhas[] no schema fica no card Modelo de dados.
+  const bolhas = splitAssistantBolhas(result.text);
+  for (let indice = 0; indice < bolhas.length; indice += 1) {
+    emitter.send('bolha.nova', { indice, texto: bolhas[indice] });
   }
 
   if (result.text.trim()) {

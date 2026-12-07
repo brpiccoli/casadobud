@@ -85,11 +85,29 @@ export const CHAT_TITLE_MAX_LENGTH = 48;
 
 export const CHAT_PREVIEW_MAX_LENGTH = 120;
 
-export const CHAT_AUTOSCROLL_THRESHOLD_PX = 160;
+export const CHAT_AUTOSCROLL_THRESHOLD_PX = 120;
 
 export const CHAT_ERROR_REPLY = 'Não consegui buscar esse dado agora. Tente de novo.';
 
 export const CHAT_RETRY_LABEL = 'Tentar de novo';
+
+export const CHAT_ANEXO_DISCLAIMER =
+  'O anexo vale só nesta conversa e não vira dado de saúde.';
+
+export const CHAT_ANEXO_PERGUNTA = 'O que você quer ver com isso?';
+
+export const CHAT_CLINICAL_BADGE = 'Ação clínica · aguarda confirmação';
+
+export const CHAT_CLINICAL_CONFIRM = 'Confirmar e prescrever';
+
+export const CHAT_CLINICAL_CANCEL = 'Cancelar';
+
+export const CHAT_CLINICAL_EXPIRED = 'A ação expirou; peça de novo';
+
+export const CHAT_CLINICAL_ERROR = 'Não consegui confirmar agora. Tente de novo.';
+
+export const CHAT_CLINICAL_UNAVAILABLE =
+  'Confirmar ação clínica fica disponível quando o serviço estiver conectado.';
 
 export const DICTATION_WAVEFORM_SLOTS = 56;
 

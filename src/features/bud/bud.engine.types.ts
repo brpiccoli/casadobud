@@ -1,3 +1,5 @@
+import type { ResumoSpec } from '@/features/resumo/resumo.types';
+
 import type {
   BudRefusalAlternative,
   BudToolCall,
@@ -29,6 +31,8 @@ export interface BudBrainInput {
   conversationId?: string;
   round?: number;
   onTextDelta?: (delta: string) => void;
+  /** Emite tool.inicio ao vivo (SSE) para Digitando com rótulo leigo. */
+  onToolStart?: (call: BudToolCall, rotulo?: string) => void;
 }
 
 export interface BudBrainStep {
@@ -49,6 +53,7 @@ export interface BudToolExecutor {
 
 export interface BudTurnResult {
   text: string;
+  bolhas?: string[];
   graphIds: string[];
   openBuilderGraphId: string | null;
   pendingConfirmation: PendingConfirmation | null;
@@ -56,13 +61,15 @@ export interface BudTurnResult {
   discardedGraphId: string | null;
   voiceAnswer: 'salvo' | 'ajustando' | null;
   alternatives: BudRefusalAlternative[];
+  resumo?: ResumoSpec;
   context: SessionContext;
   transcript: BudTranscriptItem[];
 }
 
 export type BudTurnEvent =
   | { type: 'text_delta'; delta: string }
-  | { type: 'tool_call'; call: BudToolCall }
+  | { type: 'bolha'; indice: number; texto: string }
+  | { type: 'tool_call'; call: BudToolCall; rotulo?: string }
   | { type: 'tool_result'; call: BudToolCall; outcome: BudToolOutcome }
   | { type: 'done'; result: BudTurnResult };
 
@@ -91,10 +98,38 @@ export interface BudMessageAttachment {
   name: string;
 }
 
+export interface BudChatToolStep {
+  id: string;
+  rotulo: string;
+  done: boolean;
+}
+
+export interface BudChatClinicalAction {
+  acao: 'prescrever_checkin' | 'registrar_intervencao';
+  acaoId: string;
+  titulo: string;
+  resumo: string;
+  preview: string;
+  status: 'pending' | 'loading' | 'expired' | 'error' | 'done';
+  expiresAt?: string;
+  errorKind?: 'unavailable' | 'error';
+}
+
+export interface BudChatAnexoLido {
+  resumo: string;
+  pergunta?: string;
+  opcoes?: BudRefusalAlternative[];
+  disclaimer: string;
+}
+
 export interface BudChatMessage {
   id: string;
   role: BudMessageRole;
   text: string;
+  /** Divisão persistida da resposta (até 3); não recalcular no histórico. */
+  bolhas?: string[];
+  /** Quantas bolhas já reveladas na animação (streaming/reveal). */
+  visibleBolhaCount?: number;
   status: 'streaming' | 'done';
   graphIds: string[];
   redirectGraphId: string | null;
@@ -102,6 +137,11 @@ export interface BudChatMessage {
   attachments?: BudMessageAttachment[];
   alternatives?: BudRefusalAlternative[];
   graphVersionIndexes?: Record<string, number>;
+  toolSteps?: BudChatToolStep[];
+  activeToolLabel?: string | null;
+  resumo?: ResumoSpec;
+  clinicalAction?: BudChatClinicalAction;
+  anexoLido?: BudChatAnexoLido;
 }
 
 export interface BudThread {
