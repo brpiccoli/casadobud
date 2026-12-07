@@ -8,6 +8,7 @@ import { ResetPassword } from '@/pages/auth/ResetPassword';
 
 import { PublicOnlyRoute } from './PublicOnlyRoute';
 import { RequireAuth } from './RequireAuth';
+import { RouteChunkError } from './RouteChunkError';
 
 const lazyChat = async () => ({ Component: (await import('@/pages/chat/Chat')).Chat });
 const lazyCharts = async () => ({
@@ -63,47 +64,52 @@ const lazyAlertsCare = async () => ({
 });
 
 const router = createBrowserRouter([
-  ...devOnlyRoutes,
-  { path: '/login', element: <Navigate to={ROUTES.login} replace /> },
-  { path: '/recuperar-senha', element: <Navigate to={ROUTES.forgotPassword} replace /> },
-  { path: '/redefinir-senha', element: <Navigate to={ROUTES.resetPassword} replace /> },
   {
-    element: <PublicOnlyRoute />,
+    errorElement: <RouteChunkError />,
     children: [
-      { path: ROUTES.login, element: <Login /> },
-      { path: ROUTES.forgotPassword, element: <ForgotPassword /> },
-      { path: ROUTES.forgotPasswordSent, element: <ForgotPassword /> },
-    ],
-  },
-  { path: ROUTES.resetPassword, element: <ResetPassword /> },
-  { path: ROUTES.firstAccess, lazy: lazyFirstAccess },
-  { path: `${ROUTES.invite}/:slug`, lazy: lazyInviteLanding },
-  {
-    element: <RequireAuth />,
-    children: [
-      { path: ROUTES.voice, lazy: lazyVoice },
-      { path: `${ROUTES.voice}/:conversationId`, lazy: lazyVoice },
+      ...devOnlyRoutes,
+      { path: '/login', element: <Navigate to={ROUTES.login} replace /> },
+      { path: '/recuperar-senha', element: <Navigate to={ROUTES.forgotPassword} replace /> },
+      { path: '/redefinir-senha', element: <Navigate to={ROUTES.resetPassword} replace /> },
       {
-        element: <AppLayout />,
+        element: <PublicOnlyRoute />,
         children: [
-          { path: ROUTES.chat, lazy: lazyChat },
-          { path: `${ROUTES.chat}/:conversationId`, lazy: lazyChat },
-          { path: ROUTES.charts, lazy: lazyCharts },
-          { path: ROUTES.chartBuilder, lazy: lazyChartBuilder },
-          { path: `${ROUTES.chartBuilder}/:graphId`, lazy: lazyChartBuilder },
-          { path: ROUTES.roster, lazy: lazyRoster },
-          { path: ROUTES.participant, lazy: lazyRoster },
-          { path: `${ROUTES.athlete}/:participanteId`, lazy: lazyAthlete },
-          { path: `${ROUTES.participant}/:participanteId`, lazy: lazyParticipant },
-          { path: ROUTES.rastreioOpcional, lazy: lazyRastreio },
-          { path: ROUTES.alertsCare, lazy: lazyAlertsCare },
-          { path: ROUTES.profile, lazy: lazyProfile },
-          { path: ROUTES.profileNotifications, lazy: lazyProfileNotifications },
+          { path: ROUTES.login, element: <Login /> },
+          { path: ROUTES.forgotPassword, element: <ForgotPassword /> },
+          { path: ROUTES.forgotPasswordSent, element: <ForgotPassword /> },
         ],
       },
+      { path: ROUTES.resetPassword, element: <ResetPassword /> },
+      { path: ROUTES.firstAccess, lazy: lazyFirstAccess },
+      { path: `${ROUTES.invite}/:slug`, lazy: lazyInviteLanding },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: ROUTES.voice, lazy: lazyVoice },
+          { path: `${ROUTES.voice}/:conversationId`, lazy: lazyVoice },
+          {
+            element: <AppLayout />,
+            children: [
+              { path: ROUTES.chat, lazy: lazyChat },
+              { path: `${ROUTES.chat}/:conversationId`, lazy: lazyChat },
+              { path: ROUTES.charts, lazy: lazyCharts },
+              { path: ROUTES.chartBuilder, lazy: lazyChartBuilder },
+              { path: `${ROUTES.chartBuilder}/:graphId`, lazy: lazyChartBuilder },
+              { path: ROUTES.roster, lazy: lazyRoster },
+              { path: ROUTES.participant, lazy: lazyRoster },
+              { path: `${ROUTES.athlete}/:participanteId`, lazy: lazyAthlete },
+              { path: `${ROUTES.participant}/:participanteId`, lazy: lazyParticipant },
+              { path: ROUTES.rastreioOpcional, lazy: lazyRastreio },
+              { path: ROUTES.alertsCare, lazy: lazyAlertsCare },
+              { path: ROUTES.profile, lazy: lazyProfile },
+              { path: ROUTES.profileNotifications, lazy: lazyProfileNotifications },
+            ],
+          },
+        ],
+      },
+      { path: '*', element: <Navigate to={DEFAULT_AUTHENTICATED_ROUTE} replace /> },
     ],
   },
-  { path: '*', element: <Navigate to={DEFAULT_AUTHENTICATED_ROUTE} replace /> },
 ]);
 
 export function AppRouter() {

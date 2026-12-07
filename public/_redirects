@@ -1,1 +1,4 @@
+# Existing hashed assets are served as files before redirects.
+# Missing /assets/* must 404 (not SPA HTML 200) so stale chunks fail cleanly after deploy.
+/assets/*  /assets-not-found  404
 /*    /index.html   200
