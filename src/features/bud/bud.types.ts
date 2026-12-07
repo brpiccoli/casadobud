@@ -72,7 +72,7 @@ export interface GraphAxis {
   rotulo: string;
 }
 
-export type GraphSource = 'metrica' | 'checkin_prescrito';
+export type GraphSource = 'metrica' | 'checkin_prescrito' | 'anexo';
 
 export type GraphCheckinTarget =
   { tipo: 'atletas'; ids: string[] } | { tipo: 'categoria'; categoria: CheckinCategoria };
@@ -268,7 +268,7 @@ export interface BudToolResultMap {
   explicar_recusa: { mensagem: string; alternativas: BudRefusalAlternative[] };
   prescrever_checkin: { acao_id: string; status: 'aguardando_confirmacao' };
   registrar_intervencao: { acao_id: string; status: 'aguardando_confirmacao' };
-  ferramenta_indisponivel: { ferramenta: string };
+  ferramenta_indisponivel: { ferramenta: string; resultado?: unknown };
 }
 
 export type BudToolCall = {
@@ -281,6 +281,7 @@ export type BudToolErrorCode =
   | 'categoria_nao_permitida'
   | 'tipo_fora_do_enum'
   | 'spec_invalido'
+  | 'anexo_nao_salvavel'
   | 'grafico_nao_encontrado'
   | 'sem_dados'
   | 'fora_do_modo_voz'

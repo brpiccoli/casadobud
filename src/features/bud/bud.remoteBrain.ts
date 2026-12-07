@@ -135,6 +135,8 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
         return {
           series: spec.series,
           ilustrativo: isIllustrativeData(input.context.dados_modo),
+          fonte: spec.fonte ?? 'metrica',
+          salvavel: spec.fonte !== 'anexo',
         };
       },
     };
@@ -183,6 +185,7 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
       }
 
       let text = '';
+      const bolhas: string[] = [];
       const toolCalls: BudToolCall[] = [];
       let finished = false;
 
@@ -195,12 +198,38 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
           input.onTextDelta?.(data.t);
         }
         if (
+          frame.event === 'bolha.nova' &&
+          typeof data.indice === 'number' &&
+          typeof data.texto === 'string'
+        ) {
+          bolhas[data.indice] = data.texto;
+        }
+        if (
           frame.event === 'tool.inicio' &&
           typeof data.tool_call_id === 'string' &&
           typeof data.tool === 'string'
         ) {
-          if (isRecord(data.resultado) && data.resultado.ok === false) {
+          // Tools servidor já resolvidas no edge (seed/stub 2.2) — não reexecutar no cliente.
+          if (isRecord(data.resultado) && data.execucao === 'servidor') {
             toolCalls.push({
+              id: data.tool_call_id,
+              nome: 'ferramenta_indisponivel',
+              argumentos: {
+                ferramenta: data.tool,
+                motivo: data.resultado.ok === false ? 'erro_estruturado' : 'integracao_pendente',
+                argumentos: {
+                  original: data.argumentos,
+                  resultado: data.resultado,
+                  ...(data.resultado.ok === false ? { erro: data.resultado.erro } : {}),
+                },
+              },
+            });
+            continue;
+          }
+          const rotulo =
+            typeof data.rotulo_leigo === 'string' ? data.rotulo_leigo : undefined;
+          if (isRecord(data.resultado) && data.resultado.ok === false) {
+            const failedCall: BudToolCall = {
               id: data.tool_call_id,
               nome: 'ferramenta_indisponivel',
               argumentos: {
@@ -211,17 +240,25 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
                   erro: data.resultado.erro,
                 },
               },
-            });
+            };
+            toolCalls.push(failedCall);
+            input.onToolStart?.(failedCall, rotulo);
             continue;
           }
-          toolCalls.push(
-            fromCanonicalCall(
-              data.tool_call_id,
-              data.tool,
-              data.argumentos,
-              parseUnavailable(data.motivo_indisponivel),
-            ),
+          const call = fromCanonicalCall(
+            data.tool_call_id,
+            data.tool,
+            data.argumentos,
+            parseUnavailable(data.motivo_indisponivel),
           );
+          toolCalls.push(call);
+          input.onToolStart?.(call, rotulo);
+        }
+        if (frame.event === 'texto.bolha' && typeof data.t === 'string') {
+          // Bolhas 2.2: o cliente pode trocar o texto acumulado no fim; deltas já vieram.
+          if (typeof data.i === 'number' && data.i === 0) text = data.t;
+          else if (text) text = `${text}\n\n${data.t}`;
+          else text = data.t;
         }
         if (frame.event === 'erro') {
           throw new RemoteBudChatError(
@@ -236,7 +273,9 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
 
       if (!finished)
         throw new RemoteBudChatError('STREAM_INTERROMPIDO', REMOTE_CHAT_FALLBACK_MESSAGE);
-      return { text, toolCalls, streamed: true };
+      const fromBolhas = bolhas.filter(Boolean);
+      const finalText = fromBolhas.length > 0 ? fromBolhas.join('\n\n') : text;
+      return { text: finalText, toolCalls, streamed: true };
     } catch (error) {
       if (error instanceof RemoteBudChatError) throw error;
       throw new RemoteBudChatError('REDE', REMOTE_CHAT_FALLBACK_MESSAGE);

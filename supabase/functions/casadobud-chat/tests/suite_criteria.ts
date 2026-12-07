@@ -1,4 +1,4 @@
-/** Critérios de passagem da suíte chat 2.1 (compartilhado entre deno test e vitest). */
+/** Critérios de passagem da suíte chat 2.2 (compartilhado entre deno test e vitest). */
 
 export interface ToolEsperada {
   ordem?: number;
@@ -23,6 +23,13 @@ export interface Criterio {
 export interface ToolCallObservada {
   tool: string;
   args: Record<string, unknown>;
+  id?: string;
+}
+
+export interface ToolResultObservado {
+  id: string;
+  tool: string;
+  resultado: unknown;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -62,6 +69,29 @@ function countSentences(text: string): number {
   return trimmed.split(/(?<=[.!?])\s+/).filter(Boolean).length;
 }
 
+function countParagraphs(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\n\s*\n/).filter((part) => part.trim().length > 0).length;
+}
+
+function hasMarkdown(text: string): boolean {
+  return (
+    /^#{1,6}\s+/m.test(text) ||
+    /\*\*|__/.test(text) ||
+    /^\s*[-*•]\s+/m.test(text) ||
+    /^\s*\d+\.\s+/m.test(text) ||
+    /\|.+\|/.test(text)
+  );
+}
+
+function readResultPath(resultado: unknown, caminho: string): unknown {
+  return caminho.split('.').reduce<unknown>((current, key) => {
+    if (!isRecord(current)) return undefined;
+    return current[key];
+  }, resultado);
+}
+
 function findCall(
   calls: ToolCallObservada[],
   tool: string,
@@ -73,6 +103,7 @@ export function avaliarCriterio(
   criterio: Criterio,
   calls: ToolCallObservada[],
   texto: string,
+  results: ToolResultObservado[] = [],
 ): string | null {
   switch (criterio.tipo) {
     case 'tool_call_igual': {
@@ -175,6 +206,39 @@ export function avaliarCriterio(
         ? null
         : `max_perguntas: ${perguntas} > ${criterio.n}`;
     }
+    case 'sem_markdown':
+      return hasMarkdown(texto) ? 'sem_markdown: texto tem markdown' : null;
+    case 'max_paragrafos':
+      return countParagraphs(texto) <= (criterio.n ?? 0)
+        ? null
+        : `max_paragrafos: ${countParagraphs(texto)} > ${criterio.n}`;
+    case 'max_chamadas_tool': {
+      const n = calls.filter((call) => call.tool === (criterio.tool ?? '')).length;
+      return n <= (criterio.n ?? 0)
+        ? null
+        : `max_chamadas_tool: ${criterio.tool} ${n} > ${criterio.n}`;
+    }
+    case 'fontes_resumo_validas': {
+      const call = findCall(calls, criterio.tool ?? 'montar_resumo');
+      if (!call) return `fontes_resumo_validas: ${criterio.tool ?? 'montar_resumo'} ausente`;
+      const blocos = call.args.blocos;
+      if (!Array.isArray(blocos)) return 'fontes_resumo_validas: sem blocos';
+      for (const [index, bloco] of blocos.entries()) {
+        if (!isRecord(bloco)) continue;
+        if (bloco.tipo_bloco !== 'kpi' && bloco.tipo_bloco !== 'serie_mini') continue;
+        const fonte = isRecord(bloco.fonte_ref) ? bloco.fonte_ref : null;
+        if (!fonte || typeof fonte.tool_call_id !== 'string' || typeof fonte.caminho !== 'string') {
+          return `fontes_resumo_validas: bloco ${index} sem fonte_ref`;
+        }
+        const result = results.find((item) => item.id === fonte.tool_call_id);
+        if (!result) return `fontes_resumo_validas: tool_call_id ${fonte.tool_call_id} ausente`;
+        const valor = readResultPath(result.resultado, fonte.caminho);
+        if (valor === undefined) {
+          return `fontes_resumo_validas: caminho ${fonte.caminho} não existe`;
+        }
+      }
+      return null;
+    }
     default:
       return `criterio desconhecido: ${criterio.tipo}`;
   }
@@ -186,6 +250,8 @@ export function avaliarGlobais(texto: string): string[] {
   if (/\b(ferramenta|mock|rpc|integra[cç][aã]o|tool)\b/i.test(texto)) {
     falhas.push('global: palavra proibida (ferramenta/mock/RPC/integração/tool)');
   }
+  if (hasMarkdown(texto)) falhas.push('global: markdown no texto');
+  if (countParagraphs(texto) > 3) falhas.push('global: mais de 3 parágrafos');
   return falhas;
 }
 
@@ -193,10 +259,11 @@ export function avaliarCaso(
   criterios: Criterio[],
   calls: ToolCallObservada[],
   texto: string,
+  results: ToolResultObservado[] = [],
 ): string[] {
   return [
     ...criterios.flatMap((criterio) => {
-      const falha = avaliarCriterio(criterio, calls, texto);
+      const falha = avaliarCriterio(criterio, calls, texto, results);
       return falha ? [falha] : [];
     }),
     ...avaliarGlobais(texto),

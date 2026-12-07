@@ -891,7 +891,7 @@
     "type": "function",
     "function": {
       "name": "correlacionar",
-      "description": "Relação entre duas séries diárias de uma pessoa no período, com defasagem de 0 ou 1 dia: itens do check-in prescrito (Hooper) e o composto. x pode ser anexo para cruzar uma série numérica que o profissional anexou neste turno: mande anexo_serie com um valor por dia e anexo_rotulo com o nome da medida. y é sempre do check-in. Nunca correlaciona escores SMHAT2. Precisa de pelo menos 10 pares; senão devolve N_INSUFICIENTE. Sempre apresente r com n, período e o aviso de que correlação não é causa.",
+      "description": "Relação entre duas séries diárias de uma pessoa no período, com defasagem de 0 ou 1 dia: itens do check-in prescrito (Hooper) e o composto. x pode ser anexo para cruzar uma série que ler_anexo devolveu nesta conversa: mande em anexo_serie_id o serie_id dessa série e nunca digite os números do anexo (o rótulo e a unidade vêm da própria série). y é sempre do check-in. Nunca correlaciona escores SMHAT2. Precisa de pelo menos 10 pares; senão devolve N_INSUFICIENTE. Sempre apresente r com n, período e o aviso de que correlação não é causa; valores do anexo são citados como 'no anexo'.",
       "strict": true,
       "parameters": {
         "type": "object",
@@ -911,7 +911,7 @@
               "composto_bemestar",
               "anexo"
             ],
-            "description": "Primeira série. anexo = números lidos do anexo deste turno (exige anexo_serie)."
+            "description": "Primeira série. anexo = série lida por ler_anexo nesta conversa (exige anexo_serie_id)."
           },
           "y": {
             "type": "string",
@@ -936,43 +936,16 @@
           "periodo": {
             "$ref": "#/$defs/Periodo"
           },
-          "anexo_serie": {
+          "anexo_serie_id": {
             "anyOf": [
               {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "data": {
-                      "type": "string",
-                      "format": "date",
-                      "description": "Dia (AAAA-MM-DD)."
-                    },
-                    "valor": {
-                      "type": "number",
-                      "description": "Valor lido no anexo."
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "valor"
-                  ]
-                },
-                "minItems": 10
+                "$ref": "#/$defs/Uuid"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Série diária lida do anexo quando x = anexo (mínimo 10 dias); null nos demais casos."
-          },
-          "anexo_rotulo": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Nome da medida do anexo (por exemplo 'carga de treino'); null quando x não é anexo."
+            "description": "serie_id devolvido por ler_anexo, obrigatório quando x = anexo; null nos demais casos."
           }
         },
         "required": [
@@ -981,8 +954,7 @@
           "y",
           "lag_dias",
           "periodo",
-          "anexo_serie",
-          "anexo_rotulo"
+          "anexo_serie_id"
         ],
         "$defs": {
           "Uuid": {
@@ -1138,7 +1110,7 @@
     "type": "function",
     "function": {
       "name": "montar_grafico",
-      "description": "Cria o rascunho v1 de um gráfico, que aparece na conversa com 'Abrir nos Gráficos'. Use preset_id quando houver receita que sirva. Mesmas regras de obter_serie: dicionário da trilha, k mínimo 5, n mínimo 10, escore_instrumento só com uma pessoa e agrupamento janela, flag_positivo só contagem e percentual. Linha, barras e área têm nome nos dois eixos: deixe eixo_x_rotulo e eixo_y_rotulo null para o app preencher. fonte checkin_prescrito exige checkin com modelo_id (uuid da lista de check-ins do contexto), medida composto ou id do item, e alvo participante ou categoria; nessa fonte metrica, categoria e atletas seguem o padrão e são ignorados. Nunca desenhe: só preencha o recorte e relate os números devolvidos.",
+      "description": "Cria o rascunho v1 de um gráfico, que aparece na conversa com 'Abrir nos Gráficos'. Use preset_id quando houver receita que sirva. Mesmas regras de obter_serie: dicionário da trilha, k mínimo 5, n mínimo 10, escore_instrumento só com uma pessoa e agrupamento janela, flag_positivo só contagem e percentual. Linha, barras e área têm nome nos dois eixos: deixe eixo_x_rotulo e eixo_y_rotulo null para o app preencher. fonte checkin_prescrito exige checkin; fonte anexo exige anexo_serie_ids (serie_id de ler_anexo) e o gráfico vale só nesta conversa, sem ir ao dashboard. Nessas duas fontes metrica, categoria e atletas seguem o padrão e são ignorados. O app ajusta a densidade sozinho; se a saída trouxer densidade.reagrupado_para ou top_n, diga isso em uma frase. Nunca desenhe: só preencha o recorte e relate os números devolvidos.",
       "strict": true,
       "parameters": {
         "type": "object",
@@ -1261,9 +1233,10 @@
             "type": "string",
             "enum": [
               "metrica",
-              "checkin_prescrito"
+              "checkin_prescrito",
+              "anexo"
             ],
-            "description": "metrica = dados agregados pelo dicionário; checkin_prescrito = série de um check-in prescrito (exige checkin)."
+            "description": "metrica = dados agregados pelo dicionário; checkin_prescrito = série de um check-in prescrito (exige checkin); anexo = séries lidas do anexo desta conversa (exige anexo_serie_ids)."
           },
           "checkin": {
             "anyOf": [
@@ -1274,7 +1247,23 @@
                 "type": "null"
               }
             ],
-            "description": "Obrigatório quando fonte = checkin_prescrito; null na fonte metrica."
+            "description": "Obrigatório quando fonte = checkin_prescrito; null nas fontes metrica e anexo."
+          },
+          "anexo_serie_ids": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Uuid"
+                },
+                "minItems": 1,
+                "maxItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "De 1 a 4 serie_id devolvidos por ler_anexo, obrigatório quando fonte = anexo; null nas outras fontes."
           }
         },
         "required": [
@@ -1291,7 +1280,8 @@
           "eixo_x_rotulo",
           "eixo_y_rotulo",
           "fonte",
-          "checkin"
+          "checkin",
+          "anexo_serie_ids"
         ],
         "$defs": {
           "Uuid": {
@@ -1443,7 +1433,7 @@
     "type": "function",
     "function": {
       "name": "ajustar_grafico",
-      "description": "Cria a próxima versão do rascunho em foco ('vira barras', 'só o Sub-17', 'últimos 30 dias'). A versão anterior fica guardada. Em mudancas mande só o que muda e deixe o resto null. versao_base é a versão que o profissional está vendo; se já existir versão mais nova, a ferramenta devolve PARAMETRO_INVALIDO com a versão atual. Repasse em pedido_texto a frase do profissional, para auditoria.",
+      "description": "Cria a próxima versão do rascunho em foco ('vira barras', 'só o Sub-17', 'últimos 30 dias'). A versão anterior fica guardada. Em mudancas mande só o que muda e deixe o resto null. versao_base é a versão que o profissional está vendo; se já existir versão mais nova, a ferramenta devolve PARAMETRO_INVALIDO com a versão atual. Mudar para fonte anexo exige anexo_serie_ids (serie_id de ler_anexo) e torna o rascunho não salvável. Se a saída trouxer densidade.reagrupado_para ou top_n, diga isso em uma frase. Repasse em pedido_texto a frase do profissional, para auditoria.",
       "strict": true,
       "parameters": {
         "type": "object",
@@ -1608,7 +1598,8 @@
                     "type": "string",
                     "enum": [
                       "metrica",
-                      "checkin_prescrito"
+                      "checkin_prescrito",
+                      "anexo"
                     ],
                     "description": "Fonte."
                   },
@@ -1628,6 +1619,22 @@
                   }
                 ],
                 "description": "Novo objeto checkin ou null para manter."
+              },
+              "anexo_serie_ids": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 4
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Novas séries do anexo (1 a 4 serie_id de ler_anexo) ou null para manter."
               },
               "eixo_x_rotulo": {
                 "type": [
@@ -1656,6 +1663,7 @@
               "agrupamento",
               "fonte",
               "checkin",
+              "anexo_serie_ids",
               "eixo_x_rotulo",
               "eixo_y_rotulo"
             ],
@@ -1825,7 +1833,7 @@
     "type": "function",
     "function": {
       "name": "salvar_no_dashboard",
-      "description": "Publica o rascunho como card do dashboard. Só com pedido explícito de salvar. Idempotente: salvar a mesma versão duas vezes devolve o mesmo card_id. versao null usa a última versão do rascunho; titulo null mantém o título do rascunho.",
+      "description": "Publica o rascunho como card do dashboard. Só com pedido explícito de salvar. Idempotente: salvar a mesma versão duas vezes devolve o mesmo card_id. versao null usa a última versão do rascunho; titulo null mantém o título do rascunho. Rascunho com fonte anexo não pode ser salvo: devolve ANEXO_NAO_SALVAVEL, porque o anexo vale só nesta conversa; explique isso e ofereça um gráfico equivalente com dados do app, se existir.",
       "strict": true,
       "parameters": {
         "type": "object",
@@ -2269,6 +2277,417 @@
           "regra_violada"
         ],
         "$defs": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "ler_anexo",
+      "description": "Lê um anexo que o profissional mandou nesta conversa (imagem ou PDF de até 10 MB e 20 páginas) e devolve o que encontrou: tipo, resumo de uma frase, período coberto e séries numéricas com serie_id, ligadas às pessoas do seu acesso quando o nome bate. Chame sempre que houver anexo novo, antes de cruzar ou montar gráfico. Em objetivo repasse o que o profissional disse que quer ver; null se ele ainda não disse (aí, depois de ler, diga em uma frase o que encontrou e pergunte 'O que você quer ver com isso?' com os usos_sugeridos). Use os serie_id em correlacionar e montar_grafico; nunca redigite números. Nada vira dado de saúde: a leitura vale só nesta conversa. Nome em nomes_nao_ligados: diga só que não tem acesso. Aviso dado_sensivel_de_terceiro: avise e não cruze.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "anexo_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id do anexo, copiado da lista ANEXOS DESTA CONVERSA do contexto. Nunca inventado."
+          },
+          "objetivo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que o profissional disse que quer ver com o anexo, nas palavras dele (por exemplo 'cruzar com o humor do Rafael'); null se ainda não disse."
+          },
+          "paginas": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "minItems": 1,
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Páginas do PDF a ler (1 a 20); null = todas, até 20. Em imagem, null."
+          }
+        },
+        "required": [
+          "anexo_id",
+          "objetivo",
+          "paginas"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "resumir_participante",
+      "description": "Gera e guarda o resumo de uma pessoa (o mesmo do botão 'Resumo do Bud' na página dela) e devolve o resumo desenhado. O servidor junta os dados de forma fixa (última pesquisa com bandas e cortes, linha de base e z no clube, tendência, alertas abertos e reabertos, adesão ao check-in prescrito, uso do app) e redige 4 seções: Como está agora, O que mudou, Pontos de atenção, Ideias para a conversa. Sem diagnóstico; todo número vem do dado; item 9 do PHQ-9 nunca aparece. Cada chamada cria uma versão nova e as anteriores ficam guardadas. Use para resumo, panorama ou 'como está' de uma pessoa específica, em vez de montar_resumo. periodo null = últimos 30 dias. Não repita o resumo no texto: diga em uma frase que ficou salvo na página da pessoa.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "participante_id": {
+            "$ref": "#/$defs/Uuid"
+          },
+          "periodo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Periodo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Período analisado; null = últimos 30 dias."
+          }
+        },
+        "required": [
+          "participante_id",
+          "periodo"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "Periodo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "ciclo",
+                  "custom"
+                ],
+                "description": "7d, 30d, 90d (últimos dias), ciclo (temporada ou ciclo atual) ou custom (exige de e ate)."
+              },
+              "de": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data inicial (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              },
+              "ate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "Data final (AAAA-MM-DD). Obrigatória só em custom; null nos presets."
+              }
+            },
+            "required": [
+              "preset",
+              "de",
+              "ate"
+            ],
+            "description": "Período único de todas as ferramentas."
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "montar_resumo",
+      "description": "Desenha um resumo na identidade do Bud (número, semáforo, mini série, tópicos e destaque) para pedido de resumo, panorama ou 'me explica como está' de um grupo ou da conversa: resumo é sempre desenhado, nunca texto longo. Chame depois das ferramentas de leitura: cada kpi e cada serie_mini apontam em fonte_ref para a saída de uma delas neste turno (o tool_call_id que veio na saída e o caminho, ex. 'dominios[0].pct'). Número sem fonte é descartado e volta NUMERO_SEM_FONTE; não tente de novo com o mesmo número. Para uma pessoa específica use resumir_participante. Gestão: só escopo grupo ou conversa e só números agregados de 5 pessoas ou mais. Sem diagnóstico, ranking, média de escore clínico ou item 9 do PHQ-9. Depois, não repita no texto o que está no resumo.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "description": "Título curto (por exemplo 'Panorama do Sub-17 · últimos 30 dias')."
+          },
+          "escopo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tipo": {
+                "type": "string",
+                "enum": [
+                  "participante",
+                  "grupo",
+                  "conversa"
+                ],
+                "description": "participante = uma pessoa (só psicólogo); grupo = categorias; conversa = o que foi visto neste chat."
+              },
+              "ids": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Uuid"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Ids da pessoa ou dos grupos; null em conversa."
+              }
+            },
+            "required": [
+              "tipo",
+              "ids"
+            ],
+            "description": "Sobre quem é o resumo."
+          },
+          "blocos": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BlocoKpi"
+                },
+                {
+                  "$ref": "#/$defs/BlocoSemaforo"
+                },
+                {
+                  "$ref": "#/$defs/BlocoSerieMini"
+                },
+                {
+                  "$ref": "#/$defs/BlocoTopicos"
+                },
+                {
+                  "$ref": "#/$defs/BlocoDestaque"
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "description": "De 1 a 8 blocos, na ordem em que aparecem."
+          }
+        },
+        "required": [
+          "titulo",
+          "escopo",
+          "blocos"
+        ],
+        "$defs": {
+          "Uuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador uuid. Sempre copiado do roster, da lista de categorias ou check-ins do contexto, ou da resposta de outra ferramenta. Nunca inventado."
+          },
+          "FonteRef": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tool_call_id": {
+                "type": "string",
+                "description": "O tool_call_id que veio na saída de uma ferramenta deste turno. Nunca inventado."
+              },
+              "caminho": {
+                "type": "string",
+                "description": "Caminho dentro dessa saída até o número ou a lista de pontos, por exemplo 'dominios[0].pct' ou 'pontos'."
+              }
+            },
+            "required": [
+              "tool_call_id",
+              "caminho"
+            ],
+            "description": "De onde veio o dado; o app confere antes de desenhar."
+          },
+          "BlocoKpi": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tipo_bloco": {
+                "type": "string",
+                "enum": [
+                  "kpi"
+                ],
+                "description": "Sempre 'kpi'."
+              },
+              "rotulo": {
+                "type": "string",
+                "description": "O que o número mede, em linguagem de produto."
+              },
+              "valor": {
+                "type": "number",
+                "description": "O número exatamente como está na saída apontada em fonte_ref."
+              },
+              "unidade": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Unidade (por exemplo '%', 'pessoas', 'de 35'); null se não houver."
+              },
+              "contexto": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Frase curta com período e n; null se não couber."
+              },
+              "fonte_ref": {
+                "$ref": "#/$defs/FonteRef"
+              }
+            },
+            "required": [
+              "tipo_bloco",
+              "rotulo",
+              "valor",
+              "unidade",
+              "contexto",
+              "fonte_ref"
+            ],
+            "description": "Número em destaque."
+          },
+          "BlocoSemaforo": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tipo_bloco": {
+                "type": "string",
+                "enum": [
+                  "semaforo"
+                ],
+                "description": "Sempre 'semaforo'."
+              },
+              "rotulo": {
+                "type": "string",
+                "description": "O que está sendo avaliado."
+              },
+              "nivel": {
+                "type": "string",
+                "enum": [
+                  "verde",
+                  "amarelo",
+                  "laranja",
+                  "vermelho",
+                  "sem_dados"
+                ],
+                "description": "Cor; sem_dados quando não há base ou dado."
+              },
+              "explicacao": {
+                "type": "string",
+                "description": "Uma frase leiga dizendo por que essa cor."
+              }
+            },
+            "required": [
+              "tipo_bloco",
+              "rotulo",
+              "nivel",
+              "explicacao"
+            ],
+            "description": "Situação em cor, sempre com texto."
+          },
+          "BlocoSerieMini": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tipo_bloco": {
+                "type": "string",
+                "enum": [
+                  "serie_mini"
+                ],
+                "description": "Sempre 'serie_mini'."
+              },
+              "rotulo": {
+                "type": "string",
+                "description": "Nome da série."
+              },
+              "fonte_ref": {
+                "$ref": "#/$defs/FonteRef"
+              }
+            },
+            "required": [
+              "tipo_bloco",
+              "rotulo",
+              "fonte_ref"
+            ],
+            "description": "Mini gráfico de linha sem eixos."
+          },
+          "BlocoTopicos": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tipo_bloco": {
+                "type": "string",
+                "enum": [
+                  "topicos"
+                ],
+                "description": "Sempre 'topicos'."
+              },
+              "titulo": {
+                "type": "string",
+                "description": "Título da lista."
+              },
+              "itens": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "maxItems": 5,
+                "description": "De 1 a 5 itens curtos."
+              }
+            },
+            "required": [
+              "tipo_bloco",
+              "titulo",
+              "itens"
+            ],
+            "description": "Lista curta de pontos."
+          },
+          "BlocoDestaque": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "tipo_bloco": {
+                "type": "string",
+                "enum": [
+                  "destaque"
+                ],
+                "description": "Sempre 'destaque'."
+              },
+              "tom": {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "atencao",
+                  "cuidado"
+                ],
+                "description": "info = contexto; atencao = algo a acompanhar; cuidado = sinal de segurança ou alerta vermelho (sem valor)."
+              },
+              "texto": {
+                "type": "string",
+                "description": "Uma ou duas frases."
+              }
+            },
+            "required": [
+              "tipo_bloco",
+              "tom",
+              "texto"
+            ],
+            "description": "Faixa de destaque."
+          }
+        }
       }
     }
   }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, MailCheck, Mail } from 'lucide-react';
+import { AlertCircle, Loader2, Mail } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
+import mailCheckUrl from '@/assets/auth/mail-check.svg';
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Button } from '@/components/ui/button';
@@ -82,11 +83,11 @@ export function ForgotPassword() {
       <AuthLayout title="Link enviado" subtitle="Agora é só conferir seu email.">
         <div className={styles.form}>
           <span className={styles.sentIconWrap} aria-hidden>
-            <MailCheck className="size-5" />
+            <img src={mailCheckUrl} alt="" className="size-7" />
           </span>
           <p className={styles.sentText}>
             Enviamos o link de redefinição para{' '}
-            <span className={styles.sentEmail}>{maskEmail(sentTo)}</span>.
+            <span className={styles.sentEmail}>{maskEmail(sentTo)}</span>. Ele vale por 1 hora.
           </p>
           <Button asChild size="xl" className={styles.submit}>
             <Link to={ROUTES.login}>Voltar ao login</Link>
@@ -110,7 +111,12 @@ export function ForgotPassword() {
   return (
     <AuthLayout
       title="Recuperar senha"
-      subtitle="Digite o email da sua conta e enviaremos um link para criar uma nova senha."
+      subtitle="Digite o email da sua conta e enviaremos um link para você criar uma senha nova."
+      footer={
+        <Link to={ROUTES.login} className={styles.footerLink}>
+          Voltar ao login
+        </Link>
+      }
     >
       <form className={styles.form} onSubmit={onSubmit} noValidate>
         {submitError ? (
@@ -127,14 +133,19 @@ export function ForgotPassword() {
           autoComplete="email"
           placeholder={t('email_exemplo')}
           error={errors.email?.message}
+          disabled={isSubmitting}
           {...register('email')}
         />
 
         <Button type="submit" size="xl" className={styles.submit} disabled={isSubmitting}>
-          {isSubmitting ? 'Enviando…' : 'Enviar link'}
-        </Button>
-        <Button asChild variant="quiet" size="xl" className={styles.secondaryAction}>
-          <Link to={ROUTES.login}>Voltar ao login</Link>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Enviando…
+            </>
+          ) : (
+            'Enviar link'
+          )}
         </Button>
       </form>
     </AuthLayout>

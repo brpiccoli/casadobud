@@ -33,6 +33,12 @@ export function clampLayout(layout: ChartLayout, kind: ChartKind): ChartLayout {
   };
 }
 
+/** True quando o layout está no mínimo do tipo (borda + dica #34). */
+export function isAtMinSize(layout: ChartLayout, kind: ChartKind): boolean {
+  const min = CHART_MIN_SIZE[kind];
+  return layout.w <= min.w || layout.h <= min.h;
+}
+
 export function layoutsOverlap(a: ChartLayout, b: ChartLayout): boolean {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
@@ -114,6 +120,25 @@ export function sortedByLayout(charts: DashboardChart[]): DashboardChart[] {
   return [...charts].sort(
     (left, right) => left.layout.y - right.layout.y || left.layout.x - right.layout.x,
   );
+}
+
+/** Garante mínimos por tipo após mudança de CHART_MIN_SIZE (#34). */
+export function normalizeChartLayouts(charts: DashboardChart[]): DashboardChart[] {
+  let changed = false;
+  const next = charts.map((chart) => {
+    const layout = clampLayout(chart.layout, chart.kind);
+    if (
+      layout.x === chart.layout.x &&
+      layout.y === chart.layout.y &&
+      layout.w === chart.layout.w &&
+      layout.h === chart.layout.h
+    ) {
+      return chart;
+    }
+    changed = true;
+    return { ...chart, layout };
+  });
+  return changed ? next : charts;
 }
 
 export function chartGridStyle(layout: ChartLayout, stacked: boolean): CSSProperties {

@@ -2,7 +2,7 @@
 
 Checklist humano para o critério de aceite 3 do card **Entrada e sessão**: e-mail de recuperação de `casadobud <acesso@falecombud.com.br>`, em português, sem menção ao Supabase, na caixa de entrada (Gmail/Outlook).
 
-O HTML dos templates vive no repo. SMTP, DNS e colar templates no projeto hospedado **exigem console** (Supabase + Resend) — o agent não aplica isso sozinho.
+O HTML dos templates vive no repo. Em 07/12 os assuntos/corpos PT-BR (recovery, invite, confirmation, magic link) foram aplicados no Auth do projeto `cwruzarryygypeoncbre` via Management API. **SMTP Resend ainda falta** (API key não está na ficha de acessos) — sem isso o remetente continua o mailer default do Supabase.
 
 ## Fonte no repo
 

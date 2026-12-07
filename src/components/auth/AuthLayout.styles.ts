@@ -8,6 +8,6 @@ export const authLayoutStyles = {
   header: 'mt-8 mb-6 flex flex-col items-center gap-2 text-center sm:mt-10 sm:mb-8',
   title: 'font-heading text-title text-foreground sm:text-[40px]',
   subtitle: 'text-ui text-muted-foreground',
-  card: 'w-full rounded-2xl border border-border bg-card p-5 sm:p-7',
-  footer: 'mt-6 text-center text-ui text-foreground-subtle',
+  card: 'w-full rounded-[24px] border border-border bg-card p-7',
+  footer: 'mt-6.5 text-center text-[13.5px] text-foreground-subtle',
 } as const;

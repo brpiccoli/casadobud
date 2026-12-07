@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, GripVertical, Info } from 'lucide-react';
 
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -7,6 +7,8 @@ import { Tag } from '@/components/ui/tag';
 import { Button } from '@/components/ui/button';
 import {
   CHART_CARD_STATUS_COPY,
+  CHART_LEGEND_HIDE_WIDTH_PX,
+  CHART_MIN_SIZE_HINT,
   CHART_ORIGIN_LABELS,
   CHART_ORIGIN_TAG_TONES,
   NEW_CHART_FOOTER,
@@ -17,6 +19,7 @@ import { K_ANONIMATO } from '@/features/integration';
 import { cn } from '@/lib/utils';
 
 import { ChartBarsAllCategoriesDialog } from './ChartBarsAllCategoriesDialog';
+import { ChartCardDensePeriod } from './ChartCardDensePeriod';
 import { ChartCardFrame } from './ChartCardFrame';
 import { ChartCardMenu } from './ChartCardMenu';
 import { ChartComplianceJanela } from './ChartComplianceJanela';
@@ -41,9 +44,11 @@ export function ChartCard({
   highlighted = false,
   selected = false,
   dragging = false,
+  atMinSize = false,
   onSelect,
   onMovePointerDown,
   onResizePointerDown,
+  onDensePeriodChange,
   showAxis,
   onRetry,
   hideMenu = false,
@@ -51,6 +56,8 @@ export function ChartCard({
   onPrescribeCheckin,
   onLocalPeriodChange,
 }: ChartCardProps) {
+  const plotRef = useRef<HTMLDivElement>(null);
+  const [plotWidth, setPlotWidth] = useState<number | null>(null);
   const [allCategoriesOpen, setAllCategoriesOpen] = useState(false);
   const chart = withChartDensity(sourceChart, sourceChart.periodoLocal ?? 'tudo');
   const showNew = Boolean(chart.isNew);
@@ -67,23 +74,42 @@ export function ChartCard({
     chart.kind === 'retrato' ||
     chart.kind === 'semaforo' ||
     chart.kind === 'engagement';
+  const hideLegend =
+    plotWidth !== null && plotWidth < CHART_LEGEND_HIDE_WIDTH_PX;
+  const tickInterval =
+    plotWidth !== null && plotWidth < CHART_LEGEND_HIDE_WIDTH_PX ? 'preserveStartEnd' : 0;
 
   const sourceMeta = chart.footerMeta;
   const activeN = typeof sourceMeta?.n === 'number' ? sourceMeta.n : undefined;
   const humanNotice =
     sourceMeta?.notices ??
     (!isClinical ? formatKNotice(sourceMeta?.kHidden) : undefined);
+  const agrupamentoHint = chart.agrupamentoHint;
+
+  useEffect(() => {
+    const node = plotRef.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width;
+      if (typeof width === 'number') setPlotWidth(width);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   // Clinical cards: human notices/period only — never expose technical n= in the footer.
   const footerMeta = !sourceMeta
-    ? undefined
+    ? agrupamentoHint
+      ? { notices: agrupamentoHint }
+      : undefined
     : isClinical
       ? humanNotice || sourceMeta.period
         ? { period: sourceMeta.period, notices: humanNotice }
         : undefined
       : {
           ...sourceMeta,
-          notices: humanNotice,
+          notices: humanNotice ?? agrupamentoHint,
+          period: chart.densePeriod ? undefined : sourceMeta.period,
         };
 
   const overflowPoints = chart.kind === 'bar' ? chart.overflowPoints : undefined;
@@ -99,6 +125,14 @@ export function ChartCard({
         showRemoveTrilha={status === 'TRILHA_INDISPONIVEL'}
       />
     );
+
+  const headerExtra =
+    chart.densePeriod !== undefined && !editing ? (
+      <ChartCardDensePeriod
+        value={chart.densePeriod}
+        onChange={(period) => onDensePeriodChange?.(chart.id, period)}
+      />
+    ) : null;
 
   const dragHandle = editing ? (
     <Button
@@ -139,22 +173,35 @@ export function ChartCard({
     </>
   ) : null;
 
+  const minSizeHint =
+    editing && atMinSize ? <span className={styles.minSizeHint}>{CHART_MIN_SIZE_HINT}</span> : null;
+
+  const agrupamentoFooter = agrupamentoHint ? (
+    <span className={styles.agrupamentoHint}>
+      <Info className="size-3" aria-hidden />
+      {agrupamentoHint}
+    </span>
+  ) : null;
+
   const frameProps = {
     className,
     title: chart.title,
     tag: showTag ? <Tag tone={tagTone}>{tagLabel}</Tag> : null,
     menu,
+    headerExtra,
     editing,
     highlighted,
     selected,
     dragging,
+    atMinSize: editing && atMinSize,
+    minSizeHint,
     dragHandle,
     resizeHandle,
     onSelect,
     scopeLabel: chart.groupScope,
-    footerMeta,
-    footer: footerMeta ? undefined : footer,
-    showLocalPeriod: Boolean(chart.showLocalPeriod),
+    footerMeta: agrupamentoFooter ? undefined : footerMeta,
+    footer: agrupamentoFooter ?? (footerMeta ? undefined : footer),
+    showLocalPeriod: Boolean(chart.showLocalPeriod) && chart.densePeriod === undefined,
     localPeriod: chart.periodoLocal,
     onLocalPeriodChange,
   };
@@ -187,7 +234,7 @@ export function ChartCard({
           className="border-0 bg-transparent py-4"
           action={
             status === 'TRILHA_INDISPONIVEL' ? (
-              <Button variant="ghost" size="sm" onClick={() => onAction('delete', sourceChart)}>
+              <Button variant="ghost" size="sm" onClick={() => onAction('delete', chart)}>
                 Remover do dashboard
               </Button>
             ) : undefined
@@ -272,10 +319,10 @@ export function ChartCard({
   return (
     <>
       <ChartCardFrame {...frameProps}>
-        {status === 'K_ANONIMATO' && footerMeta?.notices ? (
+        {status === 'K_ANONIMATO' && footerMeta?.notices && !agrupamentoHint ? (
           <p className="mb-2 text-meta text-muted-foreground">{footerMeta.notices}</p>
         ) : null}
-        {chart.kind !== 'donut' && chart.legend ? (
+        {chart.kind !== 'donut' && chart.legend && !hideLegend ? (
           <div className={styles.legend}>
             <span className={styles.legendItem}>
               <span className={cn(styles.legendDot, 'bg-chart-1')} aria-hidden />
@@ -289,8 +336,8 @@ export function ChartCard({
             ) : null}
           </div>
         ) : null}
-        <div className={styles.plot}>
-          <ChartVisual chart={chart} showAxis={showAxis} />
+        <div ref={plotRef} className={styles.plot}>
+          <ChartVisual chart={chart} showAxis={showAxis} tickInterval={tickInterval} />
         </div>
         {showVerTodos && overflowPoints ? (
           <button

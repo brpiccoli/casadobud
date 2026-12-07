@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pencil, Plus, X } from 'lucide-react';
+import { Pencil, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
-import { EmptyState } from '@/components/feedback/EmptyState';
 import { ChartEditToolbar } from '@/components/charts/ChartEditToolbar';
 import { ChartGrid } from '@/components/charts/ChartGrid';
 import { DashboardCategorySelect } from '@/components/charts/DashboardCategorySelect';
+import { DashboardCreateCta } from '@/components/charts/DashboardCreateCta';
 import { DashboardPeriodSelect } from '@/components/charts/DashboardPeriodSelect';
 import { DeleteChartDialog } from '@/components/charts/DeleteChartDialog';
 import { NewChartDialog } from '@/components/charts/NewChartDialog';
@@ -36,6 +36,7 @@ import {
 import { chartGridStyle } from '@/features/charts/charts.layout';
 import type {
   AlertQueueItem,
+  CardDensePeriod,
   ChartLayout,
   DashboardChart,
   DashboardPeriod,
@@ -49,6 +50,7 @@ import {
   removeChart,
   renameChart,
   restoreChart,
+  setChartDensePeriod,
 } from '@/features/charts/charts.utils';
 import { COMPANION_APP_CONNECTED, getRecentDepartures } from '@/features/integration';
 import type { GraphType } from '@/features/bud/bud.types';
@@ -79,7 +81,7 @@ const NO_GROUPS: string[] = [];
 export function ChartsDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t, papel, trilha } = useVocabulary();
+  const { t, trilha } = useVocabulary();
   const isDesktop = useMediaQuery(MediaQuery.desktop);
   const { data: storedPeriod } = useDashboardPeriodState();
   const persistPeriod = usePersistDashboardPeriod();
@@ -198,6 +200,10 @@ export function ChartsDashboard() {
       return insertAfter(current, chart.id, duplicateChart(source, crypto.randomUUID()));
     });
     toast.success('Gráfico duplicado');
+  };
+
+  const handleDensePeriodChange = (chartId: string, densePeriod: CardDensePeriod) => {
+    updateCharts((current) => setChartDensePeriod(current, chartId, densePeriod));
   };
 
   const handleConfirmDelete = () => {
@@ -365,10 +371,6 @@ export function ChartsDashboard() {
               <Pencil />
               Editar layout
             </Button>
-            <Button onClick={() => setNewChartOpen(true)}>
-              <Plus />
-              Novo gráfico
-            </Button>
           </div>
         )}
       </header>
@@ -394,20 +396,6 @@ export function ChartsDashboard() {
         </div>
       ) : null}
 
-      {!isPending && displayed.length === 0 ? (
-        <EmptyState
-          className={styles.empty}
-          title="Comece pelo Bud ou por um modelo"
-          description="Peça um gráfico no chat ou escolha um tipo em Novo gráfico."
-          action={
-            <Button className={styles.emptyAction} onClick={() => setNewChartOpen(true)}>
-              <Plus />
-              Novo gráfico
-            </Button>
-          }
-        />
-      ) : null}
-
       {!isPending && displayed.length > 0 ? (
         <ChartGrid
           charts={displayed}
@@ -417,10 +405,9 @@ export function ChartsDashboard() {
           onSelect={setSelectedId}
           onAction={handleAction}
           onLayoutsChange={captureLayouts}
+          onDensePeriodChange={handleDensePeriodChange}
           onAlertOpen={handleAlertOpen}
           onPrescribeCheckin={() => setPrescribeOpen(true)}
-          showNewChartSlot={trilha === 'clube' && papel === 'psicologo'}
-          onNewChartSlot={() => setNewChartOpen(true)}
           onLocalPeriodChange={(chartId, period) => {
             updateCharts((current) =>
               current.map((item) =>
@@ -429,6 +416,15 @@ export function ChartsDashboard() {
             );
           }}
         />
+      ) : null}
+
+      {!isPending && !editing ? (
+        <div className={styles.ctaWrap}>
+          <DashboardCreateCta
+            centered={displayed.length === 0}
+            onCreate={() => setNewChartOpen(true)}
+          />
+        </div>
       ) : null}
 
       {editing ? (
