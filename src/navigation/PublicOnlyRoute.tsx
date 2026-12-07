@@ -8,11 +8,7 @@ export function PublicOnlyRoute() {
   const { session, loading, sessionOffline, passwordRecoveryPending } = useAuth();
 
   if (loading) {
-    return sessionOffline ? (
-      <SplashScreen title="Sem conexão" subtitle="Tentando de novo…" />
-    ) : (
-      <SplashScreen />
-    );
+    return sessionOffline ? <SplashScreen variant="offline" /> : <SplashScreen />;
   }
 
   if (session && passwordRecoveryPending) {

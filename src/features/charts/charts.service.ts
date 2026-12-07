@@ -1,3 +1,4 @@
+import { normalizeChartLayouts } from './charts.layout';
 import { applyGroupsToCharts, applyPeriodToCharts, insertChart } from './charts.utils';
 import { buildDefaultDashboard } from './charts.mocks';
 import { readStoredDashboard, writeStoredDashboard } from './charts.storage';
@@ -16,8 +17,14 @@ function canonicalStore(
   storage: Storage = window.localStorage,
 ): StoredDashboard {
   const stored = readStoredDashboard(userId, storage);
-  if (stored.initialized) return stored;
-  const items = buildDefaultDashboard(seed);
+  if (stored.initialized) {
+    const items = normalizeChartLayouts(stored.items);
+    if (items === stored.items) return stored;
+    const next = { ...stored, items };
+    writeStoredDashboard(userId, next, storage);
+    return next;
+  }
+  const items = normalizeChartLayouts(buildDefaultDashboard(seed));
   const next: StoredDashboard = {
     version: 2,
     initialized: true,

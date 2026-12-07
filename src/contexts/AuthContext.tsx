@@ -17,6 +17,7 @@ import {
   SESSION_OFFLINE_HINT_MS,
   buildPasswordResetRedirectUrl,
 } from '@/constants/auth';
+import { hasActiveCasadobudMembro } from '@/features/auth/auth.member';
 import { isEmailAllowed } from '@/features/auth/auth.utils';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -83,13 +84,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let offlineTimer: number | undefined;
     let resolved = false;
 
-    const applySession = (nextSession: Session | null) => {
+    const applySession = async (
+      nextSession: Session | null,
+      options: { skipMembroCheck?: boolean } = {},
+    ) => {
       if (nextSession && !hasCasaDoBudAccess(nextSession)) {
         discardLocalSession();
-        setSession(null);
+        if (!cancelled) setSession(null);
         return;
       }
-      setSession(nextSession);
+      if (!nextSession) {
+        if (!cancelled) setSession(null);
+        return;
+      }
+      if (!options.skipMembroCheck) {
+        const hasMembro = await hasActiveCasadobudMembro(nextSession.user.id);
+        if (cancelled) return;
+        if (!hasMembro) {
+          discardLocalSession();
+          setSession(null);
+          return;
+        }
+      }
+      if (!cancelled) setSession(nextSession);
     };
 
     const finishBootstrap = () => {
@@ -108,24 +125,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (event === 'PASSWORD_RECOVERY' && hasCasaDoBudAccess(nextSession)) {
-        setPasswordRecoveryPending(true);
-      }
-      applySession(nextSession);
-      finishBootstrap();
+      void (async () => {
+        const isRecovery = event === 'PASSWORD_RECOVERY' && hasCasaDoBudAccess(nextSession);
+        if (isRecovery) {
+          setPasswordRecoveryPending(true);
+        }
+        await applySession(nextSession, { skipMembroCheck: isRecovery });
+        finishBootstrap();
+      })();
     });
 
     const probeSession = () => {
       void supabase.auth
         .getSession()
-        .then(({ data, error }) => {
+        .then(async ({ data, error }) => {
           if (cancelled || resolved) return;
           if (error) {
             console.error('Erro ao recuperar sessão:', error);
             retryTimer = window.setTimeout(probeSession, 2_000);
             return;
           }
-          applySession(data.session);
+          await applySession(data.session);
           finishBootstrap();
         })
         .catch((error: unknown) => {
@@ -159,6 +179,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (!hasCasaDoBudAccess(data.session)) {
+        discardLocalSession();
+        return { error: new Error(ACCESS_DENIED_MESSAGE) };
+      }
+
+      const hasMembro = await hasActiveCasadobudMembro(data.session.user.id);
+      if (!hasMembro) {
+        discardLocalSession();
         return { error: new Error(ACCESS_DENIED_MESSAGE) };
       }
 

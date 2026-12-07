@@ -1,5 +1,6 @@
 import { defaultLayoutForKind } from '@/features/charts/charts.layout';
-import type { DashboardChart, KpiTrend } from '@/features/charts/charts.types';
+import { agrupamentoHintForDensePeriod } from '@/features/charts/charts.utils';
+import type { CardDensePeriod, DashboardChart, KpiTrend } from '@/features/charts/charts.types';
 
 import {
   BUD_METRICS,
@@ -276,6 +277,18 @@ function formatVariation(variacao: number): string {
   return `${sign}${rounded} pts vs início do período`;
 }
 
+function densePeriodFromSpec(spec: GraphSpec): CardDensePeriod | undefined {
+  if (spec.tipo === 'donut' || spec.tipo === 'kpi') return undefined;
+  if (spec.agrupamento !== 'data' && spec.agrupamento !== 'dia_semana') return undefined;
+  if (spec.periodo.tipo === 'ultimos_dias') {
+    if (spec.periodo.dias === 7) return '7d';
+    if (spec.periodo.dias === 90) return '90d';
+    return '30d';
+  }
+  if (spec.periodo.tipo === 'ciclo') return 'all';
+  return 'all';
+}
+
 export function toDashboardChart(
   spec: GraphSpec,
   options: { id: string; footer: string; isNew?: boolean },
@@ -310,6 +323,10 @@ export function toDashboardChart(
 
   const kindByType = { linha: 'line', barras: 'bar', area: 'area' } as const;
   const kind = kindByType[spec.tipo];
+  const densePeriod = densePeriodFromSpec(spec);
+  const agrupamentoHint = densePeriod
+    ? agrupamentoHintForDensePeriod(densePeriod)
+    : undefined;
 
   return {
     ...base,
@@ -325,6 +342,17 @@ export function toDashboardChart(
     })),
     highlightIndex: comparison ? undefined : findPeakIndex(primary),
     legend: comparison ? { value: primary.rotulo, comparison: comparison.rotulo } : undefined,
+    ...(densePeriod
+      ? {
+          densePeriod,
+          usaPeriodoGlobal: false,
+          agrupamentoHint,
+          footerMeta: {
+            period: undefined,
+            notices: agrupamentoHint,
+          },
+        }
+      : {}),
   };
 }
 

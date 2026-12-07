@@ -410,6 +410,9 @@ async function executarTurno(
 
   const bolhas = formatarBolhasResposta(result.text);
   const textoPersistido = bolhas.join('\n\n');
+  for (let indice = 0; indice < bolhas.length; indice += 1) {
+    emitter.send('bolha.nova', { indice, texto: bolhas[indice] });
+  }
   if (textoPersistido) {
     await supabase.schema('casadobud').rpc('fn_chat_registrar_mensagem', {
       p_turno_id: turnoId,

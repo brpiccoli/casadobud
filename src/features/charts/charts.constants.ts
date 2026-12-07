@@ -1,4 +1,10 @@
-import type { ChartKind, ChartLayout, ChartOrigin, DashboardPeriod } from './charts.types';
+import type {
+  CardDensePeriod,
+  ChartKind,
+  ChartLayout,
+  ChartOrigin,
+  DashboardPeriod,
+} from './charts.types';
 
 export const CHART_ORIGIN_LABELS: Record<ChartOrigin, string> = {
   preset: 'Pré-definido',
@@ -77,11 +83,11 @@ export const GRID_ROW_HEIGHT = 157;
 export const GRID_MAX_HEIGHT = 8;
 
 export const CHART_SIZE_BY_KIND: Record<ChartKind, Pick<ChartLayout, 'w' | 'h'>> = {
-  line: { w: 8, h: 2 },
-  kpi: { w: 4, h: 1 },
-  bar: { w: 4, h: 2 },
-  donut: { w: 4, h: 2 },
-  area: { w: 4, h: 2 },
+  line: { w: 8, h: 3 },
+  kpi: { w: 4, h: 2 },
+  bar: { w: 4, h: 3 },
+  donut: { w: 4, h: 3 },
+  area: { w: 4, h: 3 },
   alert_queue: { w: 5, h: 2 },
   compliance: { w: 4, h: 2 },
   retrato: { w: 4, h: 2 },
@@ -89,18 +95,36 @@ export const CHART_SIZE_BY_KIND: Record<ChartKind, Pick<ChartLayout, 'w' | 'h'>>
   engagement: { w: 3, h: 2 },
 };
 
+/** Lote 2 #34 · mínimos por tipo (linha/área/barras 4×3, donut 3×3, KPI 2×2). */
 export const CHART_MIN_SIZE: Record<ChartKind, Pick<ChartLayout, 'w' | 'h'>> = {
-  line: { w: 3, h: 2 },
-  kpi: { w: 3, h: 1 },
-  bar: { w: 3, h: 2 },
-  donut: { w: 3, h: 2 },
-  area: { w: 3, h: 2 },
+  line: { w: 4, h: 3 },
+  kpi: { w: 2, h: 2 },
+  bar: { w: 4, h: 3 },
+  donut: { w: 3, h: 3 },
+  area: { w: 4, h: 3 },
   alert_queue: { w: 3, h: 2 },
   compliance: { w: 3, h: 2 },
   retrato: { w: 3, h: 2 },
   semaforo: { w: 3, h: 2 },
   engagement: { w: 3, h: 2 },
 };
+
+export const CHART_MIN_SIZE_HINT = 'Tamanho mínimo deste gráfico';
+/** #6 · esconde legenda abaixo desta largura útil do plot. */
+export const CHART_LEGEND_HIDE_WIDTH_PX = 360;
+
+export const CARD_DENSE_PERIOD_OPTIONS: { value: CardDensePeriod; label: string }[] = [
+  { value: '7d', label: '7d' },
+  { value: '30d', label: '30d' },
+  { value: '90d', label: '90d' },
+  { value: 'all', label: 'Tudo' },
+];
+
+export const DASHBOARD_CREATE_CTA = {
+  title: 'Criar gráfico com o Bud',
+  description: 'Peça em palavras ou escolha um pré-definido',
+  action: 'Novo gráfico',
+} as const;
 
 /** Layout Figma 99:5 (trilha Clube · dashboard padrão). */
 export const DEFAULT_CHART_LAYOUTS: Record<string, ChartLayout> = {
@@ -114,17 +138,17 @@ export const DEFAULT_CHART_LAYOUTS: Record<string, ChartLayout> = {
   saude_grupo_30d: { x: 8, y: 2, w: 4, h: 2 },
   adesao_pesquisa_saude: { x: 0, y: 0, w: 4, h: 2 },
   qv_dimensoes: { x: 4, y: 0, w: 4, h: 2 },
-  uso_bud: { x: 8, y: 0, w: 4, h: 2 },
-  impacto_trabalho_estudo: { x: 0, y: 2, w: 6, h: 2 },
+  uso_bud: { x: 8, y: 0, w: 4, h: 3 },
+  impacto_trabalho_estudo: { x: 0, y: 2, w: 6, h: 3 },
   companion_ativo: { x: 0, y: 0, w: 4, h: 2 },
-  uso_atividades: { x: 4, y: 0, w: 4, h: 2 },
-  // legado Figma 4:7 (placeholders)
-  'line-placeholder': { x: 0, y: 0, w: 8, h: 2 },
-  'kpi-a': { x: 8, y: 0, w: 4, h: 1 },
-  'kpi-b': { x: 8, y: 1, w: 4, h: 1 },
-  'bars-placeholder': { x: 0, y: 2, w: 4, h: 2 },
-  'donut-placeholder': { x: 4, y: 2, w: 4, h: 2 },
-  'area-placeholder': { x: 8, y: 2, w: 4, h: 2 },
+  uso_atividades: { x: 4, y: 0, w: 4, h: 3 },
+  // legado Figma 4:7 (placeholders) — mínimos lote 2 #34
+  'line-placeholder': { x: 0, y: 0, w: 8, h: 3 },
+  'kpi-a': { x: 8, y: 0, w: 4, h: 2 },
+  'kpi-b': { x: 8, y: 2, w: 4, h: 2 },
+  'bars-placeholder': { x: 0, y: 3, w: 4, h: 3 },
+  'donut-placeholder': { x: 4, y: 3, w: 4, h: 3 },
+  'area-placeholder': { x: 8, y: 4, w: 4, h: 3 },
 };
 
 export const SAVED_CHART_TOAST_DURATION_MS = 3000;

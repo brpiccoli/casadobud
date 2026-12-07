@@ -4,7 +4,7 @@ HTML Go-template (`{{ .ConfirmationURL }}`) para colar no Supabase Auth e para o
 
 | Arquivo | Uso |
 | --- | --- |
-| `recovery.html` | Reset password (Figma `207:2`) |
+| `recovery.html` | Reset password (Figma `207:2` · HTML canônico do card Notion) |
 | `invite.html` | Invite / primeiro acesso |
 | `confirmation.html` | Confirm sign up |
 | `magic_link.html` | Magic link |

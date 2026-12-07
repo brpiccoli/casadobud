@@ -11,9 +11,14 @@ import {
   type AthleteCheckinPrescricao,
 } from '@/features/checkins/checkins.service';
 import { daysRemaining, isStandardModelo, scheduledDays } from '@/features/checkins/checkins.utils';
-import { fetchParticipantIntegrationSync } from '@/features/integration';
+import {
+  fetchParticipantIntegrationSync,
+  recordAuditoriaAcesso,
+} from '@/features/integration';
+import type { ResumoSpec } from '@/features/resumo/resumo.types';
 
 import { buildAthleteSeed } from './athletes.mocks';
+import { buildAthleteResumo } from './athletes.resumo';
 import type {
   AthleteCheckinSeries,
   AthleteClinicalSnapshot,
@@ -23,14 +28,23 @@ import type {
 } from './athletes.types';
 import { formatDayMonth, sortInterventions } from './athletes.utils';
 
-interface AthletesStore {
-  intervencoes: Map<string, AthleteIntervention[]>;
+export interface AthleteResumoVersion {
+  id: string;
+  version: number;
+  createdAt: string;
+  authorName: string;
+  spec: ResumoSpec;
 }
 
-let store: AthletesStore = { intervencoes: new Map() };
+interface AthletesStore {
+  intervencoes: Map<string, AthleteIntervention[]>;
+  resumos: Map<string, AthleteResumoVersion[]>;
+}
+
+let store: AthletesStore = { intervencoes: new Map(), resumos: new Map() };
 
 export function resetAthletesStore(): void {
-  store = { intervencoes: new Map() };
+  store = { intervencoes: new Map(), resumos: new Map() };
   resetAlertasFechados();
   resetCheckinsStore();
 }
@@ -137,4 +151,40 @@ export async function registerIntervention(
   const current = store.intervencoes.get(input.participanteId) ?? [];
   store.intervencoes.set(input.participanteId, [intervention, ...current]);
   return intervention;
+}
+
+export async function listAthleteResumos(
+  participanteId: string,
+): Promise<AthleteResumoVersion[]> {
+  return [...(store.resumos.get(participanteId) ?? [])];
+}
+
+/**
+ * Mock local de `resumir_participante` até a RPC/tabela `resumo_participante`.
+ * Grava versão com autor, data e fontes; nunca inclui item 9.
+ * Auditoria: `acesso_individual` a cada geração.
+ */
+export async function generateAthleteResumo(
+  participanteId: string,
+  authorName = 'Bruno Perna',
+): Promise<AthleteResumoVersion | null> {
+  const snapshot = await fetchAthleteClinical(participanteId);
+  if (!snapshot) return null;
+
+  const existing = store.resumos.get(participanteId) ?? [];
+  const version = existing.length + 1;
+  const now = new Date();
+  recordAuditoriaAcesso('acesso_individual', 'participante', participanteId, {
+    origem: 'resumo_participante',
+    versao: version,
+  });
+  const entry: AthleteResumoVersion = {
+    id: `resumo-${participanteId}-${version}`,
+    version,
+    createdAt: now.toISOString(),
+    authorName,
+    spec: buildAthleteResumo({ snapshot, authorName, now, version }),
+  };
+  store.resumos.set(participanteId, [entry, ...existing]);
+  return entry;
 }

@@ -2,6 +2,9 @@ export type ChartOrigin = 'preset' | 'custom' | 'padrao';
 
 export type DashboardPeriod = 'last7Days' | 'last30Days' | 'last90Days' | 'season' | 'custom';
 
+/** Seletor denso no card reagrupado (Figma Dashboard v3 · 7d · 30d · 90d · Tudo). */
+export type CardDensePeriod = '7d' | '30d' | '90d' | 'all';
+
 export type ChartCardStatus =
   'ok' | 'SEM_DADOS' | 'N_INSUFICIENTE' | 'K_ANONIMATO' | 'TRILHA_INDISPONIVEL' | 'ERRO';
 
@@ -39,6 +42,10 @@ interface DashboardChartBase {
   status?: ChartCardStatus;
   footerMeta?: ChartFooterMeta;
   usaPeriodoGlobal?: boolean;
+  /** Período local do card quando reagrupado (#31); salvo no card. */
+  densePeriod?: CardDensePeriod;
+  /** Rodapé humano do reagrupamento (ex.: "agrupado por semana"). */
+  agrupamentoHint?: string;
   presetId?: string;
   /** Escopo do filtro de categoria na leitura: categorias escolhidas ou "todos". Nunca gravado. */
   groupScope?: string;

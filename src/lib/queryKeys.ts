@@ -4,6 +4,7 @@ export const queryKeys = {
   roster: (userId: string) => ['roster', userId] as const,
   alertasAbertos: ['alertasAbertos'] as const,
   athleteClinical: (participanteId: string) => ['athleteClinical', participanteId] as const,
+  athleteResumos: (participanteId: string) => ['athleteResumos', participanteId] as const,
   checkinRoster: ['checkinRoster'] as const,
   checkinModelos: ['checkinModelos'] as const,
   checkinSources: ['checkinSources'] as const,

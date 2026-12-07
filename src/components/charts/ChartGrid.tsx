@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 
-import { Plus } from 'lucide-react';
-
 import {
-  DEFAULT_CHART_LAYOUTS,
   GRID_COLUMNS,
   GRID_ROW_HEIGHT,
 } from '@/features/charts/charts.constants';
@@ -11,6 +8,7 @@ import {
   applyLayoutChange,
   chartGridStyle,
   clampLayout,
+  isAtMinSize,
   sortedByLayout,
 } from '@/features/charts/charts.layout';
 import type { ChartLayout, DashboardChart } from '@/features/charts/charts.types';
@@ -36,6 +34,7 @@ interface DragState {
   height: number;
   pointerX: number;
   pointerY: number;
+  atMin: boolean;
 }
 
 function gridMetrics(element: HTMLElement) {
@@ -55,10 +54,9 @@ export function ChartGrid({
   onSelect,
   onAction,
   onLayoutsChange,
+  onDensePeriodChange,
   onAlertOpen,
   onPrescribeCheckin,
-  showNewChartSlot = false,
-  onNewChartSlot,
 }: ChartGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -109,6 +107,7 @@ export function ChartGrid({
       const next = {
         ...current,
         proposed,
+        atMin: current.mode === 'resize' && isAtMinSize(proposed, chart.kind),
         pointerX: event.clientX,
         pointerY: event.clientY,
       };
@@ -164,6 +163,7 @@ export function ChartGrid({
       height: rect?.height ?? 0,
       pointerX: event.clientX,
       pointerY: event.clientY,
+      atMin: mode === 'resize' && isAtMinSize(chart.layout, chart.kind),
     };
     originChartsRef.current = charts;
     dragRef.current = next;
@@ -179,6 +179,8 @@ export function ChartGrid({
         const isMoving = drag?.mode === 'move' && drag.id === chart.id;
         if (isMoving) return null;
 
+        const resizingThis = drag?.mode === 'resize' && drag.id === chart.id;
+
         return (
           <div key={chart.id} className={styles.item} style={chartGridStyle(chart.layout, stacked)}>
             <ChartCard
@@ -187,31 +189,20 @@ export function ChartGrid({
               editing={editing}
               highlighted={Boolean(chart.isNew)}
               selected={selectedId === chart.id}
+              atMinSize={Boolean(resizingThis && drag?.atMin)}
               onSelect={() => onSelect(chart.id)}
               onAction={onAction}
               onMovePointerDown={(event) => beginDrag(event, chart, 'move')}
-              onResizePointerDown={(event, axis) => beginDrag(event, chart, 'resize', axis)}
+              onResizePointerDown={(event, resizeAxis) =>
+                beginDrag(event, chart, 'resize', resizeAxis)
+              }
+              onDensePeriodChange={onDensePeriodChange}
               onAlertOpen={onAlertOpen}
               onPrescribeCheckin={onPrescribeCheckin}
             />
           </div>
         );
       })}
-
-      {showNewChartSlot && !editing ? (
-        <button
-          type="button"
-          className={styles.newSlot}
-          style={chartGridStyle(DEFAULT_CHART_LAYOUTS.novo_grafico_slot, stacked)}
-          onClick={onNewChartSlot}
-        >
-          <span className={styles.newSlotIcon}>
-            <Plus className="size-5" aria-hidden />
-          </span>
-          <span className={styles.newSlotTitle}>Novo gráfico</span>
-          <span className={styles.newSlotHint}>Pré-definido ou criar com o Bud</span>
-        </button>
-      ) : null}
 
       {drag?.mode === 'move' ? (
         <div className={styles.placeholder} style={chartGridStyle(drag.proposed, stacked)}>

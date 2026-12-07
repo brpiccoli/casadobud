@@ -34,7 +34,15 @@ function HighlightDot({ cx, cy, index, highlightIndex }: HighlightDotProps) {
   return <circle key={`dot-${index}`} cx={cx} cy={cy} r={4} fill={CHART_COLORS.primary} />;
 }
 
-function LineVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolean }) {
+function LineVisual({
+  chart,
+  showAxis,
+  tickInterval,
+}: {
+  chart: SeriesChart;
+  showAxis?: boolean;
+  tickInterval?: number | 'preserveStartEnd';
+}) {
   const hasComparison = chart.points.some((point) => point.comparison !== undefined);
 
   return (
@@ -44,7 +52,7 @@ function LineVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolea
         margin={{ top: 12, right: showAxis ? 16 : 8, bottom: showAxis ? 8 : 4, left: 8 }}
       >
         <CartesianGrid {...GRID_PROPS} />
-        <CategoryAxis show={showAxis} label={chart.eixoX} />
+        <CategoryAxis show={showAxis} label={chart.eixoX} interval={tickInterval} />
         <ValueAxis show={showAxis} label={chart.eixoY} domain={['dataMin - 12', 'dataMax + 12']} />
         <Tooltip
           cursor={{ stroke: CHART_COLORS.grid }}
@@ -82,7 +90,15 @@ function LineVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolea
   );
 }
 
-function BarVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolean }) {
+function BarVisual({
+  chart,
+  showAxis,
+  tickInterval,
+}: {
+  chart: SeriesChart;
+  showAxis?: boolean;
+  tickInterval?: number | 'preserveStartEnd';
+}) {
   const hasComparison = chart.points.some((point) => point.comparison !== undefined);
 
   return (
@@ -94,7 +110,7 @@ function BarVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolean
         barGap={4}
       >
         <CartesianGrid {...GRID_PROPS} />
-        <CategoryAxis show={showAxis} label={chart.eixoX} />
+        <CategoryAxis show={showAxis} label={chart.eixoX} interval={tickInterval} />
         <ValueAxis show={showAxis} label={chart.eixoY} />
         <Tooltip
           cursor={{ fill: 'var(--muted)' }}
@@ -133,7 +149,15 @@ function BarVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolean
   );
 }
 
-function AreaVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolean }) {
+function AreaVisual({
+  chart,
+  showAxis,
+  tickInterval,
+}: {
+  chart: SeriesChart;
+  showAxis?: boolean;
+  tickInterval?: number | 'preserveStartEnd';
+}) {
   const gradientId = useId();
   const hasComparison = chart.points.some((point) => point.comparison !== undefined);
 
@@ -149,7 +173,7 @@ function AreaVisual({ chart, showAxis }: { chart: SeriesChart; showAxis?: boolea
             <stop offset="100%" stopColor={CHART_COLORS.primary} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CategoryAxis show={showAxis} label={chart.eixoX} />
+        <CategoryAxis show={showAxis} label={chart.eixoX} interval={tickInterval} />
         <ValueAxis show={showAxis} label={chart.eixoY} domain={[0, 'dataMax + 10']} />
         <Tooltip
           cursor={{ stroke: CHART_COLORS.grid }}
@@ -212,17 +236,22 @@ function DonutVisual({ chart, showCenter }: { chart: DonutChart; showCenter: boo
   );
 }
 
-export function ChartVisual({ chart, showAxis, showCenter = true }: ChartVisualProps) {
+export function ChartVisual({
+  chart,
+  showAxis,
+  showCenter = true,
+  tickInterval,
+}: ChartVisualProps) {
   if (chart.kind === 'donut') return <DonutVisual chart={chart} showCenter={showCenter} />;
 
   const axisVisible = showAxis ?? Boolean(chart.eixoX || chart.eixoY);
 
   switch (chart.kind) {
     case 'line':
-      return <LineVisual chart={chart} showAxis={axisVisible} />;
+      return <LineVisual chart={chart} showAxis={axisVisible} tickInterval={tickInterval} />;
     case 'bar':
-      return <BarVisual chart={chart} showAxis={axisVisible} />;
+      return <BarVisual chart={chart} showAxis={axisVisible} tickInterval={tickInterval} />;
     case 'area':
-      return <AreaVisual chart={chart} showAxis={axisVisible} />;
+      return <AreaVisual chart={chart} showAxis={axisVisible} tickInterval={tickInterval} />;
   }
 }

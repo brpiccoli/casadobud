@@ -64,13 +64,30 @@ describe('AthleteView', () => {
     expect(screen.getByText('Prescrição ativa · check-in diário')).toBeInTheDocument();
     expect(screen.getByText('6 dias abaixo da base · z −1,8')).toBeInTheDocument();
     expect(screen.getByText(/· Presencial$/)).toBeInTheDocument();
+    expect(screen.getByText(/reaberto após/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Resumo do Bud' })).toBeInTheDocument();
 
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(
       /Disparar pesquisa|Registrar contato|rastreio|gatilho|SMHAT2 individual/i,
     );
     expect(text).not.toMatch(/Onda 5|BLOQUEIO|Companion|outbox|mock|RPC|Sync/i);
+    expect(text).not.toMatch(/\bitem\s*9\b/i);
     expect(screen.queryByRole('button', { name: /SMHAT/i })).not.toBeInTheDocument();
+  });
+
+  it('gera Resumo do Bud em versões e mostra a mais recente', async () => {
+    const { user } = renderAthlete();
+    await screen.findByRole('heading', { name: 'Rafael Mendes' });
+
+    await user.click(screen.getByRole('button', { name: 'Resumo do Bud' }));
+    expect(await screen.findByText('Rafael M. em linguagem simples')).toBeInTheDocument();
+    expect(screen.getByText('Como está agora')).toBeInTheDocument();
+    expect(screen.getByText(/versão 1/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Gerar novo' }));
+    expect(await screen.findByText(/versão 2/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver anteriores (1)' })).toBeInTheDocument();
   });
 
   it('breadcrumb volta para Gráficos', async () => {
