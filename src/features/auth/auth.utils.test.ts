@@ -1,4 +1,9 @@
-import { buildFirstAccessSubtitle, isEmailAllowed, parseEmailList } from './auth.utils';
+import {
+  buildFirstAccessSubtitle,
+  isEmailAllowed,
+  isOpsAlwaysAllowedEmail,
+  parseEmailList,
+} from './auth.utils';
 
 describe('parseEmailList', () => {
   it('returns an empty list when the value is missing or blank', () => {
@@ -14,15 +19,30 @@ describe('parseEmailList', () => {
   });
 });
 
+describe('isOpsAlwaysAllowedEmail', () => {
+  it('always allows the Bud ops mailbox', () => {
+    expect(isOpsAlwaysAllowedEmail('SUPORTE@falecombud.com.br')).toBe(true);
+  });
+
+  it('rejects other emails', () => {
+    expect(isOpsAlwaysAllowedEmail('atleta@gmail.com')).toBe(false);
+    expect(isOpsAlwaysAllowedEmail(undefined)).toBe(false);
+  });
+});
+
 describe('isEmailAllowed', () => {
-  const allowed = ['suporte@falecombud.com.br'];
+  const allowed = ['outro@clube.com'];
 
   it('allows everyone when the list is empty', () => {
     expect(isEmailAllowed('atleta@gmail.com', [])).toBe(true);
   });
 
   it('allows listed emails regardless of case', () => {
-    expect(isEmailAllowed('SUPORTE@falecombud.com.br', allowed)).toBe(true);
+    expect(isEmailAllowed('OUTRO@clube.com', allowed)).toBe(true);
+  });
+
+  it('always allows ops email even when not listed', () => {
+    expect(isEmailAllowed('suporte@falecombud.com.br', allowed)).toBe(true);
   });
 
   it('blocks unlisted or missing emails', () => {

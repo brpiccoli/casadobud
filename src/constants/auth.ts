@@ -4,6 +4,9 @@ export const PASSWORD_MIN_LENGTH = 8;
 
 export const BUD_CONTACT_URL = 'mailto:suporte@falecombud.com.br';
 
+/** Conta ops Bud — sempre passa na allowlist do front, independente de env. */
+export const OPS_ALWAYS_ALLOWED_EMAILS = ['suporte@falecombud.com.br'] as const;
+
 /** Remetente Auth/notificações da casadobud (SMTP Resend · console). */
 export const AUTH_EMAIL_SENDER = {
   name: 'casadobud',

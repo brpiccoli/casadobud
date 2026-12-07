@@ -1,3 +1,5 @@
+import { OPS_ALWAYS_ALLOWED_EMAILS } from '@/constants/auth';
+
 export function parseEmailList(raw: string | undefined): string[] {
   if (!raw) return [];
   return raw
@@ -6,7 +8,14 @@ export function parseEmailList(raw: string | undefined): string[] {
     .filter((email) => email.length > 0);
 }
 
+export function isOpsAlwaysAllowedEmail(email: string | undefined): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return (OPS_ALWAYS_ALLOWED_EMAILS as readonly string[]).includes(normalized);
+}
+
 export function isEmailAllowed(email: string | undefined, allowedEmails: string[]): boolean {
+  if (isOpsAlwaysAllowedEmail(email)) return true;
   if (allowedEmails.length === 0) return true;
   if (!email) return false;
   return allowedEmails.includes(email.trim().toLowerCase());
