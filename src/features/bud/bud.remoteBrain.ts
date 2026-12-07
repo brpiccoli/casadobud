@@ -183,6 +183,7 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
       }
 
       let text = '';
+      const bolhas: string[] = [];
       const toolCalls: BudToolCall[] = [];
       let finished = false;
 
@@ -195,12 +196,21 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
           input.onTextDelta?.(data.t);
         }
         if (
+          frame.event === 'bolha.nova' &&
+          typeof data.indice === 'number' &&
+          typeof data.texto === 'string'
+        ) {
+          bolhas[data.indice] = data.texto;
+        }
+        if (
           frame.event === 'tool.inicio' &&
           typeof data.tool_call_id === 'string' &&
           typeof data.tool === 'string'
         ) {
+          const rotulo =
+            typeof data.rotulo_leigo === 'string' ? data.rotulo_leigo : undefined;
           if (isRecord(data.resultado) && data.resultado.ok === false) {
-            toolCalls.push({
+            const failedCall: BudToolCall = {
               id: data.tool_call_id,
               nome: 'ferramenta_indisponivel',
               argumentos: {
@@ -211,17 +221,19 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
                   erro: data.resultado.erro,
                 },
               },
-            });
+            };
+            toolCalls.push(failedCall);
+            input.onToolStart?.(failedCall, rotulo);
             continue;
           }
-          toolCalls.push(
-            fromCanonicalCall(
-              data.tool_call_id,
-              data.tool,
-              data.argumentos,
-              parseUnavailable(data.motivo_indisponivel),
-            ),
+          const call = fromCanonicalCall(
+            data.tool_call_id,
+            data.tool,
+            data.argumentos,
+            parseUnavailable(data.motivo_indisponivel),
           );
+          toolCalls.push(call);
+          input.onToolStart?.(call, rotulo);
         }
         if (frame.event === 'erro') {
           throw new RemoteBudChatError(
@@ -236,7 +248,9 @@ export function createRemoteBudBrain(options: RemoteBudBrainOptions): BudBrain {
 
       if (!finished)
         throw new RemoteBudChatError('STREAM_INTERROMPIDO', REMOTE_CHAT_FALLBACK_MESSAGE);
-      return { text, toolCalls, streamed: true };
+      const fromBolhas = bolhas.filter(Boolean);
+      const finalText = fromBolhas.length > 0 ? fromBolhas.join('\n\n') : text;
+      return { text: finalText, toolCalls, streamed: true };
     } catch (error) {
       if (error instanceof RemoteBudChatError) throw error;
       throw new RemoteBudChatError('REDE', REMOTE_CHAT_FALLBACK_MESSAGE);

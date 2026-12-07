@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Lock } from 'lucide-react';
+import { AlertCircle, Loader2, Lock } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
@@ -45,7 +45,12 @@ export function ResetPassword() {
     return (
       <AuthLayout
         title="Link expirado"
-        subtitle="Esse link de redefinição não é mais válido. Peça um novo para continuar."
+        subtitle="Este link expirou. Peça um novo."
+        footer={
+          <Link to={ROUTES.forgotPassword} className={styles.footerLink}>
+            Recuperar senha
+          </Link>
+        }
       >
         <Button asChild size="xl" className={styles.submit}>
           <Link to={ROUTES.forgotPassword}>Pedir novo link</Link>
@@ -72,6 +77,7 @@ export function ResetPassword() {
             autoComplete="new-password"
             placeholder="Mínimo 8 caracteres"
             error={errors.password?.message}
+            disabled={isSubmitting}
             {...register('password')}
           />
           <AuthField
@@ -80,12 +86,20 @@ export function ResetPassword() {
             icon={Lock}
             autoComplete="new-password"
             error={errors.confirmPassword?.message}
+            disabled={isSubmitting}
             {...register('confirmPassword')}
           />
         </div>
 
         <Button type="submit" size="xl" className={styles.submit} disabled={isSubmitting}>
-          {isSubmitting ? 'Salvando…' : 'Salvar nova senha'}
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Salvando…
+            </>
+          ) : (
+            'Salvar nova senha'
+          )}
         </Button>
       </form>
     </AuthLayout>

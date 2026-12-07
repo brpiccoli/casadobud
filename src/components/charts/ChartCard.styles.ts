@@ -22,6 +22,9 @@ export const chartCardStyles = {
   resizeEdgeX: 'absolute top-10 right-0 bottom-6 z-10 w-2 cursor-ew-resize touch-none',
   resizeEdgeY: 'absolute right-6 bottom-0 left-6 z-10 h-2 cursor-ns-resize touch-none',
   scope: 'px-4.5 pb-3 text-meta text-foreground-subtle',
+  minSizeHint:
+    'pointer-events-none absolute right-5 bottom-5 z-20 rounded-lg border border-border-strong bg-popover px-2.5 py-1.5 text-meta text-muted-foreground shadow-overlay',
+  agrupamentoHint: 'inline-flex items-center gap-1.5 text-meta text-mint-ink',
 } as const;
 
 export const chartCardFrameVariants = cva(
@@ -44,6 +47,10 @@ export const chartCardFrameVariants = cva(
         true: 'border-dashed border-mint/60 shadow-overlay',
         false: '',
       },
+      atMinSize: {
+        true: 'border-mint/70',
+        false: '',
+      },
     },
     compoundVariants: [
       {
@@ -57,6 +64,7 @@ export const chartCardFrameVariants = cva(
       highlighted: false,
       selected: false,
       dragging: false,
+      atMinSize: false,
     },
   },
 );

@@ -7,6 +7,10 @@ export interface ChatThreadProps {
   onSaveGraph?: (graphId: string) => void;
   onRetry?: () => void;
   onPickAlternative?: (request: string) => void;
+  onConfirmClinical?: (messageId: string) => void;
+  onCancelClinical?: (messageId: string) => void;
+  /** Incrementa a cada envio: força scroll ao fim (#29). */
+  scrollToEndToken?: number;
 }
 
 export interface ChatThreadMessageProps {
@@ -16,4 +20,6 @@ export interface ChatThreadMessageProps {
   onSaveGraph?: (graphId: string) => void;
   onRetry?: () => void;
   onPickAlternative?: (request: string) => void;
+  onConfirmClinical?: (messageId: string) => void;
+  onCancelClinical?: (messageId: string) => void;
 }

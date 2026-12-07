@@ -1,3 +1,5 @@
+import { splitIntoBolhas } from '@/features/chat/chat.bolhas';
+
 import { BUD_MAX_TOOL_ROUNDS } from './bud.constants';
 import type {
   BudBrain,
@@ -10,7 +12,7 @@ import type {
 } from './bud.engine.types';
 import { sanitizeBudCopy } from './bud.guardrails';
 import { buildPendingConfirmation } from './bud.store';
-import type { Athlete, BudToolOutcome, SessionContext } from './bud.types';
+import type { Athlete, BudToolCall, BudToolOutcome, SessionContext } from './bud.types';
 import { buildBudSystemPrompt } from './bud.prompt';
 
 export interface RunBudTurnInput {
@@ -97,8 +99,12 @@ function applyOutcome(
   }
 }
 
+type StepStreamEvent =
+  | { kind: 'delta'; delta: string }
+  | { kind: 'tool_start'; call: BudToolCall; rotulo?: string };
+
 interface StepPump {
-  deltas: string[];
+  events: StepStreamEvent[];
   finished: boolean;
   wake: (() => void) | null;
 }
@@ -107,12 +113,16 @@ async function* runBrainStep(
   brain: BudBrain,
   input: Parameters<BudBrain['step']>[0],
   onDelta: () => string,
-): AsyncGenerator<string, BudBrainStep> {
-  const pump: StepPump = { deltas: [], finished: false, wake: null };
+): AsyncGenerator<StepStreamEvent, BudBrainStep> {
+  const pump: StepPump = { events: [], finished: false, wake: null };
   const stepPromise = brain.step({
     ...input,
     onTextDelta: (delta) => {
-      pump.deltas.push(delta);
+      pump.events.push({ kind: 'delta', delta });
+      pump.wake?.();
+    },
+    onToolStart: (call, rotulo) => {
+      pump.events.push({ kind: 'tool_start', call, rotulo });
       pump.wake?.();
     },
   });
@@ -126,17 +136,22 @@ async function* runBrainStep(
       pump.wake?.();
     });
 
-  let first = true;
+  let firstDelta = true;
   while (true) {
-    while (pump.deltas.length > 0) {
-      const delta = pump.deltas.shift() as string;
-      yield first ? `${onDelta()}${delta}` : delta;
-      first = false;
+    while (pump.events.length > 0) {
+      const event = pump.events.shift() as StepStreamEvent;
+      if (event.kind === 'delta') {
+        const delta = firstDelta ? `${onDelta()}${event.delta}` : event.delta;
+        firstDelta = false;
+        yield { kind: 'delta', delta };
+        continue;
+      }
+      yield event;
     }
     if (pump.finished) break;
     await new Promise<void>((resolve) => {
       pump.wake = resolve;
-      if (pump.deltas.length > 0 || pump.finished) resolve();
+      if (pump.events.length > 0 || pump.finished) resolve();
     });
     pump.wake = null;
   }
@@ -188,6 +203,7 @@ export async function* runBudTurn({
     const separator = () => (texts.length > 0 ? '\n\n' : '');
     const stream = runBrainStep(brain, stepInput, separator);
     let streamed = false;
+    const liveToolIds = new Set<string>();
     let step: BudBrainStep;
     while (true) {
       const next = await stream.next();
@@ -195,8 +211,13 @@ export async function* runBudTurn({
         step = next.value;
         break;
       }
-      streamed = true;
-      yield { type: 'text_delta', delta: next.value };
+      if (next.value.kind === 'delta') {
+        streamed = true;
+        yield { type: 'text_delta', delta: next.value.delta };
+        continue;
+      }
+      liveToolIds.add(next.value.call.id);
+      yield { type: 'tool_call', call: next.value.call, rotulo: next.value.rotulo };
     }
 
     const text = sanitizeBudCopy(step.text.trim());
@@ -215,7 +236,9 @@ export async function* runBudTurn({
     if (step.toolCalls.length === 0) break;
 
     for (const call of step.toolCalls) {
-      yield { type: 'tool_call', call };
+      if (!liveToolIds.has(call.id)) {
+        yield { type: 'tool_call', call };
+      }
       const outcome = await executor.execute(call, result.context);
       working.push({ type: 'tool_call', call }, { type: 'tool_result', callId: call.id, outcome });
       result = applyOutcome(result, outcome, executor);
@@ -224,9 +247,11 @@ export async function* runBudTurn({
   }
 
   const finalText = texts.join('\n\n');
+  const bolhas = splitIntoBolhas(finalText);
   result = {
     ...result,
     text: finalText,
+    bolhas,
     transcript: working,
     context: {
       ...result.context,
