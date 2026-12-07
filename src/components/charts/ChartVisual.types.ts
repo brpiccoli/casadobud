@@ -5,6 +5,8 @@ export interface ChartVisualProps {
   showAxis?: boolean;
   /** Número no centro do donut. Miniaturas (modal de modelos) ficam só com o anel. */
   showCenter?: boolean;
+  /** Intervalo dos ticks do eixo X quando o card está estreito (#34). */
+  tickInterval?: number | 'preserveStartEnd';
 }
 
 export interface HighlightDotProps {

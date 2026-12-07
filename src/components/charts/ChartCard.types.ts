@@ -2,6 +2,7 @@ import type { PointerEvent, ReactNode } from 'react';
 
 import type {
   AlertQueueItem,
+  CardDensePeriod,
   DashboardChart,
   DashboardPeriod,
 } from '@/features/charts/charts.types';
@@ -18,16 +19,18 @@ export interface ChartCardProps {
   highlighted?: boolean;
   selected?: boolean;
   dragging?: boolean;
+  /** Em resize no mínimo do tipo (#34). */
+  atMinSize?: boolean;
   onSelect?: () => void;
   onMovePointerDown?: (event: PointerEvent<HTMLButtonElement>) => void;
   onResizePointerDown?: (event: PointerEvent<HTMLButtonElement>, axis: ChartResizeAxis) => void;
+  onDensePeriodChange?: (chartId: string, period: CardDensePeriod) => void;
   showAxis?: boolean;
   onRetry?: () => void;
   /** Builder preview: sem menu ⋯ (Spec Novo gráfico). */
   hideMenu?: boolean;
   onAlertOpen?: (item: AlertQueueItem) => void;
   onPrescribeCheckin?: () => void;
-  onNewChartSlot?: () => void;
 }
 
 export interface ChartCardMenuProps {
@@ -51,6 +54,8 @@ export interface ChartCardFrameProps {
   title: string;
   tag?: ReactNode;
   menu?: ReactNode;
+  /** Chip denso 7d/30d/90d/Tudo (#31), antes do menu. */
+  headerExtra?: ReactNode;
   footer?: ReactNode;
   /** Rodapé estruturado · n · período · avisos (Spec §6.3) */
   footerMeta?: ChartCardFooterMeta;
@@ -64,6 +69,8 @@ export interface ChartCardFrameProps {
   highlighted?: boolean;
   selected?: boolean;
   dragging?: boolean;
+  atMinSize?: boolean;
+  minSizeHint?: ReactNode;
   dragHandle?: ReactNode;
   resizeHandle?: ReactNode;
   onSelect?: () => void;
@@ -106,10 +113,9 @@ export interface ChartGridProps {
   onSelect: (chartId: string) => void;
   onAction: (action: ChartCardAction, chart: DashboardChart) => void;
   onLayoutsChange: (charts: DashboardChart[]) => void;
+  onDensePeriodChange?: (chartId: string, period: CardDensePeriod) => void;
   onAlertOpen?: (item: AlertQueueItem) => void;
   onPrescribeCheckin?: () => void;
-  showNewChartSlot?: boolean;
-  onNewChartSlot?: () => void;
 }
 
 export interface ChartEditToolbarProps {

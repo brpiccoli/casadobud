@@ -250,7 +250,7 @@ function instituicaoPsicologo(): DashboardChart[] {
       origin: 'padrao',
       title: 'Impacto no trabalho/estudo',
       footer: '',
-      layout: { x: 8, y: 2, w: 4, h: 2 },
+      layout: { x: 8, y: 3, w: 4, h: 3 },
       points: [40, 42, 38, 45, 48, 46, 50].map((value, index) => ({
         label: `S${index + 1}`,
         value,
@@ -331,7 +331,7 @@ function gestaoDashboard(trilha: DashboardSeedContext['trilha']): DashboardChart
       origin: 'padrao',
       title: 'Compliance da janela',
       footer: '',
-      layout: { x: 0, y: 2, w: 4, h: 2 },
+      layout: { x: 0, y: 3, w: 4, h: 3 },
       percentage: 79,
       footerMeta: { n: 96, period: 'Últimos 30 dias', notices: 'sem lista de nomes' },
     }),
